@@ -1177,6 +1177,17 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .slot span{color:var(--grigio2);letter-spacing:0}
 .media{border-radius:4px}
 
+/* ---- accesso e candidatura ---- */
+.auth{min-height:calc(100vh - 60px)}
+.authbox{padding:32px}
+.colonna{max-width:760px}
+.colonna .campo{margin-bottom:20px}
+.settori{list-style:none;margin:8px 0 28px;padding:0;display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:4px}
+.settori li{border-top:4px solid var(--bordoForte);padding-top:8px;font-size:13px;color:var(--grigio2);font-weight:600}
+.settori li span{color:inherit;margin-right:4px}
+.settori li[data-stato="fatto"]{border-top-color:var(--verde);color:var(--grigio)}
+.settori li[data-stato="ora"]{border-top-color:var(--viola);color:var(--bianco)}
+
 /* @@SCHERMATE@@ */
 
 @media (prefers-reduced-motion:reduce){.crd *{transition:none!important}}
@@ -1445,6 +1456,23 @@ function Spark({ curva, start, w = 110, h = 36 }) {
   );
 }
 
+
+/* Settori: indicatore di avanzamento per i flussi a tappe, letto come i
+   tre settori di un giro. Verde = settore chiuso, viola = quello in corso,
+   grafite = ancora da fare. */
+function Settori({ attivo, etichette }) {
+  return (
+    <ol className="settori" aria-label={`Passo ${attivo} di ${etichette.length}`}>
+      {etichette.map((e, i) => (
+        <li key={e} data-stato={i + 1 < attivo ? "fatto" : i + 1 === attivo ? "ora" : "dopo"}
+            aria-current={i + 1 === attivo ? "step" : undefined}>
+          <span className="mn">S{i + 1}</span> {e}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /* ---------------------------------- HOME ---------------------------------- */
 
 /* La torre dei tempi: coach ordinati per iR mediano guadagnato dagli
@@ -1656,9 +1684,8 @@ function Login({ ruolo, setRuolo, entra }) {
   return (
     <div className="auth">
       <div className="authbox">
-        <div className="eyebrow">Accedi a CORDA</div>
-        <h2 style={{ fontSize: 26, marginTop: 10 }}>
-          {ruolo === "coach" ? "Area coach" : "Area pilota"}
+        <h2 style={{ fontSize: 28 }}>
+          {ruolo === "coach" ? "Accedi all'area coach" : "Accedi come pilota"}
         </h2>
 
         <div className="tabs">
@@ -5465,10 +5492,11 @@ function Candidatura({ chiudi, vaiLoginCoach }) {
 
   if (step === 3)
     return (
-      <div className="w">
+      <div className="w colonna">
         <button className="indietro" onClick={chiudi}>← Torna alla home</button>
+        <Settori attivo={3} etichette={["Requisiti", "Questionario", "Prova"]} />
         <div className="ok">
-          <h2 style={{ fontSize: 24, color: "var(--blu2)" }}>Candidatura inviata</h2>
+          <h2 style={{ fontSize: 24, color: "var(--verde)" }}>Candidatura inviata</h2>
           <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>
             Requisiti verificati, questionario ricevuto. Le risposte aperte le leggiamo a mano: se il
             profilo torna, ti scriviamo per fissare la prova.
@@ -5476,8 +5504,8 @@ function Candidatura({ chiudi, vaiLoginCoach }) {
         </div>
         <div className="stit"><span>Stato candidatura</span></div>
         <div className="blocco" style={{ marginBottom: 40 }}>
-          <div className="riga"><span>Requisiti automatici</span><b className="mn" style={{ color: "var(--blu2)" }}>superati</b></div>
-          <div className="riga"><span>Questionario</span><b className="mn" style={{ color: "var(--blu2)" }}>in revisione</b></div>
+          <div className="riga"><span>Requisiti automatici</span><b className="mn" style={{ color: "var(--verde)" }}>superati</b></div>
+          <div className="riga"><span>Questionario</span><b className="mn" style={{ color: "var(--verde)" }}>in revisione</b></div>
           <div className="riga"><span>Prova reale · 30 minuti</span><span className="nn">in attesa di approvazione del questionario</span></div>
           <p className="nota">
             Appena il questionario è approvato lo stato passa a "in attesa di prova": una sessione da
@@ -5489,9 +5517,10 @@ function Candidatura({ chiudi, vaiLoginCoach }) {
 
   if (step === 2)
     return (
-      <div className="w">
+      <div className="w colonna">
         <button className="indietro" onClick={() => setStep(1)}>← Torna ai requisiti</button>
-        <div className="stit" style={{ marginTop: 8 }}><span>Candidatura coach · 2 di 3</span><span>Questionario</span></div>
+        <Settori attivo={2} etichette={["Requisiti", "Questionario", "Prova"]} />
+        <h2 className="h2" style={{ marginBottom: 6 }}>Questionario</h2>
         <p className="p" style={{ marginTop: 0 }}>
           12 domande. Le prime sono operative, le ultime aperte: al lancio le leggiamo di persona, non
           c'è un punteggio automatico.
@@ -5598,9 +5627,10 @@ function Candidatura({ chiudi, vaiLoginCoach }) {
     );
 
   return (
-    <div className="w">
+    <div className="w colonna">
       <button className="indietro" onClick={chiudi}>← Torna alla home</button>
-      <div className="stit" style={{ marginTop: 8 }}><span>Candidatura coach · 1 di 3</span><span>Requisiti</span></div>
+      <Settori attivo={1} etichette={["Requisiti", "Questionario", "Prova"]} />
+      <h2 className="h2" style={{ marginBottom: 6 }}>Candidati come coach</h2>
       <p className="p" style={{ marginTop: 0 }}>
         Tre condizioni verificate tramite il tuo account iRacing. Da sole determinano se puoi
         candidarti: non bloccano una singola prenotazione, quello lo fa la forbice di livello con
