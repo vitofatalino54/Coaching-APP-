@@ -4,7 +4,9 @@
    dati finti — è il caso del link pubblico di anteprima.
    Il browser non calcola niente che riguardi soldi o ore: chiede e mostra. */
 
-const BASE: string = ((import.meta as any).env?.VITE_API_URL || "").replace(/\/$/, "");
+const GREZZO: string = ((import.meta as any).env?.VITE_API_URL || "").replace(/\/$/, "");
+// Render passa solo l'host ("corda-api.onrender.com"): si completa con https://
+const BASE: string = GREZZO && !/^https?:\/\//.test(GREZZO) ? `https://${GREZZO}` : GREZZO;
 export const modoLive = BASE !== "";
 
 const CHIAVE_TOKEN = "corda-token";

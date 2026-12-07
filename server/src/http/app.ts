@@ -88,6 +88,8 @@ export async function creaApp(d: Dipendenze) {
 
   app.post("/api/auth/registrazione", limiteAuth, async (req, rep) => {
     const r = await auth.registra(d.db, leggi(auth.Registrazione, req.body));
+    if (d.cfg.APPROVAZIONE_AUTOMATICA_COACH)
+      await d.db.query("update profilo_coach set candidatura = 'approvata' where utente_id = $1", [r.utenteId]);
     return rep.status(201).send({ token: r.token, utente: await auth.utenteDaToken(d.db, r.token) });
   });
   app.post("/api/auth/accesso", limiteAuth, async (req) => {

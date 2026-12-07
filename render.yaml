@@ -1,0 +1,62 @@
+# Blueprint di Render: crea in un colpo database, server e sito di CORDA.
+# Configurazione DI PROVA: piani gratuiti, Stripe solo sandbox, coach
+# approvati automaticamente. Le chiavi Stripe non stanno qui: Render le chiede
+# alla creazione (sync: false) e le tiene nelle sue impostazioni.
+databases:
+  - name: corda-db
+    plan: free
+    region: frankfurt
+    databaseName: corda
+    user: corda
+
+services:
+  - type: web
+    name: corda-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: npm run start:hosting
+    healthCheckPath: /api/salute
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: corda-db
+          property: connectionString
+      - key: APP_URL
+        fromService:
+          type: web
+          name: corda-sito
+          property: host
+      - key: CORS_ORIGINS
+        fromService:
+          type: web
+          name: corda-sito
+          property: host
+      - key: TRUST_PROXY
+        value: "true"
+      - key: LAVORI_INTERNI
+        value: "true"
+      - key: APPROVAZIONE_AUTOMATICA_COACH
+        value: "true"
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+
+  - type: web
+    name: corda-sito
+    runtime: static
+    buildCommand: npm ci && npx vite build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: corda-api
+          property: host

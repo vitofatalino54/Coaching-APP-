@@ -1,11 +1,23 @@
 import { z } from "zod";
 
+/* Render passa gli indirizzi dei servizi senza schema ("corda.onrender.com"):
+   qui si completa con https://. */
+const conSchema = (v: unknown) => (typeof v === "string" && v && !/^https?:\/\//.test(v) ? `https://${v}` : v);
+const listaConSchema = (v: unknown) => (typeof v === "string" ? v.split(",").map((x) => String(conSchema(x.trim()))).join(",") : v);
+
 /* Tutta la configurazione arriva dall'ambiente. Nessun segreto nel codice. */
 const Schema = z.object({
   DATABASE_URL: z.string().min(1),
   PORT: z.coerce.number().int().default(3000),
-  APP_URL: z.string().url().default("http://localhost:5173"),
-  CORS_ORIGINS: z.string().default("http://localhost:5173"),
+  APP_URL: z.preprocess(conSchema, z.string().url().default("http://localhost:5173")),
+  CORS_ORIGINS: z.preprocess(listaConSchema, z.string().default("http://localhost:5173")),
+  // SOLO PER LE PROVE: un coach che si registra è approvato subito, senza
+  // revisione. Con una chiave Stripe non di sandbox non sarebbe comunque
+  // possibile avviare il server (vedi STRIPE_SECRET_KEY).
+  APPROVAZIONE_AUTOMATICA_COACH: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  // esegue i lavori pianificati dentro il server ogni 15 minuti (per hosting
+  // senza scheduler); altrimenti si usa "npm run jobs" da uno scheduler
+  LAVORI_INTERNI: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   // true solo dietro un proxy fidato (altrimenti X-Forwarded-For è
   // falsificabile e aggira il limite di tentativi di accesso)
   TRUST_PROXY: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
