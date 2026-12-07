@@ -1206,6 +1206,34 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .filtriLato .frow .nn{color:var(--grigio2);font-weight:500}
 .filtriLato .fhead{align-items:center}
 .crd .azzera{min-height:0;padding:2px 8px;font-size:12.5px;font-weight:700;color:var(--viola);background:none;border:1px solid var(--bordo);border-radius:2px;cursor:pointer}
+/* ---- i miei risultati ---- */
+.gare{border:1px solid var(--bordo);border-radius:3px;margin-top:16px;background:var(--nero2)}
+.garaRiga{display:grid;grid-template-columns:110px minmax(0,1.6fr) 200px 70px 150px 80px;gap:14px;align-items:center;
+  padding:12px 16px;border-top:1px solid var(--bordo)}
+.garaRiga > span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.garaRiga .aiuto{margin:0;font-size:12.5px}
+.garaTesta{border-top:0;padding-top:10px;padding-bottom:10px;font-size:12px;font-weight:700;color:var(--grigio2);background:var(--nero)}
+.garaRiga[data-podio="1"]{box-shadow:inset 3px 0 0 var(--viola)}
+.garaLuogo b{overflow:hidden;text-overflow:ellipsis}
+.garaPos{flex-direction:row !important;flex-wrap:wrap;align-items:baseline;gap:4px 6px !important}
+.garaQ{color:var(--grigio);font-size:15px}
+.garaFreccia{color:var(--grigio2)}
+.garaArr{font-size:20px;font-weight:800}
+.garaDelta{width:100%;font-size:12px;font-weight:700;color:var(--distr2)}
+.garaDelta[data-su="1"]{color:var(--verde)}
+.garaMeteo[data-pista="bagnata"] b{color:var(--ambra)}
+.garaIr b{font-size:17px}
+.dx{text-align:right;align-items:flex-end}
+.etichettaMobile{display:none}
+@media(max-width:860px){
+  .garaTesta{display:none}
+  .garaRiga{grid-template-columns:1fr auto;grid-template-areas:"luogo ir" "pos pos" "data sof" "meteo meteo";gap:8px 12px;padding:14px}
+  .garaData{grid-area:data;flex-direction:row !important;gap:8px !important;align-items:baseline}
+  .garaLuogo{grid-area:luogo}.garaPos{grid-area:pos}.garaSof{grid-area:sof;flex-direction:row !important;align-items:baseline;gap:4px !important;justify-content:flex-end}
+  .garaMeteo{grid-area:meteo;flex-direction:row !important;gap:8px !important;align-items:baseline}
+  .garaIr{grid-area:ir}
+  .etichettaMobile{display:inline;font-size:12.5px;color:var(--grigio2)}
+}
 .calSerie{border:1px solid var(--bordo);background:var(--nero);border-radius:3px;padding:10px 12px}
 .calOra{margin:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
 .calOra .nn{font-size:12px}
@@ -3062,6 +3090,136 @@ function StanzaSessione({ prenotazione, coach, chiudi, onTermina, vaiScheda = nu
 // sintesi di sola lettura: quello che vede il coach quando siete abbinati —
 // email e dati di fatturazione non compaiono qui perché non fanno parte del
 // profilo che il coach vede, restano un dato di account privato
+/* ---------------------------- I miei risultati ----------------------------
+   Le ultime gare ufficiali del pilota, lette dal suo account iRacing.
+   DEMO: i risultati qui sotto sono di esempio. Serie, settimane e piste
+   vengono dal calendario reale (src/calendari.ts), quindi circuito e data
+   tornano sempre. Con l'integrazione vera arriveranno dall'API dati di iRacing
+   (ultime gare del membro + dettaglio di ogni sessione), con gli stessi campi.
+   q = posizione in qualifica, arr = posizione d'arrivo (0 = ritirato),
+   iscritti = piloti nello split, ir = variazione di iRating, inc = incidenti. */
+const RISULTATI_DEMO = [
+  { serie: "GT Sprint Series by Simucube", sett: 12, giorno: "2026-12-05", ora: "20:00", q: 6, arr: 4, iscritti: 22, sof: 2210, pista: "Asciutta", temp: 18, cielo: "Sereno", ir: 41, inc: 2 },
+  { serie: "GT3 Challenge Fixed by Fanatec", sett: 12, giorno: "2026-12-02", ora: "21:30", q: 4, arr: 2, iscritti: 18, sof: 1980, pista: "Asciutta", temp: 21, cielo: "Poco nuvoloso", ir: 47, inc: 1 },
+  { serie: "GT Sprint Series by Simucube", sett: 11, giorno: "2026-11-28", ora: "18:00", q: 9, arr: 11, iscritti: 24, sof: 2105, pista: "Asciutta", temp: 27, cielo: "Sereno", ir: -22, inc: 6 },
+  { serie: "GT3 Challenge Fixed by Fanatec", sett: 11, giorno: "2026-11-25", ora: "21:30", q: 7, arr: 8, iscritti: 20, sof: 2040, pista: "Asciutta", temp: 16, cielo: "Nuvoloso", ir: -6, inc: 4 },
+  { serie: "GT Sprint Series by Simucube", sett: 10, giorno: "2026-11-21", ora: "20:00", q: 5, arr: 3, iscritti: 20, sof: 2280, pista: "Bagnata", temp: 15, cielo: "Pioggia leggera", ir: 58, inc: 0 },
+  { serie: "GT3 Challenge Fixed by Fanatec", sett: 10, giorno: "2026-11-18", ora: "21:30", q: 3, arr: 5, iscritti: 17, sof: 1890, pista: "Asciutta", temp: 19, cielo: "Sereno", ir: -3, inc: 2 },
+  { serie: "GT Sprint Series by Simucube", sett: 9, giorno: "2026-11-14", ora: "18:00", q: 8, arr: 7, iscritti: 23, sof: 2060, pista: "Asciutta", temp: 19, cielo: "Poco nuvoloso", ir: 12, inc: 4 },
+  { serie: "GT3 Challenge Fixed by Fanatec", sett: 9, giorno: "2026-11-11", ora: "21:30", q: 10, arr: 6, iscritti: 21, sof: 2015, pista: "Asciutta", temp: 22, cielo: "Sereno", ir: 29, inc: 3 },
+  { serie: "GT Sprint Series by Simucube", sett: 8, giorno: "2026-11-07", ora: "20:00", q: 12, arr: 9, iscritti: 25, sof: 2190, pista: "In asciugatura", temp: 13, cielo: "Nuvoloso", ir: 19, inc: 3 },
+  { serie: "GT3 Challenge Fixed by Fanatec", sett: 8, giorno: "2026-11-04", ora: "21:30", q: 6, arr: 0, iscritti: 19, sof: 1960, pista: "Asciutta", temp: 17, cielo: "Poco nuvoloso", ir: -71, inc: 12 },
+].map((g, i) => {
+  const sr = CALENDARI[0].serie.find((x) => x.nome === g.serie);
+  const w = sr?.sett.find(([n]) => n === g.sett);
+  return { ...g, id: `g${i + 1}`, serieId: sr?.id || "", circuito: w ? w[2] : "—", auto: "Ferrari 296 GT3" };
+});
+
+const posTesto = (p) => (p > 0 ? `P${p}` : "Rit.");
+const giornoBreve = (iso) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" });
+
+function Risultati({ iracingCollegato, setIracingCollegato }) {
+  const [filtro, setFiltro] = useState("");
+  if (!iracingCollegato)
+    return (
+      <div className="w colonna">
+        <div className="paginaTesta"><h1 className="paginaTitolo">I miei risultati</h1></div>
+        <div className="lockbox" style={{ marginTop: 20 }}>
+          <div className="eyebrow">Da collegare</div>
+          <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6 }}>
+            Collega il tuo account iRacing e qui trovi le tue ultime gare ufficiali: qualifica e
+            arrivo, circuito, auto, SOF e condizioni della pista. Si aggiornano da sole dopo ogni gara.
+          </p>
+          <button className="b b-blu" style={{ marginTop: 14 }} onClick={() => setIracingCollegato?.(true)}>
+            Collega il tuo account iRacing
+          </button>
+        </div>
+      </div>
+    );
+
+  const serieUsate = [...new Set(RISULTATI_DEMO.map((g) => g.serie))];
+  const gare = RISULTATI_DEMO.filter((g) => !filtro || g.serie === filtro);
+  const finite = gare.filter((g) => g.arr > 0);
+  const media = finite.length ? finite.reduce((t, g) => t + g.arr, 0) / finite.length : 0;
+  const migliore = finite.length ? Math.min(...finite.map((g) => g.arr)) : 0;
+  const irTot = gare.reduce((t, g) => t + g.ir, 0);
+
+  return (
+    <div className="w risultati">
+      <div className="paginaTesta">
+        <h1 className="paginaTitolo">I miei risultati</h1>
+        <span className="paginaConta">Gare ufficiali · da iRacing</span>
+      </div>
+
+      <div className="schedaKpi">
+        <div><b className="mn">{gare.length}</b><span>gare</span></div>
+        <div><b className="mn">{media ? `P${media.toFixed(1).replace(".", ",")}` : "—"}</b><span>arrivo medio</span></div>
+        <div><b className="mn">{migliore ? `P${migliore}` : "—"}</b><span>miglior arrivo</span></div>
+        <div>
+          <b className="mn" style={{ color: irTot >= 0 ? "var(--verde)" : "var(--distr2)" }}>{irTot >= 0 ? "+" : "−"}{Math.abs(irTot)}</b>
+          <span>iRating in queste gare</span>
+        </div>
+      </div>
+
+      <div className="subnav" role="group" aria-label="Filtra per serie">
+        <button data-on={filtro === "" ? "1" : "0"} onClick={() => setFiltro("")}>Tutte le serie</button>
+        {serieUsate.map((x) => (
+          <button key={x} data-on={filtro === x ? "1" : "0"} onClick={() => setFiltro(x)}>{x}</button>
+        ))}
+      </div>
+
+      <div className="gare" role="table" aria-label="Ultime gare">
+        <div className="garaRiga garaTesta" role="row">
+          <span role="columnheader">Data</span>
+          <span role="columnheader">Circuito e serie</span>
+          <span role="columnheader">Qualifica → Gara</span>
+          <span role="columnheader">SOF</span>
+          <span role="columnheader">Pista</span>
+          <span role="columnheader" className="dx">iRating</span>
+        </div>
+        {gare.map((g) => {
+          const guadagno = g.arr > 0 ? g.q - g.arr : 0;
+          return (
+            <div className="garaRiga" role="row" key={g.id} data-podio={g.arr > 0 && g.arr <= 3 ? "1" : "0"}>
+              <span role="cell" className="garaData">
+                <b>{giornoBreve(g.giorno)}</b><span className="aiuto">{g.ora} · sett. {g.sett}</span>
+              </span>
+              <span role="cell" className="garaLuogo">
+                <b>{g.circuito}</b>
+                <span className="aiuto">{g.serie} · {g.auto}</span>
+              </span>
+              <span role="cell" className="garaPos">
+                <span className="mn garaQ" aria-label={`Qualifica ${posTesto(g.q)}`}>{posTesto(g.q)}</span>
+                <span className="garaFreccia" aria-hidden="true">→</span>
+                <b className="mn garaArr" aria-label={`Arrivo ${posTesto(g.arr)} su ${g.iscritti}`}>{posTesto(g.arr)}</b>
+                <span className="aiuto">su {g.iscritti}</span>
+                {guadagno !== 0 && (
+                  <span className="garaDelta mn" data-su={guadagno > 0 ? "1" : "0"}>
+                    {guadagno > 0 ? `+${guadagno}` : guadagno} pos.
+                  </span>
+                )}
+              </span>
+              <span role="cell" className="garaSof"><span className="etichettaMobile">SOF </span><b className="mn">{g.sof.toLocaleString("it-IT")}</b></span>
+              <span role="cell" className="garaMeteo" data-pista={g.pista === "Asciutta" ? "asciutta" : "bagnata"}>
+                <b>{g.pista}</b><span className="aiuto">{g.temp} °C · {g.cielo}</span>
+              </span>
+              <span role="cell" className="garaIr dx">
+                <b className="mn" style={{ color: g.ir >= 0 ? "var(--verde)" : "var(--distr2)" }}>{g.ir >= 0 ? "+" : "−"}{Math.abs(g.ir)}</b>
+                <span className="aiuto">{g.inc}x inc.</span>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="nota" style={{ marginBottom: 40 }}>
+        Solo gare ufficiali, dalla più recente. Le posizioni sono quelle della tua classe.
+      </p>
+    </div>
+  );
+}
+
+
 /* Scelta di una periferica in due passi: marca, poi modello. Il tipo (direct
    drive, cella di carico...) si ricava dal modello e si mostra sotto, così il
    pilota non deve saperlo da sé. valore = { marca, modello }. */
@@ -6371,6 +6529,7 @@ export default function App() {
                 <>
                   <button data-on={tab === "cerca" ? "1" : "0"} onClick={() => { setTab("cerca"); setCoach(null); }}>Cerca coach</button>
                   <button data-on={tab === "percorso" ? "1" : "0"} onClick={() => { setTab("percorso"); setCoach(null); }}>Il mio percorso</button>
+                  <button data-on={tab === "risultati" ? "1" : "0"} onClick={() => { setTab("risultati"); setCoach(null); }}>I miei risultati</button>
                   <button className="schedaTab" data-on={tab === "scheda" ? "1" : "0"}
                           onClick={() => { setTab("scheda"); setCoach(null); }}>Scheda Pilota</button>
                 </>
@@ -6442,6 +6601,9 @@ export default function App() {
                       sospendiTuttoConCoach={sospendiTuttoConCoach} segnalaNoShow={segnalaNoShow}
                       risolviContestazione={risolviContestazione} onTerminaSessione={onTerminaSessione}
                       apriAcquistoOre={apriAcquistoOre} apriCalendario={apriCalendarioAllocazione} />
+          )}
+          {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "risultati" && (
+            <Risultati iracingCollegato={iracingCollegato} setIracingCollegato={setIracingCollegato} />
           )}
           {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "scheda" && (
             <SchedaPilota vaiPercorso={() => setTab("percorso")}
