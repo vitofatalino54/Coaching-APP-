@@ -57,7 +57,7 @@ const FASCE_FRASE = {
 
 const COACHES = [
   {
-    id: 1, nome: "Marco Bertolini", cat: ["coperte"], tag: "vela", lic: "A", ir: 4820, prezzo: 45, fasciaDichiarata: "b2",
+    id: 1, numero: "14", foto: null, nome: "Marco Bertolini", cat: ["coperte"], tag: "vela", lic: "A", ir: 4820, prezzo: 45, fasciaDichiarata: "b2",
     auto: ["Ferrari 296 GT3", "Lamborghini Huracán GT3 EVO"], spec: ["Trail braking", "Qualifica"],
     obiettivi: ["frenata", "qualifica"], irMed: 412, gg: 30, tracciati: 14, agg: "6 ore fa",
     fasce: { b1: [520, 26, 4], b2: [470, 28, 6], b3: [210, 34, 3], b4: null },
@@ -73,7 +73,7 @@ const COACHES = [
       txt: "Mi ha smontato la staccata della prima variante e ricostruita in due sessioni." }],
   },
   {
-    id: 2, nome: "Elena Kovač", cat: ["coperte"], tag: "kovi", lic: "A", ir: 5610, prezzo: 60, fasciaDichiarata: "b3",
+    id: 2, numero: "27", foto: null, nome: "Elena Kovač", cat: ["coperte"], tag: "kovi", lic: "A", ir: 5610, prezzo: 60, fasciaDichiarata: "b3",
     auto: ["Porsche 911 GT3 R (992)", "BMW M4 GT3 EVO"], spec: ["Race craft", "Traffico"],
     obiettivi: ["attacco_difesa", "passo_gara"], irMed: 508, gg: 34, tracciati: 11, agg: "2 ore fa",
     fasce: { b1: null, b2: [430, 30, 4], b3: [560, 32, 5], b4: [190, 44, 3] },
@@ -89,7 +89,7 @@ const COACHES = [
       txt: "Ho smesso di buttare via gare al primo giro. Sembra poco, vale mezzo campionato." }],
   },
   {
-    id: 3, nome: "Davide Sanna", cat: ["coperte"], tag: "sanna_dvd", lic: "B", ir: 3240, prezzo: 35, fasciaDichiarata: "b1",
+    id: 3, numero: "08", foto: null, nome: "Davide Sanna", cat: ["coperte"], tag: "sanna_dvd", lic: "B", ir: 3240, prezzo: 35, fasciaDichiarata: "b1",
     auto: ["Lamborghini Huracán GT3 EVO", "Audi R8 LMS EVO II GT3"], spec: ["Setup", "Gomme"],
     obiettivi: ["setup", "gomme"], irMed: 260, gg: 28, tracciati: 22, agg: "1 giorno fa",
     fasce: { b1: [340, 24, 9], b2: [250, 30, 10], b3: [120, 38, 3], b4: null },
@@ -105,7 +105,7 @@ const COACHES = [
       txt: "Due sessioni e ho capito che il problema era il differenziale, non il posteriore." }],
   },
   {
-    id: 4, nome: "Giulia Ferraro", cat: ["coperte"], tag: "giu_f", lic: "B", ir: 2880, prezzo: 25, fasciaDichiarata: "b1",
+    id: 4, numero: "31", foto: null, nome: "Giulia Ferraro", cat: ["coperte"], tag: "giu_f", lic: "B", ir: 2880, prezzo: 25, fasciaDichiarata: "b1",
     auto: ["Ferrari 296 GT3"], spec: ["Fondamentali", "Licenza D"],
     obiettivi: ["traiettorie", "frenata"], irMed: 640, gg: 26, tracciati: 19, agg: "4 ore fa",
     fasce: { b1: [720, 22, 12], b2: [540, 28, 6], b3: null, b4: null },
@@ -121,7 +121,7 @@ const COACHES = [
       txt: "Ero fermo in D da sei mesi. In cinque settimane sono passato in C." }],
   },
   {
-    id: 5, nome: "Tom Reeves", cat: ["coperte"], tag: "reeves", lic: "A", ir: 6110, prezzo: 70, fasciaDichiarata: "b4",
+    id: 5, numero: "52", foto: null, nome: "Tom Reeves", cat: ["coperte"], tag: "reeves", lic: "A", ir: 6110, prezzo: 70, fasciaDichiarata: "b4",
     auto: ["Acura ARX-06 GTP", "Mercedes-AMG GT3 2020", "BMW M4 GT3 EVO"], spec: ["Endurance", "Ritmo di stint"],
     obiettivi: ["passo_gara", "strategia"], irMed: 300, gg: 40, tracciati: 9, agg: "8 ore fa",
     fasce: { b1: null, b2: null, b3: [380, 36, 5], b4: [240, 42, 3] },
@@ -137,7 +137,7 @@ const COACHES = [
       txt: "Ci ha riscritto le procedure di pit. Finita la 12h senza un danno." }],
   },
   {
-    id: 6, nome: "Niko Aaltonen", cat: ["coperte"], tag: "aalto", lic: "A", ir: 7020, prezzo: 85, fasciaDichiarata: "b4",
+    id: 6, numero: "07", foto: null, nome: "Niko Aaltonen", cat: ["coperte"], tag: "aalto", lic: "A", ir: 7020, prezzo: 85, fasciaDichiarata: "b4",
     auto: ["Porsche 911 GT3 R (992)", "Mercedes-AMG GT3 2020"], spec: ["Qualifica", "Trail braking"],
     obiettivi: ["qualifica", "frenata"], irMed: 210, gg: 35, tracciati: 6, agg: "3 giorni fa",
     fasce: { b1: null, b2: null, b3: [180, 38, 3], b4: [260, 32, 4] },
@@ -153,7 +153,7 @@ const COACHES = [
       txt: "Tre curve, una sessione, quattro decimi. Caro, ma sa dove guardare." }],
   },
   {
-    id: 7, nome: "Andrea Pili", cat: ["scoperte"], tag: "pili_a", lic: "A", ir: 4180, prezzo: 40, fasciaDichiarata: "b1",
+    id: 7, numero: "19", foto: null, nome: "Andrea Pili", cat: ["scoperte"], tag: "pili_a", lic: "A", ir: 4180, prezzo: 40, fasciaDichiarata: "b1",
     auto: ["Dallara F3", "Super Formula Lights", "Ray FF1600"], spec: ["Monoposto", "Staccata"],
     obiettivi: ["frenata", "traiettorie"], irMed: 380, gg: 32, tracciati: 8, agg: "1 giorno fa",
     fasce: { b1: [430, 28, 3], b2: [400, 32, 4], b3: null, b4: null },
@@ -197,7 +197,7 @@ const CALENDARIO_STAGIONE = [
 // collegamento non c'è iR verificato, e il matching non puo' calcolarsi — non
 // esiste piu' un valore autodichiarato da mostrare nel frattempo.
 const PILOTA_DEMO = {
-  nome: "L. Moretti", ir: 1842, licenza: "A 3.87", anniPiattaforma: 3,
+  nome: "L. Moretti", numero: "61", foto: null, ir: 1842, licenza: "A 3.87", anniPiattaforma: 3,
 };
 
 const PERCORSO = {
@@ -410,206 +410,57 @@ function fasciaDiOrario(dataJs, ora) {
 /* ---------------------------------- stile ---------------------------------- */
 
 const CSS = `
-/* Due famiglie, due voci — non due varianti della stessa: Fraunces è il
-   testo che RACCONTA (titoli, paragrafi, didascalie discorsive — il corpo
-   della pagina di base, vedi .crd), Saira Condensed è lo strumento che
-   COMANDA E MISURA (bottoni, nav, etichette di campo, dati). Nessuna terza
-   famiglia: i dati restano "misurati" per allineamento tabulare
-   (font-variant-numeric, vedi .mn), non per un alfabeto da terminale. */
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,500;1,600&family=Saira+Condensed:wght@500;600;700;800;900&display=swap');
+/* ==================================================================
+   CORDA — direzione "Muretto box"
+   L'app si legge come la torre dei tempi vista dal muretto: righe dense,
+   numeri in colonna, colore solo quando un dato cambia significato.
+   Marchio anonimo: al posto dei volti, targhe con il numero di gara
+   (il coach puo' sostituirla con una sua foto, vedi <Identita>).
 
-/* azzera il margine di default del browser su body: senza, i 20px di
-   padding laterale di .w si sommavano a un margine invisibile, riducendo
-   lo spazio reale disponibile proprio dove serve di piu' (mobile stretto).
-   text-size-adjust:100% disattiva il boost automatico del testo che alcuni
-   browser/webview mobile applicano su pagine strette: senza, il testo puo'
-   rendere piu' largo del previsto proprio sui telefoni reali, anche se in
-   un test headless (dove il boost non scatta mai) sembra tutto a posto.
-   overflow-x:hidden + max-width:100% e' la GUARDIA GLOBALE finale: qualunque
-   elemento interno sfori comunque (un bug futuro, un contenuto non previsto)
-   non apre piu' uno scroll orizzontale ne' un salto del layout — il sintomo
-   che ha reso il bug visibile finora (logo tagliato a sinistra: il browser
-   scorre la pagina per seguire il controllo che sfora) semplicemente non
-   puo' piu' verificarsi qui, indipendentemente da dove nasce lo sforamento. */
+   Una sola famiglia, Archivo, variabile in larghezza: i titoli si
+   allargano come le scritte di una livrea (wdth 125), il testo resta a
+   100, i numeri si stringono (wdth 80-90) con cifre tabellari.
+
+   Colore = significato, come nei settori di un giro:
+   - viola   --viola  il dato migliore della lista, selezione, focus
+   - verde   --verde  iR guadagnato, Consigliato, esito positivo
+   - giallo  --ambra  Avviso, attenzione
+   - rosso   --distr2 solo azioni distruttive
+   Il primario non ha colore: e' gesso pieno.
+   ================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap');
+
 html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%;
-  max-width:100%;overflow-x:hidden}
+  max-width:100%;overflow-x:hidden;background:#181B20}
 
-/* ---- identità "La traiettoria": tarmac caldo, non un nero da webapp.
-   Un abitacolo è scuro, ma qui il fondo è asfalto — bruno-nero, non
-   blu-nero — e il testo è gesso, non bianco puro: nessuno dei due è
-   "neutro", sono entrambi presi dal tracciato. --linea è nuovo: il giallo
-   cordolo che disegna la traiettoria/apice (vedi il momento firma
-   nell'hero), riservato a QUELLO, mai al dato (--blu2) né al marchio
-   (--rosso2) — tre accenti, tre significati, mai lo stesso colore per due
-   cose diverse. */
 .crd{
-  --nero:#171512; --nero2:#221E19; --nero3:#2B251F; --bordo:#3A3229;
-  --bianco:#F2EDE3; --grigio:#B7AE9E; --grigio2:#867A66;
-  /* MARCHIO: papaya pieno. E' il riempimento, non il testo — al contrario
-     del mattone di prima, che era scuro e portava sopra il gesso. Sul papaya
-     il gesso darebbe 2.16:1, illeggibile: sopra ci va il tarmac (--suMarchio),
-     che rende 7.24:1, un filo meglio dei 7.22:1 di prima. */
-  --rosso:#FF8000; --rosso2:#FF9933; --rossoSoft:rgba(255,128,0,.14);
-  --suMarchio:#241A05;
-  /* testo dentro i badge della triade: era gesso su Consigliato e Avviso
-     (2.91:1 e 3.13:1, sotto soglia da prima di questo giro) e tarmac solo su
-     Neutro. Con lo spostamento della triade e' l'occasione per renderli
-     coerenti: tarmac su tutti e tre, 5.88 / 5.57 / 4.51:1 */
-  --suStato:#241A05;
-  /* DATO VERIFICATO: acquamarina, invariata. E' l'unica cosa che non si
-     tocca quando cambia il marchio — a 142 gradi di tinta dal papaya, cioe'
-     il massimo di separazione possibile: il dato non si confondera' mai col
-     marchio, che era il punto. */
-  --blu:#3E9E90; --blu2:#6FD1C4; --bluSoft:rgba(111,209,196,.14);
-  /* La triade doveva spostarsi: col marchio a 30 gradi di tinta, l'Avviso
-     ambra stava a 3 gradi e il Neutro oro a 6 — lo stesso colore per il
-     marchio e per un avviso. Avviso vira al rosso (ora libero, il marchio ha
-     lasciato quella zona) e Neutro diventa davvero neutro, un grigio caldo
-     al 10% di saturazione: piu' corretto anche nel significato, "ne' bene
-     ne' male" non e' un colore. */
-  --ambra:#D85C42; --ambraSoft:rgba(216,92,66,.14);
-  --verde:#7FA33C; --verdeSoft:rgba(127,163,60,.14);
-  --oro:#9A9284; --oroSoft:rgba(154,146,132,.14);
-  /* azione distruttiva: variabile a parte, cosi' non si confonde con il
-     marchio ne' con l'avviso — coincide col rosso di sempre, come da sempre */
-  --distr:#8A2E1F; --distr2:#D85C42; --distrSoft:rgba(216,92,66,.14);
-  /* hover dei bottoni primari, disaccoppiato da --blu2/--rosso2 */
-  --bluHover:#5BC2B3; --rossoHover:#FFA04D;
-  /* colore del solo "numero-eroe" (es. il grande +iR in Home): segue
-     --blu2, come tutti i dati verificati */
-  --eroe:var(--blu2);
-  /* TRAIETTORIA: non e' piu' un colore, e' gesso. Il giallo cordolo stava a
-     12 gradi dal papaya: tre accenti diventavano due arancioni e un verde.
-     Portandola a un gesso caldo (22% di saturazione: si legge come materiale,
-     non come tinta) restano due soli colori con un significato — marchio e
-     dato — e la traiettoria torna a essere struttura. */
-  --linea:#BFB49B;
-  /* ---- token introdotti per il tema chiaro ----------------------------
-     Sullo scuro valgono esattamente quello che valeva prima (nessun
-     cambiamento visibile): esistono perche' il chiaro possa cambiare SOLO
-     token, senza regole sparse. --bordo resta il separatore fra blocchi;
-     --bordoForte e' il bordo dei CONTROLLI (campi, bottoni fantasma, slot),
-     che sul chiaro deve reggere 3:1 mentre un separatore no; --bordoTenue
-     e' il filo fra le righe dentro un blocco, il primo a diventare rumore
-     quando il fondo e' chiaro. */
-  --bordoForte:var(--bordo);
-  --bordoTenue:var(--bordo);
-  --navFondo:rgba(10,11,13,.94);
-  --suPieno:#fff;              /* testo sopra i riempimenti colorati pieni */
-  --trama:rgba(255,255,255,.022); /* righe diagonali dei segnaposto media */
-  /* la pista: sullo scuro l'asfalto e' piu' chiaro del fondo e i track
-     limits sono chiari; sul chiaro si ribalta (vedi il tema Carta) */
-  --pistaAsfalto:var(--bordo);
-  --pistaLimite:var(--bianco);
-  --pistaCordoloA:var(--bianco);
-  --pistaCordoloB:#6B6152;
-  --pistaNodo:var(--linea);
-  --pistaOpacita:.9;
-  --pistaOpacitaStretta:.4;
-  --pistaLimiteW:19px; --pistaAsfaltoW:14px;
-  --pistaLimiteStrettaW:7px; --pistaAsfaltoStrettaW:4.5px;
-  --pistaTaccaW:7px; --pistaTaccaStrettaW:5px;
-  --pistaNodoW:7px; --pistaNodoStrettaW:6px;
+  --fT:'Archivo',system-ui,sans-serif;
+  /* superfici */
+  --nero:#181B20; --nero2:#20242A; --nero3:#272C33;
+  --bordo:#323841; --bordoForte:#4A525D; --bordoTenue:#2A2F36;
+  /* testo */
+  --bianco:#E9EBEE; --grigio:#A3AAB4; --grigio2:#80888F;
+  /* targa */
+  --targa:#F1F0EA; --suTarga:#14161A; --catGT:#3B7BF0; --catF:#E8862E;
+  /* settori */
+  --viola:#B08BFF; --violaSoft:rgba(176,139,255,.12);
+  --verde:#4CC98A; --verdeSoft:rgba(76,201,138,.12);
+  --ambra:#F2C84B; --ambraSoft:rgba(242,200,75,.11);
+  --oro:#8E96A1; --oroSoft:rgba(142,150,161,.12);
+  --distr:#EF5A52; --distr2:#F27770; --distrSoft:rgba(239,90,82,.11);
+  /* nomi storici, rimappati: "rosso"/"blu" erano marchio e primario,
+     ora entrambi sono il gesso pieno; il loro testo d'accento e' viola */
+  --rosso:var(--bianco); --rosso2:var(--viola); --rossoSoft:var(--violaSoft);
+  --blu:var(--bianco); --blu2:var(--viola); --bluSoft:var(--violaSoft);
+  --rossoHover:#FFFFFF; --bluHover:#FFFFFF;
+  --suMarchio:#14161A; --suPieno:#14161A; --suStato:#14161A;
+  --eroe:var(--verde); --linea:var(--bordoForte);
+  --navFondo:rgba(24,27,32,.94);
+  --trama:rgba(255,255,255,.025);
   background:var(--nero); color:var(--bianco); min-height:100%;
-  font-family:'Fraunces',Georgia,serif; -webkit-font-smoothing:antialiased; line-height:1.5;
+  font-family:var(--fT); font-variation-settings:"wdth" 100;
+  -webkit-font-smoothing:antialiased; line-height:1.5;
 }
-
-/* ============================ TEMI ALTERNATIVI (nascosti, solo sviluppo) ============================
-   Il selettore pubblico è sparito dall'header (il colore deve poter
-   portare significato con UNA sola palette, non funzionare con cinque):
-   questi blocchi restano nel codice, raggiungibili solo con ?tema=nome
-   nell'URL — non sono più un A/B in corso, sono uno strumento per
-   confrontare in futuro, se serve. "attuale" è l'esatta palette del giro
-   precedente, conservata qui invece che persa. Nessuna regola di
-   struttura tocca questi blocchi: solo variabili. */
-.crd[data-theme="attuale"]{
-  --suMarchio:#fff; /* qui il riempimento del marchio resta scuro */
-  --nero:#0A0B0D; --nero2:#121418; --nero3:#1A1D23; --bordo:#282C34;
-  --bianco:#FFFFFF; --grigio:#9BA3AF; --grigio2:#6B727D;
-  --rosso:#8E1A20; --rosso2:#B32229; --rossoSoft:rgba(179,34,41,.12);
-  --blu:#1D4FD7; --blu2:#3C6DF0; --bluSoft:rgba(29,79,215,.12);
-  --ambra:#E2472A; --ambraSoft:rgba(226,71,42,.14);
-  --verde:#1FAA59; --verdeSoft:rgba(31,170,89,.14);
-  --oro:#E3A63A; --oroSoft:rgba(227,166,58,.14);
-  --distr:#8E1A20; --distr2:#B32229; --distrSoft:rgba(179,34,41,.12);
-  --bluHover:#3C6DF0; --rossoHover:#B32229;
-  --eroe:var(--blu2);
-}
-
-/* ---- TEMA A — "Teal" (ispirato Mercedes): un solo accento, dato+marchio+
-   primario coincidono. Distruttivo resta un rosso a parte, per non confondersi. */
-.crd[data-theme="teal"]{
-  --suMarchio:#fff; /* qui il riempimento del marchio resta scuro */
-  --nero:#0A0A0A; --nero2:#141618; --nero3:#1B1E20; --bordo:#262A2C;
-  --bianco:#FFFFFF; --grigio:#9BA3A6; --grigio2:#63696B;
-  --rosso:#00A897; --rosso2:#00D2BE; --rossoSoft:rgba(0,210,190,.12);
-  --blu:#00A897; --blu2:#00D2BE; --bluSoft:rgba(0,210,190,.12);
-  --bluHover:#00D2BE; --rossoHover:#00D2BE;
-  --verde:#00D2BE; --verdeSoft:rgba(0,210,190,.14);
-  --oro:#9BA3A6; --oroSoft:rgba(155,163,166,.14);
-  --ambra:#F5A623; --ambraSoft:rgba(245,166,35,.14);
-  --distr:#E0454A; --distr2:#C93D42; --distrSoft:rgba(224,69,74,.12);
-}
-
-/* ---- TEMA B — "Papaya" (ispirato McLaren): marchio forte, ma dosato. Solo il
-   numero-eroe (.numero-eroe) prende il papaya — i numeri normali (--blu2)
-   restano chiari, cosi' il dato continua a leggersi come "misurato". */
-.crd[data-theme="papaya"]{
-  --suMarchio:#fff; /* qui il riempimento del marchio resta scuro */
-  --nero:#010101; --nero2:#121212; --nero3:#1A1A1A; --bordo:#262626;
-  --bianco:#FFFFFF; --grigio:#9A9A9A; --grigio2:#5E5E5E;
-  --rosso:#D96C00; --rosso2:#FF8000; --rossoSoft:rgba(255,128,0,.12);
-  --blu:#D96C00; --blu2:#F2F2F2; --bluSoft:rgba(255,128,0,.12);
-  --bluHover:#FF9933; --rossoHover:#FF9933;
-  --verde:#2FBF71; --verdeSoft:rgba(47,191,113,.14);
-  --oro:#9A9A9A; --oroSoft:rgba(154,154,154,.14);
-  --ambra:#E23B3B; --ambraSoft:rgba(226,59,59,.14);
-  --distr:#B32229; --distr2:#8E1A20; --distrSoft:rgba(179,34,41,.12);
-}
-.crd[data-theme="papaya"]{ --eroe:var(--rosso2); }
-
-/* ---- TEMA C — "Oro & Bordeaux": marchio e numero-eroe usano due tinte
-   diverse (a differenza di Teal/Papaya, qui non coincidono). L'oro resta
-   raro: sui bottoni prende un tono smorzato (--blu), sui numeri normali
-   non compare affatto (--blu2 resta quasi bianco), e va solo sul singolo
-   numero-eroe via --eroe. Il bordeaux fa da superficie/marchio (--rosso),
-   con un tono piu' acceso per i piccoli testi (--rosso2), perche' il
-   bordeaux pieno è troppo scuro per restare leggibile su nero. */
-.crd[data-theme="oro-bordeaux"]{
-  --suMarchio:#fff; /* qui il riempimento del marchio resta scuro */
-  --nero:#141414; --nero2:#1E1B1C; --nero3:#262122; --bordo:#302A2B;
-  --bianco:#FCFCFC; --grigio:#9A9A9A; --grigio2:#5E5E5E;
-  --rosso:#3F0E1D; --rosso2:#A8385A; --rossoSoft:rgba(168,56,90,.14);
-  --blu:#D99F0F; --blu2:#FCFCFC; --bluSoft:rgba(254,190,20,.12);
-  --bluHover:#FEBE14; --rossoHover:#56172F;
-  --verde:#3FB768; --verdeSoft:rgba(63,183,104,.14);
-  --oro:#9A9A9A; --oroSoft:rgba(154,154,154,.14);
-  --ambra:#E5643E; --ambraSoft:rgba(229,100,62,.14);
-  --distr:#C0392B; --distr2:#9C2E22; --distrSoft:rgba(192,57,43,.12);
-  --eroe:#FEBE14;
-}
-
-/* ---- TEMA D — "Menta & Navy": accento pressoche' unico (menta) su fondo
-   navy, stessa logica a due toni di Teal (--rosso/--blu piu' smorzati,
-   --rosso2/--blu2 piu' accesi per testo/bordi). Il Consigliato condivide
-   la stessa menta, come da richiesta ("il colore eroe"). La menta e' chiara:
-   sui bottoni pieni il testo deve restare scuro (regola dedicata sotto),
-   non bianco come negli altri temi. */
-.crd[data-theme="menta-navy"]{
-  --suMarchio:#fff; /* qui il riempimento del marchio resta scuro */
-  --nero:#0A0F1E; --nero2:#122046; --nero3:#1A2C5A; --bordo:#26386B;
-  --bianco:#FBFBFB; --grigio:#ABABAB; --grigio2:#6B7488;
-  --rosso:#6FC98A; --rosso2:#96DFA8; --rossoSoft:rgba(150,223,168,.12);
-  --blu:#6FC98A; --blu2:#96DFA8; --bluSoft:rgba(150,223,168,.12);
-  --bluHover:#96DFA8; --rossoHover:#96DFA8;
-  --verde:#96DFA8; --verdeSoft:rgba(150,223,168,.14);
-  --oro:#ABABAB; --oroSoft:rgba(171,171,171,.14);
-  --ambra:#F2A93B; --ambraSoft:rgba(242,169,59,.14);
-  --distr:#E0454A; --distr2:#C93D42; --distrSoft:rgba(224,69,74,.12);
-}
-.crd[data-theme="menta-navy"] .b-blu,
-.crd[data-theme="menta-navy"] .b-rosso{color:var(--nero)}
-
 .crd *{box-sizing:border-box}
 /* regola globale anti-overflow (fix layout mobile, giro definitivo): il
    default CSS di un figlio flex/grid e' min-width:auto, cioe' "non
@@ -620,23 +471,20 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
    flex/grid puo' SEMPRE restringersi e andare a capo prima di sforare —
    vale per i componenti di oggi e per quelli scritti domani, non serve
    ricordarsene schermata per schermata. Un elemento con una larghezza
-   esplicita (es. .avat{width:44px}) non ne risente: min-width:0 conta solo
+   esplicita (es. .targa{min-width:52px}) non ne risente: min-width:0 conta solo
    quando qualcosa lo starebbe comunque comprimendo sotto il suo contenuto. */
 .crd *{min-width:0}
-/* i titoli sono editoriali (Fraunces, la stessa voce del corpo), non da
-   cruscotto: Saira Condensed resta ai comandi (bottoni, nav) e ai dati —
-   è la differenza fra "questa pagina racconta" e "questa pagina misura",
-   e questa direzione ha scelto di raccontare */
-.crd h1,.crd h2,.crd h3{font-family:'Fraunces',Georgia,serif;font-weight:600;line-height:1.05;margin:0;letter-spacing:-.01em}
+/* titoli larghi come una livrea; il corpo resta a larghezza normale */
+.crd h1,.crd h2,.crd h3{font-family:var(--fT);font-weight:800;font-variation-settings:"wdth" 125;line-height:1;margin:0;letter-spacing:-.02em}
 /* niente font monospace: il "misurato" è l'allineamento tabulare (due cifre
    si confrontano in colonna, prima/dopo una sessione o un'allocazione), non
    un alfabeto da terminale — il font resta quello del corpo del testo */
-.mn{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;font-weight:600}
+.mn{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;font-weight:700;font-variation-settings:"wdth" 90}
 .w{max-width:1080px;margin:0 auto;padding:0 20px}
 /* didascalia, non eyebrow urlata: maiuscolo/tracking largo restano ai
    badge di stato veri (.stato, .irTag) — qui è solo un titoletto in
    maiuscolo naturale, un po' più marcato del testo attorno */
-.eyebrow{font-family:'Saira Condensed',sans-serif;font-size:14px;font-weight:600;color:var(--grigio2);margin-bottom:6px}
+.eyebrow{font-family:var(--fT);font-size:14px;font-weight:600;color:var(--grigio2);margin-bottom:6px}
 
 /* ---- barra ---- */
 .nav{position:sticky;top:0;z-index:40;background:var(--navFondo);backdrop-filter:blur(10px);border-bottom:1px solid var(--bordo)}
@@ -644,7 +492,7 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
    entro i 1080px di .w): serve solo da rete di sicurezza per il breakpoint
    mobile qui sotto, che forza --navcta a andare a capo su riga propria */
 .navin{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;min-height:62px}
-.brand{font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:21px;letter-spacing:.14em;cursor:pointer;
+.brand{font-family:var(--fT);font-weight:800;font-size:21px;letter-spacing:.14em;cursor:pointer;
   background:none;border:0;color:var(--bianco);padding:0}
 .brand i{color:var(--rosso2);font-style:normal}
 .navlinks{display:none;gap:22px;margin-left:14px}
@@ -653,10 +501,10 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .navlinks button:hover{color:var(--bianco)}
 .navcta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .temaSelect{background:var(--nero2);border:1px solid var(--bordo);color:var(--grigio);max-width:100%;
-  font-family:'Saira Condensed',sans-serif;font-size:11px;padding:6px 8px;border-radius:2px;cursor:pointer}
+  font-family:var(--fT);font-size:11px;padding:6px 8px;border-radius:2px;cursor:pointer}
 
 /* ---- bottoni ---- */
-.b{font-family:'Saira Condensed',sans-serif;font-weight:600;font-size:14px;letter-spacing:.01em;
+.b{font-family:var(--fT);font-weight:600;font-size:14px;letter-spacing:.01em;
   padding:11px 18px;border:1px solid transparent;cursor:pointer;border-radius:3px;transition:background .15s,border-color .15s}
 .b:focus-visible{outline:2px solid var(--bianco);outline-offset:2px}
 .b-rosso{background:var(--rosso);color:var(--suMarchio)}
@@ -677,7 +525,7 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .slot code{font-size:12px;letter-spacing:.1em;color:var(--grigio);
   border:1px solid var(--bordo);padding:3px 9px}
 .slot p{margin:0;font-size:12.5px;color:var(--grigio2);max-width:34ch;line-height:1.45}
-.slot span{font-family:'Saira Condensed',sans-serif;font-size:10.5px;color:var(--bordo);letter-spacing:.1em}
+.slot span{font-family:var(--fT);font-size:10.5px;color:var(--bordo);letter-spacing:.1em}
 .slot video,.slot img{width:100%;height:100%;object-fit:cover;display:block}
 .media{overflow:hidden;background:var(--nero2);border:1px solid var(--bordo)}
 .media video,.media img{width:100%;height:100%;object-fit:cover;display:block}
@@ -791,7 +639,7 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .ctas{display:flex;flex-direction:column;gap:10px}
 @media(min-width:640px){.ctas{flex-direction:row}}
 .plat{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--bordo);background:var(--nero2);
-  padding:7px 12px;font-family:'Saira Condensed',sans-serif;font-size:11.5px;letter-spacing:.12em;color:var(--grigio);margin-bottom:24px;
+  padding:7px 12px;font-family:var(--fT);font-size:11.5px;letter-spacing:.12em;color:var(--grigio);margin-bottom:24px;
   max-width:100%;flex-wrap:wrap}
 .plat i{width:7px;height:7px;border-radius:50%;background:var(--blu2);display:inline-block}
 /* solo altezza, mai altezza+larghezza insieme: la larghezza segue da sola
@@ -814,8 +662,8 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .bandin{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--bordo)}
 @media(min-width:760px){.bandin{grid-template-columns:repeat(4,1fr)}}
 .bcell{background:var(--nero2);padding:22px 18px}
-.bcell b{display:block;font-family:'Saira Condensed',sans-serif;font-size:29px;font-weight:700;letter-spacing:-.02em}
-.bcell span{font-family:'Saira Condensed',sans-serif;font-size:13.5px;color:var(--grigio2);margin-top:4px;display:block}
+.bcell b{display:block;font-family:var(--fT);font-size:29px;font-weight:700;letter-spacing:-.02em}
+.bcell span{font-family:var(--fT);font-size:13.5px;color:var(--grigio2);margin-top:4px;display:block}
 
 .sez{padding:70px 0;border-bottom:1px solid var(--bordo)}
 .sezhead{max-width:56ch;margin-bottom:38px}
@@ -845,7 +693,7 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
   .passo.passoInverso .passoTesto{order:1}
 }
 .passoMedia{width:100%}
-.passo .num{font-family:'Saira Condensed',sans-serif;font-size:28px;font-weight:800;color:var(--grigio2);margin-bottom:10px}
+.passo .num{font-family:var(--fT);font-size:28px;font-weight:800;color:var(--grigio2);margin-bottom:10px}
 .passo h3{font-size:21px;margin-bottom:8px}
 .passo p{color:var(--grigio);font-size:14.5px;line-height:1.6;margin:0 0 16px}
 @media(prefers-reduced-motion:reduce){.passo{transform:none !important;opacity:1 !important}}
@@ -853,12 +701,12 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .duo{display:grid;gap:34px;grid-template-columns:1fr;align-items:center}
 @media(min-width:900px){.duo{grid-template-columns:1fr 1fr;gap:52px}}
 .metric{border:1px solid var(--bordo);background:var(--nero2);padding:22px}
-.metric .big{font-family:'Saira Condensed',sans-serif;font-size:52px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.metric .big{font-family:var(--fT);font-size:52px;font-weight:800;letter-spacing:-.03em;line-height:1}
 /* il numero-eroe (es. il grande +iR) segue --eroe: coincide col dato
    verificato in Attuale/Teal/Menta&Navy, prende un tono dedicato e dosato
    in Papaya e Oro&Bordeaux (vedi definizioni di --eroe nei blocchi tema) */
 .numero-eroe{color:var(--eroe)}
-.metric .sm{font-family:'Saira Condensed',sans-serif;font-size:12px;color:var(--grigio2);margin-top:8px;letter-spacing:.06em}
+.metric .sm{font-family:var(--fT);font-size:12px;color:var(--grigio2);margin-top:8px;letter-spacing:.06em}
 .check{list-style:none;padding:0;margin:20px 0 0}
 .check li{position:relative;padding-left:24px;margin-bottom:12px;color:var(--grigio);font-size:15px;line-height:1.55}
 .check li::before{content:"";position:absolute;left:0;top:8px;width:9px;height:9px;background:var(--grigio2)}
@@ -873,7 +721,7 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 
 .faq{border-top:1px solid var(--bordo)}
 .faq details{border-bottom:1px solid var(--bordoTenue);padding:18px 0}
-.faq summary{cursor:pointer;font-family:'Saira Condensed',sans-serif;font-weight:600;font-size:16.5px;list-style:none}
+.faq summary{cursor:pointer;font-family:var(--fT);font-weight:600;font-size:16.5px;list-style:none}
 .faq summary::-webkit-details-marker{display:none}
 .faq summary::before{content:"+ ";color:var(--grigio)}
 .faq details[open] summary::before{content:"− "}
@@ -887,7 +735,7 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .authbox{width:100%;max-width:420px;border:1px solid var(--bordo);background:var(--nero2);padding:28px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--bordoForte);margin:20px 0 22px}
 .tabs button{background:transparent;border:0;padding:12px;cursor:pointer;color:var(--grigio);
-  font-family:'Saira Condensed',sans-serif;font-weight:600;font-size:14px}
+  font-family:var(--fT);font-weight:600;font-size:14px}
 .tabs button[data-on="1"][data-r="pilota"]{background:var(--blu);color:var(--suPieno)}
 .tabs button[data-on="1"][data-r="coach"]{background:var(--rosso);color:var(--suMarchio)}
 .campo{margin-bottom:14px}
@@ -895,7 +743,7 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
    dei checkbox dentro un .checkgrid annidato in un .campo (font monospace
    piu' largo del previsto, mai emerso finche' il testo dei checkbox non e'
    stato abbastanza lungo da sforare il contenitore) */
-.campo > label{display:block;font-family:'Saira Condensed',sans-serif;font-size:14px;font-weight:600;color:var(--grigio2);margin-bottom:6px}
+.campo > label{display:block;font-family:var(--fT);font-size:14px;font-weight:600;color:var(--grigio2);margin-bottom:6px}
 /* :not(checkbox/radio) — stessa famiglia di bug della regola sopra, mai
    corretta insieme ad essa: senza l'esclusione, questa regola raggiungeva
    anche i checkbox di un .checkgrid annidato in un .campo (Scheda Pilota,
@@ -905,10 +753,10 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
    vuoto in mezzo" segnalato. Qui si corregge alla radice, non sulle singole
    schermate dove si è visto: vale per ogni .campo, presente e futuro. */
 .campo input:not([type="checkbox"]):not([type="radio"]){width:100%;background:var(--nero);border:1px solid var(--bordoForte);color:var(--bianco);
-  padding:11px 12px;font-family:'Saira Condensed',sans-serif;font-size:14px;border-radius:2px}
+  padding:11px 12px;font-family:var(--fT);font-size:14px;border-radius:2px}
 .campo input:focus{outline:none;border-color:var(--grigio)}
 .campo select,.campo textarea{width:100%;background:var(--nero);border:1px solid var(--bordoForte);color:var(--bianco);
-  padding:11px 12px;font-family:'Saira Condensed',sans-serif;font-size:14px;border-radius:2px}
+  padding:11px 12px;font-family:var(--fT);font-size:14px;border-radius:2px}
 .campo textarea{resize:vertical;min-height:88px;line-height:1.5}
 .campo select:focus,.campo textarea:focus{outline:none;border-color:var(--grigio)}
 /* riga opzione con checkbox (componente OpzioneCheck, riusato ovunque serva
@@ -941,7 +789,7 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
    larghezza e la barra scorre in orizzontale, come gia' previsto da
    overflow-x:auto qui sopra. */
 .appbarin button{background:none;border:0;border-bottom:2px solid transparent;color:var(--grigio);
-  padding:14px 12px;cursor:pointer;font-family:'Saira Condensed',sans-serif;font-weight:600;font-size:14px;
+  padding:14px 12px;cursor:pointer;font-family:var(--fT);font-weight:600;font-size:14px;
   white-space:nowrap;flex:none}
 /* la scheda attiva si segnala col bianco pieno, non col rosso di marca:
    "dove sono" è uno stato dell'interfaccia, non un momento di marchio —
@@ -955,12 +803,12 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .appbarin .schedaTab{margin-left:auto}
 
 .filtri{border:1px solid var(--bordo);background:var(--nero2);margin:22px 0}
-.fhead{padding:10px 14px;border-bottom:1px solid var(--bordo);font-family:'Saira Condensed',sans-serif;
+.fhead{padding:10px 14px;border-bottom:1px solid var(--bordo);font-family:var(--fT);
   font-size:14px;font-weight:600;color:var(--grigio2);display:flex;justify-content:space-between}
 .frow{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--bordo)}
 .frow:last-child{border-bottom:0}
 .frow.hi{background:var(--bluSoft)}
-.frow > label{font-family:'Saira Condensed',sans-serif;font-size:14px;font-weight:600;color:var(--grigio2);width:132px;flex:none}
+.frow > label{font-family:var(--fT);font-size:14px;font-weight:600;color:var(--grigio2);width:132px;flex:none}
 .frow.hi > label{color:var(--blu2)}
 /* stessa esclusione di .campo input, stessa ragione: il filtro "Obiettivo"
    nella Cerca annida un .checkgrid dentro un .frow, e senza :not(...) questa
@@ -968,7 +816,7 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
    riga (il caso piu' vistoso del bug: la casella diventava un rettangolo
    largo quanto tutta la riga, il testo spinto ai margini). */
 .frow select,.frow input:not([type="checkbox"]):not([type="radio"]){flex:1;min-width:0;background:var(--nero);color:var(--bianco);border:1px solid var(--bordoForte);
-  padding:8px 10px;font-family:'Saira Condensed',sans-serif;font-size:13px;border-radius:2px}
+  padding:8px 10px;font-family:var(--fT);font-size:13px;border-radius:2px}
 .frow input::placeholder{color:var(--grigio2)}
 
 /* ---- fix layout mobile: niente contenitori piu' larghi del viewport ----
@@ -1002,18 +850,16 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .cc:hover{border-color:var(--grigio);transform:translateY(-2px)}
 .cc:focus-visible{outline:2px solid var(--blu2);outline-offset:2px}
 .cctop{display:flex;gap:12px;align-items:center}
-.avat{width:44px;height:44px;flex:none;background:var(--nero3);border:1px solid var(--bordo);
-  display:flex;align-items:center;justify-content:center;font-family:'Saira Condensed',sans-serif;font-weight:700;color:var(--grigio)}
-.ccnome{font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:18px}
-.ccsub{font-family:'Saira Condensed',sans-serif;font-size:11.5px;color:var(--grigio2)}
+.ccnome{font-family:var(--fT);font-weight:700;font-size:18px}
+.ccsub{font-family:var(--fT);font-size:11.5px;color:var(--grigio2)}
 .ccmetr{display:flex;align-items:flex-end;gap:14px;margin-top:16px}
-.ccbig{font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:30px;color:var(--blu2);letter-spacing:-.02em;line-height:1}
-.ccsm{font-family:'Saira Condensed',sans-serif;font-size:11px;color:var(--grigio2);line-height:1.5}
+.ccbig{font-family:var(--fT);font-weight:800;font-size:30px;color:var(--blu2);letter-spacing:-.02em;line-height:1}
+.ccsm{font-family:var(--fT);font-size:11px;color:var(--grigio2);line-height:1.5}
 .fit{margin-top:14px;border:1px solid var(--blu2);background:var(--bluSoft);padding:9px 11px;font-size:13px}
 .fit b{color:var(--blu2)}
 .fit.no{border-color:var(--bordo);background:var(--nero);color:var(--grigio2)}
-.stato{display:inline-flex;align-items:center;font-family:'Saira Condensed',sans-serif;font-size:10.5px;
-  letter-spacing:.1em;text-transform:uppercase;padding:4px 9px;border:1px solid transparent;border-radius:2px}
+.stato{display:inline-flex;align-items:center;font-family:var(--fT);font-size:10.5px;
+  letter-spacing:.1em;text-transform:none;padding:4px 9px;border:1px solid transparent;border-radius:2px}
 .stato-consigliato{background:var(--verde);color:var(--suStato)}
 .stato-neutro{background:var(--oro);color:var(--suStato)}
 .stato-avviso{background:var(--ambra);color:var(--suStato)}
@@ -1040,17 +886,17 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .notaBox.distr b{color:var(--distr2)}
 .altList{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .altList button{background:var(--nero);border:1px solid var(--bordoForte);color:var(--bianco);
-  font-family:'Saira Condensed',sans-serif;font-size:11.5px;padding:6px 10px;cursor:pointer;border-radius:2px}
+  font-family:var(--fT);font-size:11.5px;padding:6px 10px;cursor:pointer;border-radius:2px}
 .altList button:hover{border-color:var(--blu2);color:var(--blu2)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-.chip{font-family:'Saira Condensed',sans-serif;font-size:10.5px;letter-spacing:.06em;border:1px solid var(--bordo);
+.chip{font-family:var(--fT);font-size:10.5px;letter-spacing:.06em;border:1px solid var(--bordo);
   color:var(--grigio2);padding:4px 8px}
 .chip.p{border-color:var(--rosso2);color:var(--rosso2)}
 .specbox{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .specbox-item{border:1px solid var(--bordo);background:var(--nero3);color:var(--bianco);
   padding:8px 12px;font-size:12.5px;font-weight:600;border-radius:3px}
 .ccfoot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--bordo)}
-.prezzo{font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:20px}
+.prezzo{font-family:var(--fT);font-weight:700;font-size:20px}
 .prezzo.lg{font-size:32px}
 .prezzo small{color:var(--grigio2);font-weight:500;font-size:12px}
 
@@ -1071,14 +917,14 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .blocco{border:1px solid var(--bordo);background:var(--nero2);padding:18px}
 .riga{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--bordoTenue);font-size:14px;align-items:baseline}
 .riga:last-child{border-bottom:0}
-.riga .nn{font-family:'Saira Condensed',sans-serif;font-size:11px;color:var(--grigio2)}
-.stit{font-family:'Saira Condensed',sans-serif;font-size:15px;font-weight:600;color:var(--grigio2);
+.riga .nn{font-family:var(--fT);font-size:11px;color:var(--grigio2)}
+.stit{font-family:var(--fT);font-size:15px;font-weight:600;color:var(--grigio2);
   border-bottom:1px solid var(--bordo);padding-bottom:8px;margin:32px 0 14px;
   display:flex;justify-content:space-between;gap:10px}
 .nota{font-size:12.5px;color:var(--grigio2);line-height:1.6;margin-top:12px}
-.indietro{background:none;border:0;color:var(--grigio2);cursor:pointer;font-size:13px;padding:18px 0 6px;font-family:'Saira Condensed',sans-serif}
+.indietro{background:none;border:0;color:var(--grigio2);cursor:pointer;font-size:13px;padding:18px 0 6px;font-family:var(--fT)}
 .slotchip{border:1px solid var(--bordoForte);background:var(--nero);color:var(--bianco);padding:11px;
-  cursor:pointer;font-family:'Saira Condensed',sans-serif;font-size:13px;border-radius:2px}
+  cursor:pointer;font-family:var(--fT);font-size:13px;border-radius:2px}
 .slotchip[data-on="1"]{border-color:var(--blu2);background:var(--bluSoft);color:var(--blu2)}
 .slotgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
 .ok{border:1px solid var(--blu);background:var(--bluSoft);padding:20px;margin:22px 0}
@@ -1086,14 +932,14 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .kpigrid{display:grid;gap:14px;grid-template-columns:1fr}
 @media(min-width:620px){.kpigrid{grid-template-columns:1fr 1fr}}
 .kbox{border:1px solid var(--bordo);background:var(--nero2);padding:18px}
-.klab{font-family:'Saira Condensed',sans-serif;font-size:13.5px;font-weight:600;color:var(--grigio2)}
-.kval{font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:32px;margin-top:8px;letter-spacing:-.02em}
-.apri{background:none;border:0;color:var(--blu2);cursor:pointer;font-family:'Saira Condensed',sans-serif;font-size:12px;padding:10px 0;text-align:left}
+.klab{font-family:var(--fT);font-size:13.5px;font-weight:600;color:var(--grigio2)}
+.kval{font-family:var(--fT);font-weight:800;font-size:32px;margin-top:8px;letter-spacing:-.02em}
+.apri{background:none;border:0;color:var(--blu2);cursor:pointer;font-family:var(--fT);font-size:12px;padding:10px 0;text-align:left}
 .regole{border-left:2px solid var(--bordo);padding-left:14px;margin:4px 0 0}
 .regole li{font-size:12.5px;color:var(--grigio2);line-height:1.55;margin-bottom:8px}
 .recens{border-left:2px solid var(--bordo);padding-left:14px;margin-bottom:16px}
 .recens p{font-size:14px;line-height:1.6;margin:7px 0}
-.recmeta{display:flex;gap:12px;flex-wrap:wrap;font-family:'Saira Condensed',sans-serif;font-size:11.5px;color:var(--grigio2)}
+.recmeta{display:flex;gap:12px;flex-wrap:wrap;font-family:var(--fT);font-size:11.5px;color:var(--grigio2)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:middle}
 .orebar{height:8px;background:var(--bordo);border-radius:4px;overflow:hidden;margin-top:14px}
 /* display:block: nel contatore fiscale il riempimento era un <i>, quindi un
@@ -1113,17 +959,17 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
    stessa logica di visibilita' gia' usata per .navlinks/.checkgrid altrove. */
 .calNav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0}
 .calNav .b{min-height:44px}
-.calNavLabel{font-family:'Saira Condensed',sans-serif;font-size:11.5px;color:var(--grigio2);text-align:center}
+.calNavLabel{font-family:var(--fT);font-size:11.5px;color:var(--grigio2);text-align:center}
 .calGridWrap{overflow-x:auto;margin:14px 0}
 .calGrid{display:grid;grid-template-columns:60px repeat(7,minmax(64px,1fr));gap:1px;
   background:var(--bordo);border:1px solid var(--bordo);min-width:560px}
 .calGridHeadCell{background:var(--nero2);padding:8px 4px;text-align:center;
-  font-family:'Saira Condensed',sans-serif;font-size:10px;letter-spacing:.08em;color:var(--grigio2)}
-.calGridHeadCell b{display:block;color:var(--bianco);font-size:15px;font-family:'Saira Condensed',sans-serif;font-weight:700}
-.calGridOra{background:var(--nero2);color:var(--grigio2);font-family:'Saira Condensed',sans-serif;
+  font-family:var(--fT);font-size:10px;letter-spacing:.08em;color:var(--grigio2)}
+.calGridHeadCell b{display:block;color:var(--bianco);font-size:15px;font-family:var(--fT);font-weight:700}
+.calGridOra{background:var(--nero2);color:var(--grigio2);font-family:var(--fT);
   font-size:10px;padding:6px 6px;display:flex;align-items:center;justify-content:flex-end}
 .calCell{background:var(--nero);border:0;color:var(--bianco);min-height:34px;cursor:pointer;
-  font-family:'Saira Condensed',sans-serif;font-size:10px;padding:2px;text-align:center}
+  font-family:var(--fT);font-size:10px;padding:2px;text-align:center}
 .calCell small{display:block;opacity:.7;font-size:8.5px}
 .calCell[data-stato="libero"]:hover{background:var(--nero3)}
 /* movimento che risponde a un'azione, non decorativo: selezionare uno slot
@@ -1137,7 +983,7 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .calAgenda{display:none}
 .calAgendaRow{width:100%;min-height:44px;display:flex;justify-content:space-between;align-items:center;
   gap:10px;padding:10px 14px;border:1px solid var(--bordo);background:var(--nero2);color:var(--bianco);
-  margin-bottom:6px;font-family:'Saira Condensed',sans-serif;font-size:12.5px;text-align:left;cursor:pointer}
+  margin-bottom:6px;font-family:var(--fT);font-size:12.5px;text-align:left;cursor:pointer}
 .calAgendaRow[data-stato="selezionato"]{border-color:var(--blu2);background:var(--bluSoft);color:var(--blu2);animation:scattaSelezione .16s ease-out}
 @keyframes scattaSelezione{from{transform:scale(.94)}to{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){
@@ -1149,7 +995,7 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
   .calGridWrap{display:none}
   .calAgenda{display:block}
 }
-.azsess{font-family:'Saira Condensed',sans-serif;font-size:11.5px;letter-spacing:.04em;
+.azsess{font-family:var(--fT);font-size:11.5px;letter-spacing:.04em;
   border:1px solid var(--bordo);background:var(--nero);padding:6px 12px;cursor:pointer;border-radius:2px}
 .azsess.sposta{color:var(--blu2)}
 .azsess.sposta:hover{border-color:var(--blu2)}
@@ -1159,21 +1005,21 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .azsess.avvia:hover{border-color:var(--verde)}
 .badge{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;
   padding:0 4px;margin-left:7px;border-radius:8px;background:var(--ambra);color:var(--suPieno);
-  font-family:'Saira Condensed',sans-serif;font-size:10px;font-weight:600;vertical-align:middle}
+  font-family:var(--fT);font-size:10px;font-weight:600;vertical-align:middle}
 .chatBox{border:1px solid var(--bordo);background:var(--nero2);padding:16px;margin-top:20px;
   display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow-y:auto}
 .msg{max-width:78%;padding:9px 12px;border-radius:3px;font-size:14px;line-height:1.5}
 .msg p{margin:0}
 .msg .msgOra{display:flex;align-items:center;gap:8px;margin-top:5px;
-  font-family:'Saira Condensed',sans-serif;font-size:10px;opacity:.75}
+  font-family:var(--fT);font-size:10px;opacity:.75}
 .msg.loro{align-self:flex-start;background:var(--nero3);color:var(--bianco);border:1px solid var(--bordo)}
 .msg.mio{align-self:flex-end;background:var(--blu);color:var(--suPieno)}
-.msgAzione{background:none;border:0;padding:0;cursor:pointer;font-family:'Saira Condensed',sans-serif;
+.msgAzione{background:none;border:0;padding:0;cursor:pointer;font-family:var(--fT);
   font-size:10px;text-decoration:underline;color:inherit;opacity:.9}
 .msgAzione.fatta{text-decoration:none;cursor:default}
 .chatInput{display:flex;gap:10px;margin-top:14px}
 .chatInput input{flex:1;background:var(--nero);border:1px solid var(--bordo);color:var(--bianco);
-  padding:11px 12px;font-family:'Saira Condensed',sans-serif;font-size:14px;border-radius:2px}
+  padding:11px 12px;font-family:var(--fT);font-size:14px;border-radius:2px}
 .chatInput input:focus{outline:none;border-color:var(--grigio)}
 .citarow{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;
   background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:10px 0;
@@ -1195,18 +1041,18 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .emailBanner .chiudiBanner:hover{opacity:1}
 
 /* ---- provenienza nota: dal coach o salvata dalla chat (punto 4) ---- */
-.origineTag{font-family:'Saira Condensed',sans-serif;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;
+.origineTag{font-family:var(--fT);font-size:9.5px;letter-spacing:.08em;text-transform:none;
   border:1px solid var(--bordo);padding:2px 6px;border-radius:2px;color:var(--grigio2)}
 .origineTag.coach{border-color:var(--blu2);color:var(--blu2)}
 
 /* ---- iRating verificato/da verificare nell'identita' in header ---- */
-.irTag{font-family:'Saira Condensed',sans-serif;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;
+.irTag{font-family:var(--fT);font-size:9.5px;letter-spacing:.06em;text-transform:none;
   color:var(--oro);border:1px solid var(--oro);padding:1px 6px;border-radius:2px;margin-left:7px}
 .irTag.ok{color:var(--verde);border-color:var(--verde)}
 
 /* ---- identita' pilota, spostata nell'header accanto al logo: e' anche la
    scorciatoia per la Scheda Pilota ---- */
-.identita{background:none;border:0;color:var(--grigio);cursor:pointer;font-family:'Saira Condensed',sans-serif;
+.identita{background:none;border:0;color:var(--grigio);cursor:pointer;font-family:var(--fT);
   font-size:12.5px;padding:4px 0;text-align:left;white-space:nowrap}
 .identita:hover{color:var(--bianco)}
 .identita b{color:var(--bianco);font-weight:500}
@@ -1239,13 +1085,13 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
    colonna sola, con l'etichetta del campo (.et) accanto al valore. Sopra i
    760px l'etichetta sparisce e ricompare la riga di intestazione. */
 .tab{margin-top:8px}
-.tabTesta{display:none;font-family:'Saira Condensed',sans-serif;font-size:11.5px;letter-spacing:.04em;
+.tabTesta{display:none;font-family:var(--fT);font-size:11.5px;letter-spacing:.04em;
   color:var(--grigio2);padding-bottom:8px;border-bottom:1px solid var(--bordoTenue);gap:12px}
 .tabRiga{display:grid;grid-template-columns:1fr;gap:3px 12px;padding:13px 0;border-bottom:1px solid var(--bordoTenue);
   font-size:14px;align-items:baseline;min-width:0}
 .tabRiga:last-child{border-bottom:0}
 .tabRiga > span{min-width:0;overflow-wrap:anywhere}
-.tabRiga .et{display:inline;font-family:'Saira Condensed',sans-serif;font-size:11px;font-style:normal;
+.tabRiga .et{display:inline;font-family:var(--fT);font-size:11px;font-style:normal;
   color:var(--grigio2);margin-right:8px}
 button.tabRiga{width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;
   color:inherit;font:inherit;cursor:pointer;min-height:44px}
@@ -1264,11 +1110,11 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .azioni .b{flex:0 1 auto}
 .subnav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
 .subnav button{background:var(--nero);border:1px solid var(--bordoForte);color:var(--grigio);cursor:pointer;
-  font-family:'Saira Condensed',sans-serif;font-size:13.5px;padding:10px 14px;min-height:44px;border-radius:2px}
+  font-family:var(--fT);font-size:13.5px;padding:10px 14px;min-height:44px;border-radius:2px}
 .subnav button[data-on="1"]{border-color:var(--bianco);color:var(--bianco)}
 .filtriNote{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .filtriNote button{background:var(--nero);border:1px solid var(--bordoForte);color:var(--grigio);cursor:pointer;
-  font-family:'Saira Condensed',sans-serif;font-size:12.5px;padding:9px 12px;min-height:44px;border-radius:2px;
+  font-family:var(--fT);font-size:12.5px;padding:9px 12px;min-height:44px;border-radius:2px;
   max-width:100%;overflow-wrap:anywhere;text-align:left}
 .filtriNote button[data-on="1"]{border-color:var(--blu2);color:var(--blu2);background:var(--bluSoft)}
 .campiAffiancati{display:grid;grid-template-columns:1fr;gap:0 14px}
@@ -1276,9 +1122,9 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 
 /* etichetta "Anteprima": la funzione si vede ma non è operativa. Grigia e
    piccola apposta — deve informare, non gridare */
-.tagAnt{font-family:'Saira Condensed',sans-serif;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;
+.tagAnt{font-family:var(--fT);font-size:9.5px;letter-spacing:.08em;text-transform:none;
   border:1px solid var(--grigio2);color:var(--grigio2);padding:1px 6px;border-radius:2px;margin-left:7px;white-space:nowrap}
-.tagPiano{font-family:'Saira Condensed',sans-serif;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;
+.tagPiano{font-family:var(--fT);font-size:9.5px;letter-spacing:.08em;text-transform:none;
   border:1px solid var(--linea);color:var(--linea);padding:1px 6px;border-radius:2px;margin-left:7px;white-space:nowrap}
 .tagPiano[data-p="ultra"]{border-color:var(--distr2);color:var(--distr2)}
 
@@ -1287,14 +1133,14 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
    in 320px e stringerla la renderebbe intoccabile col dito */
 .agendaCoach{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-top:12px;-webkit-overflow-scrolling:touch}
 .agendaCol{flex:0 0 auto;width:64px;display:flex;flex-direction:column;gap:4px}
-.agendaTesta{font-family:'Saira Condensed',sans-serif;font-size:12px;color:var(--grigio2);text-align:center;padding-bottom:4px}
+.agendaTesta{font-family:var(--fT);font-size:12px;color:var(--grigio2);text-align:center;padding-bottom:4px}
 .agendaSlot{min-height:44px;border:1px solid var(--bordoForte);background:var(--nero);color:var(--grigio2);
-  cursor:pointer;font-family:'Saira Condensed',sans-serif;font-size:12px;border-radius:2px}
+  cursor:pointer;font-family:var(--fT);font-size:12px;border-radius:2px}
 .agendaSlot[data-stato="aperto"]{border-color:var(--blu2);background:var(--bluSoft);color:var(--blu2)}
 .agendaSlot[data-stato="occupato"]{border-color:var(--verde);background:var(--nero3);color:var(--verde)}
 .agendaSlot[data-stato="passato"]{opacity:.35;cursor:default}
 .agendaSlot:focus-visible{outline:2px solid var(--bianco);outline-offset:-2px}
-.legenda{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-family:'Saira Condensed',sans-serif;
+.legenda{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-family:var(--fT);
   font-size:11.5px;color:var(--grigio2)}
 .legenda i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-2px;border:1px solid var(--bordo)}
 .legenda i[data-stato="aperto"]{border-color:var(--blu2);background:var(--bluSoft)}
@@ -1307,7 +1153,7 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
   font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .msgRiga[data-da="coach"] .msgBolla{border-color:var(--blu);background:var(--bluSoft)}
 
-.statoPag{font-family:'Saira Condensed',sans-serif;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
+.statoPag{font-family:var(--fT);font-size:10.5px;letter-spacing:.06em;text-transform:none;
   border:1px solid var(--bordo);color:var(--grigio2);padding:2px 7px;border-radius:2px;white-space:nowrap}
 .statoPag.maturato{border-color:var(--oro);color:var(--oro)}
 .statoPag[class~="in-liquidazione"]{border-color:var(--ambra);color:var(--ambra)}
@@ -1320,10 +1166,133 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .pianoCard{border:1px solid var(--bordo);background:var(--nero2);padding:20px;min-width:0}
 .pianoCard[data-corrente="1"]{border-color:var(--bianco)}
 
+
+/* ==================================================================
+   STRATO "MURETTO BOX" — fondamenta comuni
+   Viene dopo le regole di struttura e le ri-veste: stessi nomi di
+   classe, nuova pelle. Le sezioni per schermata seguono sotto.
+   ================================================================== */
+
+/* targa / foto */
+.targa{display:inline-flex;align-items:center;flex:none;height:30px;min-width:52px;padding:0 9px 0 0;
+  background:var(--targa);color:var(--suTarga);border-radius:3px;overflow:hidden;
+  font-weight:900;font-style:italic;font-size:17px;letter-spacing:-.02em;line-height:1;
+  font-variation-settings:"wdth" 112}
+.targa::before{content:"";align-self:stretch;width:5px;margin-right:8px;background:var(--catGT)}
+.targa[data-cat="f"]::before{background:var(--catF)}
+.targa[data-taglia="sm"]{height:24px;min-width:42px;font-size:14px}
+.targa[data-taglia="lg"]{height:44px;min-width:72px;font-size:26px;padding-right:12px}
+.targa[data-taglia="lg"]::before{width:7px;margin-right:11px}
+.targa[data-taglia="xl"]{height:72px;min-width:112px;font-size:48px;padding-right:18px}
+.targa[data-taglia="xl"]::before{width:10px;margin-right:15px}
+.idFoto{flex:none;width:52px;height:30px;object-fit:cover;border-radius:3px;display:block;background:var(--nero3)}
+.idFoto[data-taglia="lg"]{width:72px;height:44px}
+.idFoto[data-taglia="xl"]{width:112px;height:72px}
+
+/* navigazione */
+.nav{background:var(--navFondo);border-bottom:1px solid var(--bordo)}
+.navin{min-height:60px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:900;font-size:17px;letter-spacing:.04em;
+  font-variation-settings:"wdth" 125}
+.brand .targa{height:24px;min-width:0;font-size:14px;padding-right:7px}
+.brand .targa::before{background:var(--viola);width:4px;margin-right:6px}
+.navlinks button{font-size:14px;font-weight:500}
+.identita{display:inline-flex;align-items:center;gap:8px;font-size:13.5px}
+.identita b{font-weight:600}
+.appbar{background:var(--nero);border-bottom:1px solid var(--bordo)}
+.appbarin{height:48px;gap:2px}
+.appbarin button{font-weight:600;font-size:14px;padding:13px 12px;font-variation-settings:"wdth" 105}
+.appbarin button[data-on="1"]{border-bottom-color:var(--viola)}
+
+/* bottoni: primario = gesso pieno, secondario = filo, distruttivo = filo rosso */
+.b{font-weight:700;font-size:14.5px;letter-spacing:0;font-variation-settings:"wdth" 108;padding:11px 18px;border-radius:3px}
+.b:focus-visible{outline:2px solid var(--viola);outline-offset:2px}
+.b-rosso,.b-blu{background:var(--bianco);color:var(--suPieno)}
+.b-rosso:hover,.b-blu:hover{background:#FFFFFF}
+.b-ghost{border-color:var(--bordoForte)}
+.b-ghost:hover{border-color:var(--bianco)}
+.b-distr{background:transparent;color:var(--distr2);border-color:rgba(239,90,82,.55)}
+.b-distr:hover{background:var(--distrSoft);border-color:var(--distr2)}
+.b:disabled{opacity:.4;cursor:not-allowed}
+
+/* titoli e testo */
+.h1{font-size:clamp(38px,6vw,72px);letter-spacing:-.03em;line-height:.95}
+.h2{font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em}
+.eyebrow{font-size:13px;font-weight:600;color:var(--grigio2)}
+.stit{font-size:15px;font-weight:700;color:var(--bianco);font-variation-settings:"wdth" 112;border-bottom-color:var(--bordo)}
+.nota,.hintbox,.regole li{color:var(--grigio2)}
+.indietro{font-size:13.5px;font-weight:600;color:var(--grigio)}
+.indietro:hover{color:var(--bianco)}
+
+/* campi */
+.campo > label,.frow > label{font-size:13px;font-weight:600;color:var(--grigio)}
+.campo input:not([type="checkbox"]):not([type="radio"]),.campo select,.campo textarea,
+.frow select,.frow input:not([type="checkbox"]):not([type="radio"]),.chatInput input{
+  font-family:var(--fT);font-size:14.5px;background:var(--nero);border-color:var(--bordoForte);border-radius:3px}
+.campo input:focus,.campo select:focus,.campo textarea:focus,.frow select:focus,.frow input:focus,.chatInput input:focus{
+  outline:none;border-color:var(--viola);box-shadow:0 0 0 1px var(--viola)}
+.checkgrid label{border-color:var(--bordoForte);font-size:13.5px;border-radius:3px;color:var(--grigio);transition:none}
+.checkgrid label:has(input:checked){border-color:var(--viola);color:var(--bianco);background:var(--violaSoft);transform:none}
+.checkgrid input,.opz > input,.prefEmail input{accent-color:var(--viola)}
+.tabs{border-color:var(--bordoForte);border-radius:3px;overflow:hidden}
+.tabs button{font-weight:700}
+.tabs button[data-on="1"][data-r="pilota"],.tabs button[data-on="1"][data-r="coach"]{background:var(--bianco);color:var(--suPieno)}
+
+/* stati della forbice: quadratino colorato + testo, su fondo pannello */
+.stato{font-size:12.5px;font-weight:700;letter-spacing:0;padding:4px 9px;border-radius:2px;background:var(--nero3);
+  font-variation-settings:"wdth" 100;white-space:nowrap}
+.stato::before,.stato-consigliato::before,.stato-neutro::before,.stato-avviso::before{
+  width:8px;height:8px;border:0;border-radius:1px;background:currentColor;margin-right:7px}
+.stato-consigliato{background:var(--verdeSoft);color:var(--verde)}
+.stato-neutro{background:var(--nero3);color:var(--grigio)}
+.stato-avviso{background:var(--ambraSoft);color:var(--ambra)}
+.irTag{font-size:11.5px;font-weight:600;letter-spacing:0;color:var(--ambra);border-color:rgba(242,200,75,.5)}
+.irTag.ok{color:var(--verde);border-color:rgba(76,201,138,.5)}
+.origineTag,.statoPag{font-size:11.5px;letter-spacing:0}
+.chip{font-size:12px;letter-spacing:0;border-radius:2px}
+.chip.p{border-color:var(--viola);color:var(--viola)}
+.badge{background:var(--viola);color:var(--suPieno);font-weight:800}
+
+/* riquadri */
+.blocco,.kbox,.filtri,.metric,.porta,.authbox,.pianoCard,.chatBox{border-radius:4px;border-color:var(--bordo)}
+.notaBox{border-radius:3px}
+.notaBox.ambra{border-color:rgba(242,200,75,.45);background:var(--ambraSoft)}
+.notaBox.rossa{border-color:var(--bordoForte);background:var(--nero2)}
+.notaBox.rossa b{color:var(--bianco)}
+.ok{border-color:rgba(76,201,138,.5);background:var(--verdeSoft);border-radius:4px}
+.avviso{border-color:rgba(242,200,75,.45);background:var(--ambraSoft);border-radius:3px}
+.kval{font-weight:800;font-size:32px;font-variation-settings:"wdth" 88;font-variant-numeric:tabular-nums}
+.klab{font-size:13px;font-weight:600}
+.numero-eroe{color:var(--verde)}
+.apri{font-size:13.5px;font-weight:600}
+.emailBanner{background:var(--nero2);color:var(--bianco);border-bottom:1px solid var(--bordo);box-shadow:inset 3px 0 0 var(--viola)}
+.emailBanner button{color:var(--bianco)}
+.msg.mio{background:var(--bianco);color:var(--suPieno)}
+.rangefill,.orebarfill{background:var(--viola)}
+.rangewrap input[type="range"]::-webkit-slider-thumb{background:var(--bianco);border-color:var(--nero)}
+.rangewrap input[type="range"]::-moz-range-thumb{background:var(--bianco);border-color:var(--nero)}
+
+/* @@SCHERMATE@@ */
+
 @media (prefers-reduced-motion:reduce){.crd *{transition:none!important}}
 `;
 
 /* -------------------------------- componenti -------------------------------- */
+
+/* Identita: il marchio e' anonimo, quindi niente volti di default. Ogni
+   coach e ogni pilota e' una TARGA col suo numero di gara; il filo a
+   sinistra dice la categoria (GT coperte / monoposto scoperte). Se la
+   persona carica una sua foto (Profilo coach, Scheda Pilota) la foto
+   prende il posto della targa, con la stessa sagoma e lo stesso ingombro. */
+const numeroDa = (nome = "") => String([...nome].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 89, 7) + 10);
+function Identita({ numero, foto = null, cat = "coperte", nome = "", taglia = "md" }) {
+  const n = numero || numeroDa(nome);
+  if (foto) return <img className="idFoto" data-taglia={taglia} src={foto} alt={nome ? `Foto di ${nome}` : ""} />;
+  return (
+    <span className="targa mn" data-taglia={taglia} data-cat={cat === "scoperte" ? "f" : "gt"}
+          aria-label={nome ? `${nome}, numero ${n}` : `Numero ${n}`}>{n}</span>
+  );
+}
 
 const iniz = (n) => n.split(" ").map((x) => x[0]).join("");
 const perSett = (ir, gg) => Math.round((ir / gg) * 7);
@@ -2429,7 +2398,7 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
             <div key={c.id}>
               <button className="cc" onClick={() => apri(c)}>
                 <div className="cctop">
-                  <div className="avat">{iniz(c.nome)}</div>
+                  <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="ccnome">{c.nome}</div>
                     <div className="ccsub">@{c.tag} · {c.ir} iR · licenza {c.lic}</div>
@@ -2511,7 +2480,7 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
       <button className="indietro" onClick={chiudi}>← Torna ai coach</button>
 
       <div className="cctop" style={{ marginTop: 8 }}>
-        <div className="avat" style={{ width: 56, height: 56, fontSize: 20 }}>{iniz(c.nome)}</div>
+        <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} taglia="xl" />
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2 style={{ fontSize: 28 }}>{c.nome}</h2>
           <div className="ccsub">@{c.tag} · {c.ir} iR · licenza {c.lic} · {c.prezzo}€/h</div>
@@ -3092,7 +3061,7 @@ function Chat({ coachId, chiudi, note, setNote, messaggi: tuttiMessaggi, setMess
       <button className="indietro" onClick={chiudi}>← Torna indietro</button>
 
       <div className="cctop" style={{ marginTop: 8 }}>
-        <div className="avat">{iniz(co?.nome || "?")}</div>
+        <Identita numero={co?.numero} foto={co?.foto} cat={co?.cat?.[0]} nome={co?.nome || ""} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="ccnome">{co?.nome || "Coach"}</div>
           <div className="ccsub">Chat privata · resta dentro CORDA</div>
@@ -3674,7 +3643,7 @@ function Percorso({
         {coachAttuale ? (
           <>
             <div className="cctop">
-              <div className="avat" style={{ width: 52, height: 52, fontSize: 18 }}>{iniz(coachAttuale.nome)}</div>
+              <Identita numero={coachAttuale.numero} foto={coachAttuale.foto} cat={coachAttuale.cat[0]} nome={coachAttuale.nome} taglia="lg" />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="ccnome">{coachAttuale.nome}</div>
                 <div className="ccsub">
@@ -4632,7 +4601,7 @@ function CoachAllievi({ allievi, oreDi, prossime, compitiDi, apriAllievo, nomeAl
           return (
             <button className="cc" key={a.id} onClick={() => apriAllievo(a.id)}>
               <div className="cctop">
-                <div className="avat">{a.nome.split(" ").map((x) => x[0]).join("")}</div>
+                <Identita nome={a.nome} numero={a.pilotaDemo ? PILOTA_DEMO.numero : undefined} />
                 <div style={{ minWidth: 0 }}>
                   <div className="ccnome">{a.nome}</div>
                   <div className="ccsub">{a.ir} iR · {a.auto}</div>
@@ -6457,7 +6426,7 @@ export default function App() {
 
       <header className="nav">
         <div className="w navin">
-          <button className="brand" onClick={esci}>CORD<i>A</i></button>
+          <button className="brand" onClick={esci}><span className="targa" aria-hidden="true">C</span>CORDA</button>
           {pagina === "app" && ruolo === "pilota" && (
             <button className="identita" onClick={() => { setTab("scheda"); setCoach(null); }}>
               <b>{PILOTA_DEMO.nome}</b>{" "}
