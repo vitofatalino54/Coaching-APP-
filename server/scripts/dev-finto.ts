@@ -1,0 +1,95 @@
+/* Server di sviluppo SENZA Stripe: per provare il front-end collegato in
+   locale. Il pagamento passa da una pagina finta che invia al server un
+   webhook firmato, esattamente come farebbe Stripe: le ore arrivano solo da lì.
+   Mai in produzione: non parte con NODE_ENV=production.
+
+   DATABASE_URL=postgres://corda:corda@localhost:5432/corda_dev \
+   APP_URL=http://localhost:5173 CORS_ORIGINS=http://localhost:5173 \
+   npx tsx scripts/dev-finto.ts [--semina]                                  */
+import { createHmac, randomUUID } from "node:crypto";
+import { leggiConfig, regoleDa } from "../src/config.js";
+import { creaDb } from "../src/db.js";
+import { migra } from "../src/migrate.js";
+import { creaApp } from "../src/http/app.js";
+import type { Gateway } from "../src/stripe/gateway.js";
+
+if (process.env.NODE_ENV === "production") throw new Error("dev-finto non va mai usato in produzione");
+const SEGRETO = "whsec_solo_sviluppo_locale";
+const cfg = leggiConfig({ ...process.env, STRIPE_SECRET_KEY: "", STRIPE_WEBHOOK_SECRET: SEGRETO });
+await migra(cfg.DATABASE_URL);
+const db = creaDb(cfg.DATABASE_URL);
+const base = `http://localhost:${cfg.PORT}`;
+const checkout = new Map<string, { importo: number; valuta: string; ok: string; no: string }>();
+
+const gw: Gateway = {
+  async creaCheckout(p) {
+    checkout.set(p.acquistoId, { importo: p.importoCents, valuta: p.valuta, ok: p.successUrl, no: p.cancelUrl });
+    return { id: `cs_finto_${p.acquistoId}`, url: `${base}/__checkout/${p.acquistoId}` };
+  },
+  async creaRimborso() { return { id: `re_finto_${randomUUID().slice(0, 8)}` }; },
+  async creaTrasferimento() { return { id: `tr_finto_${randomUUID().slice(0, 8)}` }; },
+  async saldoDisponibile() { return 100_000_000; },
+  async creaAccountCoach(p) { return { id: `acct_finto_${p.coachId.slice(0, 8)}` }; },
+  async linkOnboarding(p) { return { url: `${base}/__onboarding?ritorno=${encodeURIComponent(p.returnUrl)}` }; },
+  async statoAccount() { return { verifica: "completa" as const, trasferimentiAttivi: true, requisitiInSospeso: 0 }; },
+} as Gateway;
+
+const app = await creaApp({ db, gw, cfg, regole: regoleDa(cfg) });
+
+const firma = (corpo: string) => {
+  const t = Math.floor(Date.now() / 1000);
+  return `t=${t},v1=${createHmac("sha256", SEGRETO).update(`${t}.${corpo}`).digest("hex")}`;
+};
+const evento = async (tipo: string, acquistoId: string) => {
+  const c = checkout.get(acquistoId)!;
+  const corpo = JSON.stringify({ id: `evt_${randomUUID()}`, object: "event", type: tipo, api_version: "2026-11-18", created: Math.floor(Date.now() / 1000),
+    data: { object: { id: `cs_finto_${acquistoId}`, object: "checkout.session", metadata: { acquisto_id: acquistoId }, payment_status: "paid",
+      payment_intent: `pi_finto_${acquistoId.slice(0, 8)}`, amount_total: c.importo, currency: c.valuta.toLowerCase() } } });
+  return app.inject({ method: "POST", url: "/api/webhooks/stripe", payload: corpo, headers: { "content-type": "application/json", "stripe-signature": firma(corpo) } });
+};
+
+app.get("/__checkout/:id", async (req, rep) => {
+  const id = (req.params as any).id; const c = checkout.get(id);
+  if (!c) return rep.status(404).send("checkout sconosciuto");
+  rep.type("text/html").send(`<!doctype html><meta charset=utf-8><title>Checkout finto</title>
+<body style="font:16px system-ui;max-width:420px;margin:60px auto"><h1>Checkout finto (sviluppo)</h1>
+<p>Totale: <b>${(c.importo / 100).toFixed(2)} ${c.valuta}</b></p>
+<p><a id=paga href="/__checkout/${id}/paga">Paga</a> · <a id=annulla href="/__checkout/${id}/annulla">Annulla</a></p>`);
+});
+app.get("/__checkout/:id/paga", async (req, rep) => {
+  const id = (req.params as any).id; const c = checkout.get(id);
+  if (!c) return rep.status(404).send("checkout sconosciuto");
+  const r = await evento("checkout.session.completed", id);
+  if (r.statusCode !== 200) return rep.status(500).send(r.body);
+  return rep.redirect(c.ok);
+});
+app.get("/__checkout/:id/annulla", async (req, rep) => {
+  const id = (req.params as any).id; const c = checkout.get(id);
+  if (!c) return rep.status(404).send("checkout sconosciuto");
+  await evento("checkout.session.expired", id);
+  return rep.redirect(c.no);
+});
+app.get("/__onboarding", async (req, rep) => rep.redirect(String((req.query as any).ritorno || "/")));
+
+if (process.argv.includes("--semina")) {
+  const reg = async (body: any) => {
+    const r = await app.inject({ method: "POST", url: "/api/auth/registrazione", payload: body });
+    if (r.statusCode !== 201) { if (r.statusCode === 409) return null; throw new Error(r.body); }
+    return r.json() as { token: string; utente: { id: string } };
+  };
+  const coach = await reg({ email: "coach@corda.local", password: "password-coach-1", nome: "Marco Bertolini", ruolo: "coach",
+    fiscale: { nome_fiscale: "Marco Bertolini", codice_fiscale: "BRTMRC80A01H501Z", indirizzo: { via: "Via Roma 1", citta: "Roma", cap: "00100" }, paese: "IT" } });
+  if (coach) {
+    await db.query("update profilo_coach set candidatura = 'approvata', bio = $2, vetture = $3, lingue = $4, fascia_dichiarata = 'b3' where utente_id = $1",
+      [coach.utente.id, "Ex pilota GT, lavoro su staccate e gestione gomme.", ["Porsche 911 GT3 R", "BMW M4 GT3"], ["Italiano", "Inglese"]]);
+    const C = (method: string, url: string, payload?: any) => app.inject({ method: method as any, url, payload, headers: { authorization: `Bearer ${coach.token}` } });
+    for (const [nome, ore, prezzo] of [["Pacchetto prova", 4, 17000], ["Pacchetto stagione", 8, 32000], ["Percorso completo", 12, 45600]] as const)
+      await C("POST", "/api/coach-area/offerte", { nome, ore, prezzo_cents: prezzo });
+    await C("PUT", "/api/coach-area/disponibilita/regole", { regole: [1, 2, 3, 4, 5, 6, 7].map((g) => ({ giorno: g, dalle: 18, alle: 23 })) });
+  }
+  await reg({ email: "pilota@corda.local", password: "password-pilota-1", nome: "Luca Rossi", ruolo: "pilota" });
+  console.log("semina: coach@corda.local / password-coach-1 · pilota@corda.local / password-pilota-1");
+}
+
+await app.listen({ port: cfg.PORT, host: "127.0.0.1" });
+console.log(`CORDA (sviluppo, Stripe finto) su ${base}`);

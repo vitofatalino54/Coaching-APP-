@@ -38,6 +38,7 @@ export async function creaApp(d: Dipendenze) {
 
   await app.register(cors, {
     origin: d.cfg.CORS_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean),
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Authorization", "Content-Type", "Idempotency-Key"],
   });
   await app.register(rateLimit, { global: false });
@@ -192,8 +193,10 @@ export async function creaApp(d: Dipendenze) {
   app.get("/api/pilota/sessioni", async (req) => {
     const u = conRuolo(req, "pilota");
     const r = await d.db.query(
-      `select s.id, s.coach_id, u.nome as coach_nome, s.inizio, s.fine, s.stato, s.confermata_il, s.rif_finestra
-         from sessione s join utente u on u.id = s.coach_id where s.pilota_id = $1 order by s.inizio desc limit 200`, [u.id]);
+      `select s.id, s.coach_id, u.nome as coach_nome, s.inizio, s.fine, s.stato, s.confermata_il, s.rif_finestra,
+              (select m.tipo from movimento m where m.sessione_id = s.id and m.tipo like 'cancellazione%' limit 1) as cancellazione,
+              s.fine + make_interval(hours => $2) as conferma_automatica_il
+         from sessione s join utente u on u.id = s.coach_id where s.pilota_id = $1 order by s.inizio desc limit 200`, [u.id, d.regole.confermaAutomaticaOre]);
     return r.rows;
   });
   app.post("/api/pilota/sessioni", async (req, rep) => {
@@ -367,12 +370,13 @@ export async function creaApp(d: Dipendenze) {
     });
     return rep.status(201).send(r);
   });
-  app.post("/api/coach-area/offerte/:id/disattiva", async (req) => {
-    const u = conRuolo(req, "coach");
-    const r = await d.db.query("update offerta set attiva = false where id = $1 and coach_id = $2 returning id", [Uuid.parse((req.params as any).id), u.id]);
-    if (!r.rowCount) throw err.nonTrovato("L'offerta");
-    return { ok: true };
-  });
+  for (const [azione, valore] of [["disattiva", false], ["attiva", true]] as const)
+    app.post(`/api/coach-area/offerte/:id/${azione}`, async (req) => {
+      const u = conRuolo(req, "coach");
+      const r = await d.db.query("update offerta set attiva = $3 where id = $1 and coach_id = $2 returning id", [Uuid.parse((req.params as any).id), u.id, valore]);
+      if (!r.rowCount) throw err.nonTrovato("L'offerta");
+      return { ok: true };
+    });
 
   // allievi, sessioni, note, compiti
   app.get("/api/coach-area/allievi", async (req) => {
@@ -456,7 +460,7 @@ export async function creaApp(d: Dipendenze) {
       await d.db.query("update profilo_coach set stripe_account_id = $2, stripe_verifica = 'in_corso' where utente_id = $1 and stripe_account_id is null", [u.id, accountId]);
     }
     // il link è monouso e va dato solo al coach autenticato, mai via email
-    const l = await d.gw.linkOnboarding({ accountId, refreshUrl: `${d.cfg.APP_URL}/coach/pagamenti?rinnova=1`, returnUrl: `${d.cfg.APP_URL}/coach/pagamenti?ritorno=1` });
+    const l = await d.gw.linkOnboarding({ accountId, refreshUrl: `${d.cfg.APP_URL}/?stripe=rinnova`, returnUrl: `${d.cfg.APP_URL}/?stripe=ritorno` });
     return { url: l.url };
   });
   app.post("/api/coach-area/stripe/aggiorna", async (req) => {
@@ -511,6 +515,14 @@ export async function creaApp(d: Dipendenze) {
       return { ricevuto: true, esito };
     });
   });
+
+  /* Regole correnti, pubbliche: il front-end le mostra, non le decide. */
+  app.get("/api/regole", async () => ({
+    tetto_ore: d.regole.tettoOre, finestra_cancellazione_ore: d.regole.finestraCancellazioneOre,
+    conferma_automatica_ore: d.regole.confermaAutomaticaOre, commissione_bp: d.regole.commissioneBp,
+    trattenuta_contanti_bp: d.regole.trattenutaContantiBp, recesso_giorni: d.regole.recessoGiorni,
+    giorni_lavorativi_liquidazione: d.regole.giorniLavorativiLiquidazione, valuta: "EUR",
+  }));
 
   app.get("/api/salute", async () => {
     await d.db.query("select 1");

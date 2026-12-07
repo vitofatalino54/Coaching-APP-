@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { CALENDARI } from "./calendari";
 import { t, tr, locale, linguaCorrente, impostaLingua } from "./i18n";
 import { BASI, PEDALIERE, POSTAZIONI, ALTRO, tipoDi } from "./periferiche";
+import { api, modoLive, salvaToken, haToken, suUscita } from "./api";
+import { adattaCoach, adattaSessione, adattaDisponibilita, regoleVersoServer, slotVersoIso, isoLocale } from "./live";
 
 /* ==================================================================
    CORDA — baseline sito v3
@@ -217,6 +219,22 @@ const PERCORSO = {
   ],
 };
 
+/* ---------------------------- modalità live ----------------------------
+   Con il backend collegato (VITE_API_URL) i dati del percorso arrivano dal
+   server; senza, si usa PERCORSO della demo. Le schermate leggono perc(). */
+const LIVE_PERCORSO = {
+  coachAttualeId: null as any, dalCoachAttuale: "", sessioniConAttuale: 0, storicoCoach: [] as any[],
+};
+const perc = () => (modoLive ? LIVE_PERCORSO : PERCORSO);
+
+/* Regole correnti dal server: le costanti del browser smettono di essere la
+   fonte di verità e diventano solo una copia per la visualizzazione. */
+function applicaRegole(r) {
+  TETTO_ORE_MENSILI = r.tetto_ore;
+  FINESTRA_CANCELLAZIONE_ORE = r.finestra_cancellazione_ore;
+  COMMISSIONE_CORDA_PCT = r.commissione_bp / 10000;
+}
+
 /* --------------------------- chat coach ↔ pilota (mock) ---------------------------
    Un thread per relazione coach<->pilota, tenuto in CORDA — l'alternativa a spostare
    la logistica su Discord. Solo testo per ora: niente allegati/vocali/reazioni. */
@@ -351,10 +369,10 @@ const PREZZO_MAX = 99;
    Numeri veri, non sparsi nel codice: il pilota non paga a sessione, ricarica
    un portafoglio di ore che poi alloca prenotando. Pagamento e integrazione
    Stripe restano simulati in questo giro, ma stati e saldo sono reali. */
-const COMMISSIONE_CORDA_PCT = 0.18; // placeholder, sostituira' la commissione reale
-const TETTO_ORE_MENSILI = 100; // saldo massimo consentito nel portafoglio
+let COMMISSIONE_CORDA_PCT = 0.18; // placeholder, sostituira' la commissione reale
+let TETTO_ORE_MENSILI = 100; // saldo massimo consentito nel portafoglio
 const DURATA_SESSIONE_ORE = 1; // ogni sessione prenotata vale 1 ora dal portafoglio
-const FINESTRA_CANCELLAZIONE_ORE = 24; // sotto questa soglia, cancellare non rimborsa
+let FINESTRA_CANCELLAZIONE_ORE = 24; // sotto questa soglia, cancellare non rimborsa
 
 // logistica della Scheda Pilota: lingua e fuso, stessa idea di FASCE_ORARIE
 const LINGUE = [
@@ -928,6 +946,12 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
   color:var(--grigio2);line-height:1.5;cursor:pointer}
 .prefEmail input{margin-top:3px;accent-color:var(--blu2);flex:none}
 .emailBanner{position:sticky;top:62px;z-index:30;background:var(--blu);color:var(--suPieno)}
+.erroreBox{position:relative;margin:12px 0;padding:12px 40px 12px 14px;border:1px solid var(--rosso);border-left-width:4px;border-radius:8px;background:color-mix(in srgb,var(--rosso) 10%,transparent);font-size:14px;line-height:1.45}
+.erroreBox b{display:block;margin-bottom:2px}
+.erroreBox ul{margin:6px 0 0 18px;font-size:13px}
+.erroreBox .chiudiBanner{position:absolute;top:6px;right:8px}
+.erroreFisso{position:sticky;top:62px;z-index:40}
+.liveNota{font-size:12.5px;color:var(--grigio2)}
 .emailBannerin{display:flex;align-items:center;gap:12px;padding:10px 20px;font-size:13.5px}
 .emailBannerin b{font-weight:700}
 .emailBanner button{background:none;border:0;color:var(--suPieno);cursor:pointer;font:inherit}
@@ -2019,7 +2043,41 @@ function Home({ vaiLogin, vaiCandidatura }) {
 
 /* ---------------------------------- LOGIN ---------------------------------- */
 
-function Login({ ruolo, setRuolo, entra }) {
+/* Errore dal server: cosa è successo e cosa fare, mai un codice muto. */
+function ErroreBox({ e, onChiudi = anyOf(null) }) {
+  const campi = e?.dati?.campi;
+  return (
+    <div className="erroreBox" role="alert">
+      <b>{tr(e?.cosa || "Qualcosa è andato storto.")}</b>
+      <div>{tr(e?.azione || "Riprova tra poco.")}</div>
+      {Array.isArray(campi) && campi.length > 0 && (
+        <ul>{campi.slice(0, 5).map((c, i) => <li key={i}><code>{c.campo}</code>: {c.problema}</li>)}</ul>
+      )}
+      {onChiudi && <button className="chiudiBanner" onClick={onChiudi} aria-label={t("Chiudi")}>×</button>}
+    </div>
+  );
+}
+
+function Caricamento({ testo = "" }) {
+  return <div className="w" style={{ padding: "64px 0", textAlign: "center", color: "var(--grigio2)" }} aria-busy="true">{testo || t("Caricamento…")}</div>;
+}
+
+function Login({ ruolo, setRuolo, entra, accedi = anyOf(null), registraPilota = anyOf(null), vaiCandidatura = anyOf(null) }) {
+  // modalità live: credenziali vere, controllate dal server
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [nome, setNome] = useState("");
+  const [nuovo, setNuovo] = useState(false);
+  const [errore, setErrore] = useState(anyOf(null));
+  const [invio, setInvio] = useState(false);
+  const invia = async () => {
+    if (!modoLive) return entra();
+    setErrore(null); setInvio(true);
+    try {
+      if (nuovo) await registraPilota({ nome, email, password });
+      else await accedi({ email, password });
+    } catch (e) { setErrore(e); } finally { setInvio(false); }
+  };
   return (
     <div className="auth">
       <div className="authbox">
@@ -2037,22 +2095,43 @@ function Login({ ruolo, setRuolo, entra }) {
 
         <div className="campo">
           <label htmlFor="em">{t("Email")}</label>
-          <input id="em" type="email" placeholder={t("nome@email.it")} defaultValue="" />
+          <input id="em" type="email" placeholder={t("nome@email.it")} autoComplete="email"
+                 value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="campo">
           <label htmlFor="pw">{t("Password")}</label>
-          <input id="pw" type="password" placeholder="••••••••" defaultValue="" />
+          <input id="pw" type="password" placeholder="••••••••" autoComplete={nuovo ? "new-password" : "current-password"}
+                 value={password} onChange={(e) => setPassword(e.target.value)}
+                 onKeyDown={(e) => { if (e.key === "Enter") invia(); }} />
         </div>
+        {modoLive && nuovo && ruolo === "pilota" && (
+          <div className="campo">
+            <label htmlFor="nm">{t("Nome e cognome")}</label>
+            <input id="nm" autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} />
+            <div style={{ fontSize: 12, color: "var(--grigio2)", marginTop: 4 }}>{t("Almeno 10 caratteri per la password.")}</div>
+          </div>
+        )}
+        {errore && <ErroreBox e={errore} />}
 
-        <button className={ruolo === "coach" ? "b b-rosso b-lg" : "b b-blu b-lg"}
-                style={{ width: "100%", marginTop: 8 }} onClick={entra}>{t("Entra")}</button>
+        <button className={ruolo === "coach" ? "b b-rosso b-lg" : "b b-blu b-lg"} disabled={invio}
+                style={{ width: "100%", marginTop: 8 }} onClick={invia}>
+          {invio ? t("Attendi…") : modoLive && nuovo ? t("Crea account") : t("Entra")}
+        </button>
+        {modoLive && ruolo === "pilota" && (
+          <button className="b b-ghost" style={{ width: "100%", marginTop: 8 }} onClick={() => { setNuovo(!nuovo); setErrore(null); }}>
+            {nuovo ? t("Hai già un account? Accedi") : t("Non hai un account? Creane uno")}
+          </button>
+        )}
+        {modoLive && ruolo === "coach" && (
+          <button className="b b-ghost" style={{ width: "100%", marginTop: 8 }} onClick={vaiCandidatura}>{t("Non sei ancora coach? Candidati")}</button>
+        )}
 
         <div className="hintbox">
           {ruolo === "coach"
             ? t("Al primo accesso ti chiediamo di collegare l'account iRacing per verificare licenza e iRating. Senza verifica il profilo non è pubblicabile.")
             : t("Al primo accesso colleghiamo il tuo account iRacing e congeliamo il tuo iRating come punto zero. È da lì che si misura tutto quello che viene dopo.")}
         </div>
-        <div style={{ marginTop: 16, fontSize: 12.5, color: "var(--grigio2)" }}>{t("Demo: premi Entra, non serve nessuna credenziale.")}</div>
+        {!modoLive && <div style={{ marginTop: 16, fontSize: 12.5, color: "var(--grigio2)" }}>{t("Demo: premi Entra, non serve nessuna credenziale.")}</div>}
       </div>
     </div>
   );
@@ -2341,8 +2420,8 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
         </div>
         <div className="schedaAzioni">
           {iracingCollegato && <span className={`stato stato-${stato}`}>{tr(STATO_LABEL[stato])}</span>}
-          <button className="b b-ghost" onClick={() => apriChat?.(c.id)}>{t("Scrivi al coach")}{nonLetti > 0 && <span className="badge">{tr(nonLetti)}</span>}
-          </button>
+          {!c.live && <button className="b b-ghost" onClick={() => apriChat?.(c.id)}>{t("Scrivi al coach")}{nonLetti > 0 && <span className="badge">{tr(nonLetti)}</span>}
+          </button>}
         </div>
       </header>
       <div className="schedaKpi">
@@ -2514,6 +2593,23 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
   const ORE = anyOf([]);
   for (let o = ORA_CALENDARIO_INIZIO; o < ORA_CALENDARIO_FINE; o++) ORE.push(o);
 
+  // live: gli slot liberi li calcola il server (regole, slot aperti/chiusi,
+  // sospensioni, sessioni già prese). Qui si tengono solo come insieme di istanti.
+  const [liberi, setLiberi] = useState(anyOf(null)); // Set<epoch ms> | null = in caricamento
+  const [erroreSlot, setErroreSlot] = useState(anyOf(null));
+  const [invio, setInvio] = useState(false);
+  const settimanaDa = lunediDellaSettimana(dataRif).getTime();
+  useEffect(() => {
+    if (!c.live) return;
+    let vivo = true;
+    setLiberi(null);
+    const da = new Date(settimanaDa), a = addGiorni(da, 7);
+    api("GET", `/api/coach/${c.id}/calendario?da=${encodeURIComponent(da.toISOString())}&a=${encodeURIComponent(a.toISOString())}`)
+      .then((r) => { if (vivo) setLiberi(new Set(r.slot.map((x) => new Date(x).getTime()))); })
+      .catch((e) => { if (vivo) { setErroreSlot(e); setLiberi(new Set()); } });
+    return () => { vivo = false; };
+  }, [c.id, settimanaDa, step]);
+
   // stato di un singolo slot — un solo punto di verita' per griglia e agenda,
   // cosi' le due viste non possono disallinearsi fra loro
   function statoSlot(giornoJs, ora) {
@@ -2522,7 +2618,10 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
     // mano + periodo di stop, gestita dalla sua Agenda) si legge quella: è
     // il punto che il commento in cima a fasciaDiOrario prevedeva di
     // sostituire. Senza, si ricade sulle fasce dichiarate come prima.
-    if (disponibilita) {
+    if (c.live) {
+      const ms = new Date(giornoJs.getFullYear(), giornoJs.getMonth(), giornoJs.getDate(), ora).getTime();
+      if (!liberi || !liberi.has(ms)) return "non-disponibile";
+    } else if (disponibilita) {
       if (!slotApertoDaRegole(disponibilita, giornoJs, ora)) return "non-disponibile";
     } else {
       const fascia = fasciaDiOrario(giornoJs, ora);
@@ -2539,7 +2638,7 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
     if (stato === "non-disponibile") {
       if (disponibilita && disponibilita.stop && dataIso(giornoJs) >= disponibilita.stop.da && dataIso(giornoJs) <= disponibilita.stop.a)
         return t("{0} non prende prenotazioni dal {1} al {2}.", c.nome, fmtData(disponibilita.stop.da), fmtData(disponibilita.stop.a));
-      if (disponibilita) return t("{0} non ha aperto questo slot nella sua agenda.", c.nome);
+      if (disponibilita || c.live) return t("{0} non ha aperto questo slot nella sua agenda.", c.nome);
       return t("{0} non è disponibile in questa fascia: le sue fasce dichiarate sono {1}.", c.nome, c.fasceOrarie.map(tr).join(", "));
     }
     return "";
@@ -2572,8 +2671,12 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
     setMotivo(motivoBlocco(stato, giornoJs));
   }
 
-  const confermaPrenotazione = () => {
-    const ok = onConferma?.(c, selezionati.map((s) => ({ ...s, oraLabel: `${String(s.ora).padStart(2, "0")}:00` })));
+  const confermaPrenotazione = async () => {
+    setErroreSlot(null); setInvio(true);
+    let ok = false;
+    try { ok = await onConferma?.(c, selezionati.map((s) => ({ ...s, oraLabel: `${String(s.ora).padStart(2, "0")}:00` }))); }
+    catch (e) { setErroreSlot(e); }
+    finally { setInvio(false); }
     if (ok) {
       setPrenotateOra(selezionati);
       setSelezionati([]);
@@ -2610,7 +2713,7 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
           </ul>
           <p className="nota">{t("Fino a")}{" "}{tr(FINESTRA_CANCELLAZIONE_ORE)}{t("h prima puoi ancora cancellare senza perdere l'ora: sotto quella soglia resta scalata anche se non ti presenti tu.")}</p>
           <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
-            {walletOre - oreTot > 0 && (
+            {(c.live ? walletOre > 0 : walletOre - oreTot > 0) && (
               <button className="b b-ghost" onClick={() => setStep("selezione")}>{t("Alloca altre ore")}</button>
             )}
             <button className="b b-blu" onClick={vaiPercorso}>{t("Vai al tuo percorso")}</button>
@@ -2645,7 +2748,7 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
           </div>
         </div>
         <div style={{ margin: "16px 0 40px", display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <button className="b b-blu b-lg" style={{ flex: 1, minWidth: 200 }} onClick={confermaPrenotazione}>{t("Conferma prenotazione")}</button>
+          <button className="b b-blu b-lg" style={{ flex: 1, minWidth: 200 }} disabled={invio} onClick={confermaPrenotazione}>{invio ? t("Attendi…") : t("Conferma prenotazione")}</button>
           <button className="b b-ghost" onClick={() => setStep("selezione")}>{t("Modifica selezione")}</button>
         </div>
       </div>
@@ -2675,6 +2778,9 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
           {fusoDiverso && t(" {0} è su un fuso diverso ({1}): l'orario del coach è indicato tra parentesi su ogni slot libero.", c.nome, c.fuso)}
         </p>
         {motivo && <p className="nota" style={{ color: "var(--distr2)" }}>{tr(motivo)}</p>}
+        {c.live && !liberi && <p className="nota" aria-busy="true">{t("Carico gli slot liberi…")}</p>}
+        {c.live && liberi && liberi.size === 0 && !erroreSlot && <p className="nota">{t("{0} non ha slot liberi in questa settimana: prova la successiva.", c.nome)}</p>}
+        {erroreSlot && <ErroreBox e={erroreSlot} onChiudi={() => setErroreSlot(null)} />}
       </div>
 
       {/* griglia — schermo largo, righe = ore, colonne = giorni */}
@@ -2752,6 +2858,56 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
    Pagamento simulato in un unico step separato dalla prenotazione: si comprano le
    ore qui, poi si allocano a parte sul calendario. Nessun dato di carta reale,
    nessun backend — ma stati ed esito sono quelli veri, pronti per Stripe dopo. */
+/* Ritorno dal Checkout di Stripe. Le ore non si accreditano qui: le accredita
+   il server quando riceve il webhook firmato. Questa schermata chiede lo
+   stato dell'acquisto finché non è definitivo (o per circa un minuto). */
+function EsitoAcquisto({ esito, loggato, chiudi }) {
+  const [a, setA] = useState(anyOf(null));
+  const [errore, setErrore] = useState(anyOf(null));
+  const [scaduto, setScaduto] = useState(false);
+  useEffect(() => {
+    if (!loggato) return;
+    let vivo = true, n = 0, timer = 0;
+    const giro = async () => {
+      try {
+        const r = await api("GET", `/api/pilota/acquisti/${esito.id}`);
+        if (!vivo) return;
+        setA(r);
+        if (r.stato !== "in_attesa") return;
+      } catch (e) { if (vivo) setErrore(e); return; }
+      if (++n >= 30) { setScaduto(true); return; }
+      timer = window.setTimeout(giro, 2000);
+    };
+    giro();
+    return () => { vivo = false; window.clearTimeout(timer); };
+  }, [esito.id, loggato]);
+
+  let titolo, testo, colore = "var(--bianco)";
+  if (!loggato) { titolo = t("Accedi per vedere il tuo acquisto"); testo = t("La sessione è scaduta mentre pagavi. Accedi: se il pagamento è riuscito trovi le ore nel tuo percorso."); }
+  else if (errore) { titolo = t("Non riusciamo a leggere l'acquisto"); testo = ""; }
+  else if (!a || a.stato === "in_attesa") {
+    titolo = esito.esito === "annullato" ? t("Pagamento annullato?") : t("Stiamo ricevendo la conferma del pagamento…");
+    testo = scaduto
+      ? t("La conferma di Stripe non è ancora arrivata. Non ripetere il pagamento: appena arriva, le ore compaiono nel tuo percorso.")
+      : t("Le ore vengono accreditate quando Stripe ci conferma il pagamento. Di solito bastano pochi secondi.");
+  } else if (a.stato === "pagato") { titolo = t("Pagamento riuscito"); colore = "var(--verde)"; testo = t("{0} ore aggiunte al tuo portafoglio. Sono già disponibili per prenotare una sessione.", a.ore); }
+  else if (a.stato === "annullato") { titolo = t("Pagamento annullato"); testo = t("Non ti è stato addebitato nulla. L'eventuale credito usato ti è stato restituito."); }
+  else { titolo = t("Il pagamento non è andato a buon fine"); colore = "var(--distr2)"; testo = t("Non ti è stato addebitato nulla. Puoi riprovare dalla scheda del coach."); }
+
+  return (
+    <div className="w colonna" style={{ paddingTop: 40 }}>
+      <div className="ok" aria-live="polite">
+        <h2 style={{ fontSize: 24, color: colore }}>{titolo}</h2>
+        {testo && <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>{testo}</p>}
+        {errore && <ErroreBox e={errore} />}
+      </div>
+      <div style={{ margin: "16px 0 40px" }}>
+        <button className="b b-blu b-lg" style={{ width: "100%" }} onClick={chiudi}>{loggato ? t("Vai al tuo percorso") : t("Accedi")}</button>
+      </div>
+    </div>
+  );
+}
+
 function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSuccesso, onChiudi }) {
   const [step, setStep] = useState("riepilogo"); // riepilogo | pagamento | successo
   const [esitoUltimo, setEsitoUltimo] = useState(""); // "" | "errore" | "annullato"
@@ -2764,6 +2920,26 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
   const superaTetto = totaleDopoAcquisto > TETTO_ORE_MENSILI;
 
   const paga = () => { setStep("successo"); onSuccesso(offerta.ore, offerta.prezzo); };
+
+  /* live: il browser manda solo l'id dell'offerta. Prezzo, credito usato e
+     ore li decide il server; le ore arrivano solo dopo il webhook firmato.
+     Una chiave di idempotenza per questo acquisto: un doppio clic o un
+     nuovo tentativo dopo un errore di rete non creano un secondo addebito. */
+  const chiaveAcquisto = useRef("");
+  const [invio, setInvio] = useState(false);
+  const [erroreAcq, setErroreAcq] = useState(anyOf(null));
+  const vaiAlPagamento = async () => {
+    if (!coach.live) return setStep("pagamento");
+    if (!chiaveAcquisto.current) chiaveAcquisto.current = `acq-${offerta.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    setInvio(true); setErroreAcq(null);
+    try {
+      const r = await api("POST", "/api/pilota/acquisti", { corpo: { offerta_id: offerta.id, usa_credito: true }, idempotente: chiaveAcquisto.current });
+      if (r.stato === "pagato") { setStep("successo"); onSuccesso(offerta.ore, offerta.prezzo); }
+      else if (r.checkout_url) window.location.assign(r.checkout_url);
+      else setErroreAcq({ cosa: "Il pagamento non è ancora pronto.", azione: "Riprova tra qualche secondo." });
+    } catch (e) { setErroreAcq(e); }
+    finally { setInvio(false); }
+  };
   const simulaErrore = () => { setEsitoUltimo("errore"); setStep("riepilogo"); };
   const annulla = () => { setEsitoUltimo("annullato"); setStep("riepilogo"); };
 
@@ -2783,7 +2959,7 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
           {/* walletCoach qui è già il saldo aggiornato: onSuccesso ha scalato lo
               stato in App nello stesso giro di re-render che porta a "successo",
               quindi non va sommato di nuovo a offerta.ore (altrimenti si conta due volte) */}
-          <div className="riga"><b>{t("Ore con")}{" "}{tr(coach.nome)}{" "}{t("ora")}</b><b className="mn" style={{ color: "var(--verde)" }}>{tr(walletCoach)}</b></div>
+          {!coach.live && <div className="riga"><b>{t("Ore con")}{" "}{tr(coach.nome)}{" "}{t("ora")}</b><b className="mn" style={{ color: "var(--verde)" }}>{tr(walletCoach)}</b></div>}
         </div>
         <div style={{ margin: "0 0 40px" }}>
           <button className="b b-blu b-lg" style={{ width: "100%" }} onClick={onChiudi}>{t("Torna al profilo di")}{" "}{tr(coach.nome)}
@@ -2845,6 +3021,8 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
         </div>
         <div className="riga"><b>{t("Paghi ora")}</b><b className="mn" style={{ color: "var(--bianco)" }}>{tr(offerta.prezzo.toFixed(2))} €</b></div>
       </div>
+      {coach.live && <p className="liveNota">{t("Se hai credito CORDA viene usato per primo: il totale esatto lo vedi nella pagina di pagamento sicura di Stripe.")}</p>}
+      {erroreAcq && <ErroreBox e={erroreAcq} onChiudi={() => setErroreAcq(null)} />}
 
       {superaTetto ? (
         <div className="notaBox distr">
@@ -2854,7 +3032,7 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
         </div>
       ) : (
         <div style={{ margin: "16px 0 40px" }}>
-          <button className="b b-blu b-lg" style={{ width: "100%" }} onClick={() => setStep("pagamento")}>{t("Vai al pagamento")}</button>
+          <button className="b b-blu b-lg" style={{ width: "100%" }} disabled={invio} onClick={vaiAlPagamento}>{invio ? t("Ti porto al pagamento…") : t("Vai al pagamento")}</button>
         </div>
       )}
     </div>
@@ -3418,7 +3596,7 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato, iden
   const [notaCoach, setNotaCoach] = useState("");
 
   // 7. mini-riepilogo: rimanda a "Il mio percorso", non lo duplica
-  const coachAttuale = COACHES.find((c) => c.id === PERCORSO.coachAttualeId);
+  const coachAttuale = COACHES.find((c) => c.id === perc().coachAttualeId);
 
   // completezza: le voci che servono davvero al coach per preparare la prima
   // sessione. Ogni voce mancante è un link alla sua sezione.
@@ -3639,8 +3817,49 @@ function Percorso({
   vaiScheda, apriChat, nonLettiDi, note, setNote, iracingCollegato, setIracingCollegato, simulaMessaggioCoach,
   walletPerCoach, oreDisponibiliTotali, oreAllocateDi, prenotazioni, sessioniTotali,
   spostaSessione, cancellaSessione, sospendiTuttoConCoach, segnalaNoShow, risolviContestazione, onTerminaSessione,
-  apriAcquistoOre, apriCalendario,
+  apriAcquistoOre, apriCalendario, confermaSessione = anyOf(null), ricarica = anyOf(null),
 }) {
+  // live: slot liberi per lo spostamento (dal server, prossimi 14 giorni)
+  const [slotSposta, setSlotSposta] = useState(anyOf(null));
+  const [rimborsoPer, setRimborsoPer] = useState(""); // coachId con il pannello rimborso aperto
+  const [anteprima, setAnteprima] = useState(anyOf(null));
+  const [erroreLoc, setErroreLoc] = useState(anyOf(null));
+  const [invioLoc, setInvioLoc] = useState(false);
+  const chiaveRimborso = useRef("");
+  const apriSpostaLive = async (p) => {
+    setSlotSposta(null); setErroreLoc(null);
+    const da = new Date(), a = addGiorni(da, 14);
+    try {
+      const r = await api("GET", `/api/coach/${p.coachId}/calendario?da=${encodeURIComponent(da.toISOString())}&a=${encodeURIComponent(a.toISOString())}`);
+      setSlotSposta(r.slot);
+    } catch (e) { setErroreLoc(e); setSlotSposta([]); }
+  };
+  const etichettaIso = (iso) => { const d = new Date(iso); return `${fmtData(dataIso(d))} · ${String(d.getHours()).padStart(2, "0")}:00`; };
+  const apriRimborso = async (coachId) => {
+    if (rimborsoPer === coachId) { setRimborsoPer(""); return; }
+    setRimborsoPer(coachId); setAnteprima(null); setErroreLoc(null);
+    chiaveRimborso.current = `rimb-${coachId}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    try { setAnteprima(await api("GET", `/api/pilota/rimborsi/anteprima?coach_id=${coachId}`)); }
+    catch (e) { setErroreLoc(e); }
+  };
+  const chiediRimborso = async (coachId, modo) => {
+    setInvioLoc(true); setErroreLoc(null);
+    try {
+      await api("POST", "/api/pilota/rimborsi", { corpo: { coach_id: coachId, modo }, idempotente: chiaveRimborso.current });
+      setRimborsoPer(""); setAnteprima(null);
+      await ricarica?.();
+    } catch (e) { setErroreLoc(e); }
+    finally { setInvioLoc(false); }
+  };
+  const segnaCompito = async (c) => {
+    if (!c.live) return setNote((prev) => prev.map((x) => (x.id === c.id ? { ...x, fatto: !x.fatto } : x)));
+    try {
+      await api("PATCH", `/api/compiti/${c.id}`, { corpo: { fatto: !c.fatto } });
+      setNote((prev) => prev.map((x) => (x.id === c.id ? { ...x, fatto: !c.fatto } : x)));
+    } catch (e) { setErroreLoc(e); }
+  };
+  const daConfermare = prenotazioni.filter((p) => p.stato === "da_confermare");
+
   // i compiti assegnati dal coach sono note con tipo "compito": si spuntano,
   // il resto resta archivio in lettura
   const compiti = note.filter((n) => n.tipo === "compito");
@@ -3679,7 +3898,7 @@ function Percorso({
     setSospesoMsg(true);
   };
 
-  const coachAttuale = COACHES.find((c) => c.id === PERCORSO.coachAttualeId);
+  const coachAttuale = COACHES.find((c) => c.id === perc().coachAttualeId);
   const sessioniAllocate = prenotazioni.filter((p) => p.stato === "allocata");
   const sessioniInSospeso = prenotazioni.filter((p) => p.stato === "contestazione" || p.stato === "cancellata-addebitata");
   const prossimeSessioni = [...sessioniAllocate].sort((a, b) => a.data.localeCompare(b.data));
@@ -3688,7 +3907,7 @@ function Percorso({
   // "ore a disposizione" è per coach, non un saldo unico
   const walletDi = (coachId) => walletPerCoach[coachId] || { disponibili: 0, acquistateTotali: 0 };
   const coachConWallet = anyOf(Object.keys(walletPerCoach)
-    .map((id) => COACHES.find((c) => c.id === Number(id)))
+    .map((id) => COACHES.find((c) => String(c.id) === id))
     .filter(Boolean));
   // ogni sessione svolta vale DURATA_SESSIONE_ORE: piu' diretto e sempre
   // coerente che sottrarre disponibili+allocate dal totale storico (che
@@ -3724,7 +3943,7 @@ function Percorso({
         {prossimeSessioni.map((p) => {
           const co = COACHES.find((c) => c.id === p.coachId);
           const dataOrario = p.orario.includes("·") ? p.orario : `${fmtData(p.data)} · ${p.orario}`;
-          const oreMancanti = oreAllaSessione(p);
+          const oreMancanti = p.live ? (new Date(p.rifFinestra).getTime() - Date.now()) / 3600000 : oreAllaSessione(p);
           const rimborsabile = oreMancanti >= FINESTRA_CANCELLAZIONE_ORE;
           return (
             <div key={p.id}>
@@ -3736,7 +3955,7 @@ function Percorso({
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                   <button className="azsess avvia" onClick={() => setSessioneAttiva(anyOf(p))}>{t("Avvia sessione")}</button>
                   <button className="azsess sposta"
-                          onClick={() => (spostaAperto === p.id ? chiudiSposta() : (setSpostaAperto(p.id), setSpostaScelto("")))}>{t("Sposta")}</button>
+                          onClick={() => (spostaAperto === p.id ? chiudiSposta() : (setSpostaAperto(p.id), setSpostaScelto(""), p.live && apriSpostaLive(p)))}>{t("Sposta")}</button>
                   <button className="azsess cancella" onClick={() => chiediCancella(p.id)}>{t("Cancella")}</button>
                 </div>
                 <button className="apri" style={{ alignSelf: "flex-start", minHeight: 44, display: "flex", alignItems: "center" }}
@@ -3769,7 +3988,19 @@ function Percorso({
                 </div>
               )}
 
-              {spostaAperto === p.id && co && !spostaScelto && (
+              {spostaAperto === p.id && p.live && !spostaScelto && (
+                <div style={{ marginBottom: 14 }}>
+                  {!slotSposta && <p className="nota" aria-busy="true">{t("Carico gli slot liberi…")}</p>}
+                  {slotSposta && slotSposta.length === 0 && <p className="nota">{t("Nessuno slot libero con questo coach nei prossimi 14 giorni.")}</p>}
+                  {!rimborsabile && <p className="nota">{t("Mancano meno di {0} ore: anche dopo lo spostamento la sessione resta sotto la soglia di cancellazione della data originale.", FINESTRA_CANCELLAZIONE_ORE)}</p>}
+                  <div className="slotgrid">
+                    {(slotSposta || []).map((iso) => (
+                      <button key={iso} className="slotchip" onClick={() => setSpostaScelto(iso)}>{tr(etichettaIso(iso))}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {spostaAperto === p.id && !p.live && co && !spostaScelto && (
                 <div className="slotgrid" style={{ marginTop: 0, marginBottom: 14 }}>
                   {co.slots.map((s) => (
                     <button key={s} className="slotchip" onClick={() => setSpostaScelto(s)}>{tr(s)}</button>
@@ -3779,7 +4010,7 @@ function Percorso({
 
               {spostaAperto === p.id && spostaScelto && (
                 <div className="notaBox ambra" style={{ marginTop: 0, marginBottom: 14 }}>
-                  <p><b>{t("Spostare la sessione a")}{" "}{tr(spostaScelto)}?</b>{" "}{t("Era fissata per")}{" "}{tr(dataOrario)}{t(". Lo spostamento non tocca il tuo portafoglio.")}</p>
+                  <p><b>{t("Spostare la sessione a")}{" "}{tr(p.live ? etichettaIso(spostaScelto) : spostaScelto)}?</b>{" "}{t("Era fissata per")}{" "}{tr(dataOrario)}{t(". Lo spostamento non tocca il tuo portafoglio.")}</p>
                   <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
                     <button className="b b-blu" onClick={() => confermaSposta(p.id, spostaScelto)}>{t("Conferma spostamento")}</button>
                     <button className="b b-ghost" onClick={chiudiSposta}>{t("Annulla")}</button>
@@ -3790,6 +4021,32 @@ function Percorso({
           );
         })}
       </div>
+
+      {erroreLoc && <ErroreBox e={erroreLoc} onChiudi={() => setErroreLoc(null)} />}
+
+      {daConfermare.length > 0 && (
+        <>
+          <div className="stit"><span>{t("Sessioni da confermare")}</span><span>{tr(daConfermare.length)}</span></div>
+          <div className="blocco">
+            <p className="nota" style={{ marginTop: 0 }}>{t("Conferma che la sessione si è svolta: è il momento in cui il coach viene pagato. Se non fai niente, si conferma da sola alla data indicata.")}</p>
+            {daConfermare.map((p) => {
+              const co = COACHES.find((c) => c.id === p.coachId);
+              return (
+                <div className="riga" key={p.id} style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                    <span>{tr(fmtData(p.data))} · {tr(p.orario)} · {tr(co?.nome || p.coachNome)}</span>
+                    <span className="nn">{t("Conferma automatica il {0}", etichettaIso(p.confermaAutomaticaIl))}</span>
+                  </div>
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                    <button className="b b-blu" onClick={() => confermaSessione?.(p.id)}>{t("Confermo, si è svolta")}</button>
+                    <button className="b b-ghost" onClick={() => segnalaNoShow(p.id)}>{t("Il coach non si è presentato")}</button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       {sessioniInSospeso.length > 0 && (
         <>
@@ -3808,7 +4065,10 @@ function Percorso({
                       {inContestazione ? t("In contestazione") : t("Cancellata · ora addebitata")}
                     </span>
                   </div>
-                  {inContestazione && (
+                  {inContestazione && p.live && (
+                    <p className="nota" style={{ marginTop: 0 }}>{t("La segnalazione è in verifica da CORDA: ti scriviamo appena è chiusa.")}</p>
+                  )}
+                  {inContestazione && !p.live && (
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       <button className="b b-ghost" style={{ fontSize: 12.5 }}
                               onClick={() => risolviContestazione(p.id, "no-show")}>{t("(demo) Conferma no-show: restituisce l'ora")}</button>
@@ -3834,7 +4094,7 @@ function Percorso({
           return (
             <div key={c.id} style={{ padding: "6px 0" }}>
               <OpzioneCheck checked={!!c.fatto}
-                            onChange={() => setNote((prev) => prev.map((x) => (x.id === c.id ? { ...x, fatto: !x.fatto } : x)))}>
+                            onChange={() => segnaCompito(c)}>
                 <span>{tr(c.testo)}</span>
               </OpzioneCheck>
               <div className="recmeta" style={{ marginTop: 4 }}>
@@ -3855,8 +4115,8 @@ function Percorso({
             <div className="recens" key={n.id}>
               <div className="recmeta">
                 <span>{tr(co?.nome)}</span><span>{tr(fmtData(n.data))}</span>{n.pista && <span>· {tr(n.pista)}</span>}
-                <span className={`origineTag ${n.origine === "coach" ? "coach" : ""}`}>
-                  {n.origine === "coach" ? t("Dal coach") : t("Da chat")}
+                <span className={`origineTag ${n.origine === "coach" || n.live ? "coach" : ""}`}>
+                  {n.origine === "coach" || n.live ? t("Dal coach") : t("Da chat")}
                 </span>
               </div>
               <p>{tr(n.testo)}</p>
@@ -3892,7 +4152,7 @@ function Percorso({
               <Identita numero={coachAttuale.numero} foto={coachAttuale.foto} cat={coachAttuale.cat[0]} nome={coachAttuale.nome} taglia="lg" />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="ccnome">{tr(coachAttuale.nome)}</div>
-                <div className="ccsub">{t("Dal")}{" "}{tr(fmtData(PERCORSO.dalCoachAttuale))} · {tr(PERCORSO.sessioniConAttuale)}{" "}{t("sessioni insieme")}</div>
+                <div className="ccsub">{t("Dal")}{" "}{tr(fmtData(perc().dalCoachAttuale))} · {tr(perc().sessioniConAttuale)}{" "}{t("sessioni insieme")}</div>
               </div>
             </div>
             <p className="nota">
@@ -3902,8 +4162,8 @@ function Percorso({
             </p>
             <div style={{ marginTop: 16, display: "flex", gap: 10, flexWrap: "wrap" }}>
               <button className="b b-blu" onClick={() => vaiScheda?.(coachAttuale)}>{t("Vai al suo profilo")}</button>
-              <button className="b b-ghost" onClick={() => apriChat?.(coachAttuale.id)}>{t("Messaggia")}{nonLettiDi?.(coachAttuale.id) > 0 && <span className="badge">{tr(nonLettiDi(coachAttuale.id))}</span>}
-              </button>
+              {!anyOf(coachAttuale).live && <button className="b b-ghost" onClick={() => apriChat?.(coachAttuale.id)}>{t("Messaggia")}{nonLettiDi?.(coachAttuale.id) > 0 && <span className="badge">{tr(nonLettiDi(coachAttuale.id))}</span>}
+              </button>}
               <button className="b b-ghost" onClick={() => setSospendiAperto(true)}>{t("Sospendi")}</button>
             </div>
 
@@ -3920,21 +4180,21 @@ function Percorso({
             {sospesoMsg && (
               <p className="nota">{t("Tutte le sessioni prenotate con")}{" "}{tr(coachAttuale.nome)}{" "}{t("sono state cancellate.")}</p>
             )}
-            <p className="nota">
+            {!anyOf(coachAttuale).live && <p className="nota">
               <button className="msgAzione" style={{ fontSize: 11.5 }}
                       onClick={() => simulaMessaggioCoach?.(coachAttuale.id, t("Ti andrebbe di anticipare la sessione a domani?"))}>{t("↻ Simula un messaggio in arrivo dal coach (demo)")}</button>
-            </p>
+            </p>}
           </>
         ) : (
           <p className="nota" style={{ marginTop: 0 }}>{t("Non hai ancora un coach attivo.")}</p>
         )}
       </div>
 
-      {PERCORSO.storicoCoach.length > 0 && (
+      {perc().storicoCoach.length > 0 && (
         <>
           <div className="stit"><span>{t("Con chi hai lavorato prima")}</span></div>
           <div className="blocco">
-            {PERCORSO.storicoCoach.map((s, i) => {
+            {perc().storicoCoach.map((s, i) => {
               const co = COACHES.find((c) => c.id === s.coachId);
               if (!co) return null;
               return (
@@ -3973,7 +4233,7 @@ function Percorso({
                 <div style={{ display: "flex", gap: 32, flexWrap: "wrap", alignItems: "baseline" }}>
                   <div>
                     <div className="ccbig oreSaldo mn">{tr(w.disponibili)}{" "}{t("ore disponibili")}</div>
-                    <div className="ccsm">{t("con")}{" "}{tr(c.nome)}, {tr(w.acquistateTotali)}{" "}{t("acquistate in totale")}</div>
+                    <div className="ccsm">{t("con")}{" "}{tr(c.nome)}{!c.live && <>, {tr(w.acquistateTotali)}{" "}{t("acquistate in totale")}</>}</div>
                   </div>
                   {allocate > 0 && (
                     <div>
@@ -3993,7 +4253,30 @@ function Percorso({
                   </button>
                   <button className="b b-blu" disabled={w.disponibili === 0}
                           onClick={() => apriCalendario?.(c)}>{t("Alloca ore")}</button>
+                  {c.live && w.disponibili > 0 && (
+                    <button className="b b-ghost" onClick={() => apriRimborso(c.id)}>{rimborsoPer === c.id ? t("Chiudi") : t("Rimborso ore non usate")}</button>
+                  )}
                 </div>
+                {rimborsoPer === c.id && (
+                  <div className="notaBox" style={{ marginTop: 14 }}>
+                    {!anteprima && !erroreLoc && <p aria-busy="true">{t("Calcolo il rimborso…")}</p>}
+                    {anteprima && (
+                      <>
+                        <p><b>{t("Rimborso di {0} ore non usate con {1}", anteprima.ore, c.nome)}</b></p>
+                        <p>{t("Le ore già usate vengono ricalcolate al prezzo del pacchetto che avresti comprato per quelle ore; ti restituiamo la differenza.")}</p>
+                        <div className="riga"><span>{t("Come credito CORDA (senza trattenute)")}</span><b className="mn">{tr((anteprima.credito.credito_cents / 100).toFixed(2))} €</b></div>
+                        <div className="riga"><span>{t("Sulla carta")}{anteprima.contanti.trattenuta_cents > 0 && <> ({t("trattenuta del {0}%", anteprima.contanti.regole.trattenuta_contanti_bp / 100)}: {tr((anteprima.contanti.trattenuta_cents / 100).toFixed(2))} €)</>}</span><b className="mn">{tr((anteprima.contanti.contanti_cents / 100).toFixed(2))} €</b></div>
+                        {anteprima.contanti.righe.some((r) => r.recesso) && <p className="liveNota">{t("Sei entro {0} giorni dall'acquisto (recesso): sulla carta nessuna trattenuta.", anteprima.contanti.regole.recesso_giorni)}</p>}
+                        {anteprima.contanti.credito_cents > 0 && <p className="liveNota">{t("La parte pagata con credito CORDA ({0} €) torna comunque come credito.", (anteprima.contanti.credito_cents / 100).toFixed(2))}</p>}
+                        {anteprima.ore === 0 && <p className="liveNota">{t("Le ore già allocate su sessioni prenotate non si rimborsano: cancella prima le sessioni.")}</p>}
+                        <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
+                          <button className="b b-blu" disabled={invioLoc} onClick={() => chiediRimborso(c.id, "credito")}>{t("Ricevi come credito")}</button>
+                          <button className="b b-ghost" disabled={invioLoc} onClick={() => chiediRimborso(c.id, "contanti")}>{t("Rimborso sulla carta")}</button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
                 {ricaricaApertaPer === c.id && (
                   <div className="offerteGrid">
                     {c.offerte.map((o, i) => (
@@ -4446,6 +4729,343 @@ function AreaCoach({
       {vista === "risultati" && <CoachRisultati {...comune} />}
       {vista === "piani" && <CoachPiani />}
     </>
+  );
+}
+
+/* ------------------------- AREA COACH: modalità live -------------------------
+   Con il backend collegato l'area coach legge e salva sul server. Agenda e
+   offerte riusano le schermate della demo: si modifica in pagina e si salva
+   con un bottone, che manda al server solo le differenze. Le parti che il
+   server non gestisce ancora (messaggi di gruppo, risultati iRacing, piani)
+   lo dicono apertamente invece di mostrare dati finti. */
+/* le offerte sostituite da una versione nuova restano sul server (storico
+   degli acquisti) ma non si mostrano più al coach */
+const offerteDaServer = (righe) => {
+  const sostituite = new Set(righe.map((x) => x.sostituisce).filter(Boolean));
+  return righe.filter((x) => !sostituite.has(x.id)).map((x) => ({ id: x.id, nome: x.nome, ore: x.ore, prezzo: x.prezzo_cents / 100, attiva: x.attiva }));
+};
+
+function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
+  const [errore, setErrore] = useState(anyOf(null));
+  const [salvato, setSalvato] = useState("");
+  const [invio, setInvio] = useState(false);
+  const [dati, setDati] = useState(anyOf(null)); // { profilo, sessioni, allievi, stripe }
+  const [disp, setDisp] = useState(anyOf(null));
+  const dispOrig = useRef(anyOf(null));
+  const [offerte, setOfferte] = useState(anyOf(null));
+  const offerteOrig = useRef(anyOf([]));
+  const [promo, setPromo] = useState(anyOf(null));
+  const [compensi, setCompensi] = useState(anyOf(null));
+  const [allievoId, setAllievoId] = useState("");
+  const [allievo, setAllievo] = useState(anyOf(null));
+  const [bozzaNota, setBozzaNota] = useState("");
+  const [bozzaCompito, setBozzaCompito] = useState("");
+  const [prof, setProf] = useState(anyOf(null));
+
+  const prova = async (fn, msg = "") => {
+    setErrore(null); setSalvato(""); setInvio(true);
+    try { const r = await fn(); if (msg) setSalvato(msg); return r; }
+    catch (e) { setErrore(e); }
+    finally { setInvio(false); }
+  };
+
+  const caricaBase = () => prova(async () => {
+    const [profilo, sessioni, allievi, stripe] = await Promise.all([
+      api("GET", "/api/coach-area/profilo"), api("GET", "/api/coach-area/sessioni"),
+      api("GET", "/api/coach-area/allievi"), api("GET", "/api/coach-area/stripe"),
+    ]);
+    setDati({ profilo, sessioni, allievi, stripe });
+    setProf({ bio: profilo.bio || "", vetture: (profilo.vetture || []).join(", "), lingue: (profilo.lingue || []).join(", "), fascia: profilo.fascia_dichiarata || "" });
+  });
+  const caricaDisp = () => prova(async () => {
+    const d = adattaDisponibilita(await api("GET", "/api/coach-area/disponibilita"));
+    dispOrig.current = d; setDisp(d);
+  });
+  const caricaOfferte = () => prova(async () => {
+    const o = offerteDaServer(await api("GET", "/api/coach-area/offerte"));
+    offerteOrig.current = o; setOfferte(o);
+  });
+  const caricaCompensi = () => prova(async () => setCompensi(await api("GET", "/api/coach-area/compensi")));
+
+  useEffect(() => { caricaBase(); }, []);
+  useEffect(() => {
+    setAllievoId(""); setSalvato(""); setErrore(null);
+    if (vista === "agenda") caricaDisp();
+    if (vista === "offerte") caricaOfferte();
+    if (vista === "compensi") caricaCompensi();
+    if (vista === "oggi" || vista === "allievi" || vista === "compensi") caricaBase();
+  }, [vista]);
+  useEffect(() => {
+    if (!allievoId) { setAllievo(null); return; }
+    prova(async () => setAllievo(await api("GET", `/api/coach-area/allievi/${allievoId}`)));
+  }, [allievoId]);
+
+  // ---- salvataggi: solo le differenze ----
+  const salvaAgenda = () => prova(async () => {
+    const o = dispOrig.current, n = disp;
+    const reg = (x) => JSON.stringify(regoleVersoServer(x.regole).sort((a, b) => a.giorno - b.giorno || a.dalle - b.dalle));
+    if (reg(o) !== reg(n)) await api("PUT", "/api/coach-area/disponibilita/regole", { corpo: { regole: regoleVersoServer(n.regole) } });
+    const stato = (x) => { const m = new Map(); x.slotExtra.forEach((k) => m.set(k, true)); x.slotBloccati.forEach((k) => m.set(k, false)); return m; };
+    const prima = stato(o), dopo = stato(n);
+    for (const k of new Set([...prima.keys(), ...dopo.keys()])) {
+      if (prima.get(k) === dopo.get(k)) continue;
+      await api("PUT", "/api/coach-area/disponibilita/slot", { corpo: { inizio: slotVersoIso(`${k}`), aperto: dopo.has(k) ? dopo.get(k) : null } });
+    }
+    const st = (x) => (x.stop ? `${x.stop.da}|${x.stop.a}` : "");
+    if (st(o) !== st(n)) {
+      if (o.stop?.id) await api("DELETE", `/api/coach-area/sospensioni/${o.stop.id}`);
+      if (n.stop) {
+        const [y1, m1, g1] = n.stop.da.split("-").map(Number), [y2, m2, g2] = n.stop.a.split("-").map(Number);
+        await api("POST", "/api/coach-area/sospensioni", { corpo: { dal: new Date(y1, m1 - 1, g1).toISOString(), al: new Date(y2, m2 - 1, g2 + 1).toISOString() } });
+      }
+    }
+    const d = adattaDisponibilita(await api("GET", "/api/coach-area/disponibilita"));
+    dispOrig.current = d; setDisp(d);
+  }, t("Agenda salvata: i piloti vedono già i nuovi slot."));
+
+  const salvaOfferte = () => prova(async () => {
+    const orig = new Map<string, any>(offerteOrig.current.map((o) => [o.id, o]));
+    for (const o of offerte) {
+      const p = orig.get(o.id);
+      const cents = Math.round(Number(o.prezzo) * 100);
+      if (!p) { // nuova (anche duplicata)
+        const r = await api("POST", "/api/coach-area/offerte", { corpo: { nome: o.nome, ore: Number(o.ore), prezzo_cents: cents } });
+        if (!o.attiva) await api("POST", `/api/coach-area/offerte/${r.id}/disattiva`);
+        continue;
+      }
+      // un'offerta pubblicata non si modifica: se ne crea una nuova che la sostituisce
+      // (chi l'ha già comprata resta alle condizioni di allora)
+      if (p.nome !== o.nome || Number(p.ore) !== Number(o.ore) || Math.round(p.prezzo * 100) !== cents) {
+        const r = await api("POST", "/api/coach-area/offerte", { corpo: { nome: o.nome, ore: Number(o.ore), prezzo_cents: cents, sostituisce: o.id } });
+        if (!o.attiva) await api("POST", `/api/coach-area/offerte/${r.id}/disattiva`);
+      } else if (p.attiva !== o.attiva) {
+        await api("POST", `/api/coach-area/offerte/${o.id}/${o.attiva ? "attiva" : "disattiva"}`);
+      }
+    }
+    const o = offerteDaServer(await api("GET", "/api/coach-area/offerte"));
+    offerteOrig.current = o; setOfferte(o);
+  }, t("Offerte salvate. Chi ha già comprato un pacchetto resta alle condizioni di allora."));
+
+  const lista = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+  const salvaProfilo = () => prova(async () => {
+    await api("PUT", "/api/coach-area/profilo", { corpo: { bio: prof.bio, vetture: lista(prof.vetture), lingue: lista(prof.lingue), fascia_dichiarata: prof.fascia || null } });
+  }, t("Profilo salvato."));
+
+  const avviaVerifica = () => prova(async () => {
+    const r = await api("POST", "/api/coach-area/stripe/onboarding", { corpo: {} });
+    window.location.assign(r.url);
+  });
+  const aggiornaVerifica = () => prova(async () => { await api("POST", "/api/coach-area/stripe/aggiorna", { corpo: {} }); await caricaBase(); }, t("Stato della verifica aggiornato."));
+
+  const aggiungiNota = () => prova(async () => {
+    await api("POST", "/api/coach-area/note", { corpo: { pilota_id: allievoId, testo: bozzaNota } });
+    setBozzaNota(""); setAllievo(await api("GET", `/api/coach-area/allievi/${allievoId}`));
+  }, t("Nota salvata: il pilota la vede nel suo percorso."));
+  const aggiungiCompito = () => prova(async () => {
+    await api("POST", "/api/coach-area/compiti", { corpo: { pilota_id: allievoId, testo: bozzaCompito } });
+    setBozzaCompito(""); setAllievo(await api("GET", `/api/coach-area/allievi/${allievoId}`));
+  }, t("Compito assegnato."));
+
+  const eur = (c) => `${(Number(c) / 100).toFixed(2)} €`;
+  const quando = (iso) => { const d = new Date(iso); return `${fmtData(dataIso(d))} · ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const STATI = { allocata: t("Prenotata"), confermata: t("Confermata"), cancellata: t("Cancellata"), in_contestazione: t("In contestazione") };
+
+  const testa = (titolo) => <div className="paginaTesta" style={{ marginBottom: 0 }}><h1 className="paginaTitolo">{titolo}</h1></div>;
+  const avvisi = (
+    <>
+      {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+      {salvato && <div className="notaBox" role="status"><p>{salvato}</p></div>}
+    </>
+  );
+
+  if (!dati && !errore) return <Caricamento />;
+
+  // ---- scheda allievo ----
+  if (allievoId) {
+    return (
+      <div className="w">
+        <button className="indietro" onClick={() => setAllievoId("")}>{t("← Torna agli allievi")}</button>
+        {avvisi}
+        {!allievo ? <Caricamento /> : (
+          <>
+            {testa(allievo.pilota?.nome)}
+            <div className="stit"><span>{t("Sessioni")}</span></div>
+            <div className="blocco">
+              {allievo.sessioni.length === 0 && <VuotoEsplicito>{t("Nessuna sessione ancora.")}</VuotoEsplicito>}
+              {allievo.sessioni.map((s) => (
+                <div className="riga" key={s.id}><span>{tr(quando(s.inizio))}</span><span className="nn">{tr(STATI[s.stato] || s.stato)}</span></div>
+              ))}
+            </div>
+            <div className="stit"><span>{t("Compiti")}</span></div>
+            <div className="blocco">
+              {allievo.compiti.length === 0 && <VuotoEsplicito>{t("Nessun compito assegnato.")}</VuotoEsplicito>}
+              {allievo.compiti.map((c) => (
+                <div className="riga" key={c.id}><span>{c.testo}</span><span className="nn">{c.fatto ? t("svolto") : t("da fare")}</span></div>
+              ))}
+              <div className="campo" style={{ marginTop: 12 }}>
+                <label htmlFor="nuovoCompito">{t("Nuovo compito")}</label>
+                <input id="nuovoCompito" value={bozzaCompito} onChange={(e) => setBozzaCompito(e.target.value)} />
+              </div>
+              <button className="b b-rosso" disabled={invio || !bozzaCompito.trim()} onClick={aggiungiCompito}>{t("Assegna compito")}</button>
+            </div>
+            <div className="stit"><span>{t("Note")}</span></div>
+            <div className="blocco" style={{ marginBottom: 40 }}>
+              {allievo.note.length === 0 && <VuotoEsplicito>{t("Ancora nessuna nota.")}</VuotoEsplicito>}
+              {allievo.note.map((n) => (
+                <div className="recens" key={n.id}><div className="recmeta"><span>{tr(fmtData(dataIso(new Date(n.creata_il))))}</span>{n.argomento && <span>· {n.argomento}</span>}</div><p>{n.testo}</p></div>
+              ))}
+              <div className="campo" style={{ marginTop: 12 }}>
+                <label htmlFor="nuovaNota">{t("Nuova nota (la vede anche il pilota)")}</label>
+                <textarea id="nuovaNota" value={bozzaNota} onChange={(e) => setBozzaNota(e.target.value)} />
+              </div>
+              <button className="b b-rosso" disabled={invio || !bozzaNota.trim()} onClick={aggiungiNota}>{t("Salva nota")}</button>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const ora = Date.now();
+  const sessioni = dati?.sessioni || [];
+  const prossime = sessioni.filter((s) => s.stato === "allocata" && new Date(s.fine).getTime() > ora).reverse();
+  const candidatura = dati?.profilo?.candidatura;
+
+  if (vista === "oggi") return (
+    <div className="w">
+      {testa(t("Ciao {0}", utente?.nome || ""))}
+      {avvisi}
+      {candidatura && candidatura !== "approvata" && (
+        <div className="notaBox ambra"><p><b>{t("Candidatura in revisione.")}</b>{" "}{t("Il tuo profilo non è ancora visibile ai piloti: intanto puoi preparare agenda, offerte e verifica dei pagamenti.")}</p></div>
+      )}
+      {dati && !dati.stripe.puo_essere_liquidato && (
+        <div className="notaBox"><p>{tr(dati.stripe.messaggio)}</p><button className="b b-ghost" style={{ marginTop: 8 }} onClick={() => setVista("compensi")}>{t("Vai ai compensi")}</button></div>
+      )}
+      <div className="stit"><span>{t("Prossime sessioni")}</span><span>{tr(prossime.length)}</span></div>
+      <div className="blocco" style={{ marginBottom: 40 }}>
+        {prossime.length === 0 && <VuotoEsplicito>{t("Nessuna sessione prenotata. Controlla che l'agenda abbia slot aperti e che ci sia almeno un'offerta attiva.")}</VuotoEsplicito>}
+        {prossime.map((s) => (
+          <div className="riga" key={s.id}>
+            <span>{tr(quando(s.inizio))} · {s.pilota_nome}</span>
+            <span style={{ display: "flex", gap: 8 }}>
+              <button className="b b-ghost" onClick={() => setAllievoId(s.pilota_id)}>{t("Scheda allievo")}</button>
+              <button className="b b-rosso" onClick={() => apriStanza({ id: s.id, allievoId: s.pilota_id, data: dataIso(new Date(s.inizio)), orario: quando(s.inizio).split(" · ")[1] })}>{t("Apri stanza")}</button>
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  if (vista === "allievi") return (
+    <div className="w">
+      {testa(t("Allievi"))}
+      {avvisi}
+      <div className="blocco" style={{ marginBottom: 40 }}>
+        {dati.allievi.length === 0 && <VuotoEsplicito>{t("Ancora nessun allievo: compaiono qui dopo il primo acquisto di ore.")}</VuotoEsplicito>}
+        {dati.allievi.map((a) => (
+          <div className="riga" key={a.id}>
+            <span><b>{a.nome}</b> <span className="nn">· {t("{0} ore disponibili", a.ore_residue)}{a.prossima_sessione ? ` · ${t("prossima")} ${quando(a.prossima_sessione)}` : ""}</span></span>
+            <button className="b b-ghost" onClick={() => setAllievoId(a.id)}>{t("Apri")}</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  if (vista === "agenda") return (
+    <>
+      <div className="w">{testa(t("Agenda"))}{avvisi}</div>
+      {!disp ? <Caricamento /> : (
+        <>
+          <CoachAgenda disponibilita={disp} setDisponibilita={setDisp}
+                       prossime={prossime.map((s) => { const d = new Date(s.inizio); return { data: dataIso(d), orario: `${String(d.getHours()).padStart(2, "0")}:00`, allievoId: s.pilota_id }; })}
+                       nomeAllievo={(id) => (sessioni.find((s) => s.pilota_id === id) || { pilota_nome: "—" }).pilota_nome} />
+          <div className="w" style={{ margin: "0 auto 40px" }}>
+            <button className="b b-rosso b-lg" style={{ width: "100%" }} disabled={invio} onClick={salvaAgenda}>{invio ? t("Salvataggio…") : t("Salva agenda")}</button>
+          </div>
+        </>
+      )}
+    </>
+  );
+
+  if (vista === "offerte") return (
+    <>
+      <div className="w">{testa(t("Offerte"))}{avvisi}</div>
+      {!offerte ? <Caricamento /> : (
+        <>
+          <CoachOfferte offerte={offerte} setOfferte={setOfferte} promo={promo} setPromo={setPromo} allievi={dati.allievi} />
+          <div className="w" style={{ margin: "0 auto 40px" }}>
+            <p className="liveNota">{t("Commissione CORDA applicata al pagamento: {0}%. Le promozioni non sono ancora collegate al pagamento.", (COMMISSIONE_CORDA_PCT * 100).toFixed(0))}</p>
+            <button className="b b-rosso b-lg" style={{ width: "100%" }} disabled={invio} onClick={salvaOfferte}>{invio ? t("Salvataggio…") : t("Salva offerte")}</button>
+          </div>
+        </>
+      )}
+    </>
+  );
+
+  if (vista === "profilo") return (
+    <div className="w colonna">
+      {testa(t("Profilo"))}
+      {avvisi}
+      {prof && (
+        <div style={{ marginBottom: 40 }}>
+          <div className="campo"><label htmlFor="pbio">{t("Bio")}</label><textarea id="pbio" value={prof.bio} onChange={(e) => setProf({ ...prof, bio: e.target.value })} /></div>
+          <div className="campo"><label htmlFor="pvet">{t("Vetture (separate da virgola)")}</label><input id="pvet" value={prof.vetture} onChange={(e) => setProf({ ...prof, vetture: e.target.value })} /></div>
+          <div className="campo"><label htmlFor="plin">{t("Lingue (separate da virgola)")}</label><input id="plin" value={prof.lingue} onChange={(e) => setProf({ ...prof, lingue: e.target.value })} /></div>
+          <div className="campo"><label htmlFor="pfas">{t("Fascia di iRating a cui ti rivolgi")}</label>
+            <select id="pfas" value={prof.fascia} onChange={(e) => setProf({ ...prof, fascia: e.target.value })}>
+              <option value="">{t("Seleziona…")}</option><option value="b1">{t("Sotto 1.5k")}</option><option value="b2">1.5k – 2.5k</option>
+              <option value="b3">2.5k – 4k</option><option value="b4">{t("Sopra 4k")}</option>
+            </select>
+          </div>
+          <button className="b b-rosso b-lg" style={{ width: "100%" }} disabled={invio} onClick={salvaProfilo}>{t("Salva profilo")}</button>
+        </div>
+      )}
+    </div>
+  );
+
+  if (vista === "compensi") return (
+    <div className="w colonna">
+      {testa(t("Compensi"))}
+      {avvisi}
+      <div className="stit"><span>{t("Verifica dei pagamenti")}</span></div>
+      <div className="blocco">
+        <p className="nota" style={{ marginTop: 0 }}>{tr(dati.stripe.messaggio)}</p>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 10 }}>
+          {!dati.stripe.puo_essere_liquidato && <button className="b b-rosso" disabled={invio} onClick={avviaVerifica}>{dati.stripe.account_creato ? t("Continua la verifica su Stripe") : t("Avvia la verifica su Stripe")}</button>}
+          {dati.stripe.account_creato && <button className="b b-ghost" disabled={invio} onClick={aggiornaVerifica}>{t("Aggiorna stato")}</button>}
+        </div>
+      </div>
+      <div className="stit"><span>{t("Estratto")}</span></div>
+      {!compensi ? <Caricamento /> : (
+        <div className="blocco" style={{ marginBottom: 40 }}>
+          <div className="riga"><span>{t("Maturato (sessioni confermate)")}</span><b className="mn">{eur(compensi.maturato_cents)}</b></div>
+          <div className="riga"><span>{t("Trasferito sul tuo conto Stripe")}</span><b className="mn">{eur(compensi.trasferito_cents)}</b></div>
+          <div className="riga"><b>{t("In attesa di trasferimento")}</b><b className="mn" style={{ color: "var(--bianco)" }}>{eur(compensi.da_trasferire_cents)}</b></div>
+          <p className="nota">{t("Il compenso matura quando la sessione è confermata e ti viene trasferito entro 3 giorni lavorativi. Dal saldo Stripe al tuo conto bancario segue il calendario dei versamenti di Stripe.")}</p>
+          {compensi.movimenti.length === 0 && <VuotoEsplicito>{t("Nessun movimento ancora.")}</VuotoEsplicito>}
+          {compensi.movimenti.slice(0, 50).map((m) => (
+            <div className="riga" key={m.id}>
+              <span>{tr(fmtData(dataIso(new Date(m.creato_il))))} · {m.tipo === "trasferimento_coach" ? t("Trasferimento") : m.tipo === "maturazione_compenso" ? t("Sessione confermata") : m.tipo}</span>
+              <span className="mn">{eur(m.importo_cents)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="w">
+      {testa(vista === "messaggi" ? t("Messaggi") : vista === "risultati" ? t("Risultati") : t("Piani"))}
+      <div className="blocco" style={{ margin: "20px 0 40px" }}>
+        <VuotoEsplicito>{vista === "risultati"
+          ? t("I risultati dei tuoi allievi arrivano con l'integrazione iRacing, non ancora attiva.")
+          : vista === "messaggi" ? t("La chat con gli allievi è pronta sul server ma non è ancora collegata a questa schermata.")
+          : t("Gli abbonamenti Pro e Ultra non sono ancora attivi: oggi c'è solo il piano base.")}</VuotoEsplicito>
+      </div>
+    </div>
   );
 }
 
@@ -5919,8 +6539,31 @@ function CoachPiani() {
 
 const FASCE_ORARIE = ["Feriali mattina", "Feriali pomeriggio", "Feriali sera", "Weekend giorno", "Weekend sera"];
 
-function Candidatura({ chiudi, vaiLoginCoach }) {
-  const [step, setStep] = useState(1); // 1 requisiti · 2 questionario · 3 conferma
+function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
+  const [step, setStep] = useState(1); // 1 requisiti · 2 questionario · 25 account (live) · 3 conferma
+
+  // live: account e dati fiscali, che servono per pagare i compensi
+  const [acc, setAcc] = useState({ nome: "", email: "", password: "", nome_fiscale: "", codice_fiscale: "", partita_iva: "",
+    via: "", citta: "", cap: "", provincia: "", paese: "IT" });
+  const [erroreAcc, setErroreAcc] = useState(anyOf(null));
+  const [invioAcc, setInvioAcc] = useState(false);
+  const setA = (k) => (e) => setAcc((prev) => ({ ...prev, [k]: e.target.value }));
+  const inviaAccount = async () => {
+    setErroreAcc(null); setInvioAcc(true);
+    try {
+      await registraCoach({
+        nome: acc.nome, email: acc.email, password: acc.password,
+        fiscale: {
+          nome_fiscale: acc.nome_fiscale || acc.nome, codice_fiscale: acc.codice_fiscale,
+          ...(acc.partita_iva.trim() ? { partita_iva: acc.partita_iva.trim() } : {}),
+          indirizzo: { via: acc.via, citta: acc.citta, cap: acc.cap, ...(acc.provincia.trim() ? { provincia: acc.provincia } : {}) },
+          paese: acc.paese,
+        },
+      });
+      setStep(3);
+    } catch (e) { setErroreAcc(e); }
+    finally { setInvioAcc(false); }
+  };
 
   // cancello 1: requisiti automatici, verificati (in produzione) via account iRacing
   const [licenza, setLicenza] = useState("");
@@ -5962,9 +6605,51 @@ function Candidatura({ chiudi, vaiLoginCoach }) {
           <div className="riga"><span>{t("Questionario")}</span><b className="mn" style={{ color: "var(--verde)" }}>{t("in revisione")}</b></div>
           <div className="riga"><span>{t("Prova reale · 30 minuti")}</span><span className="nn">{t("in attesa di approvazione del questionario")}</span></div>
           <p className="nota">{t("Appena il questionario è approvato lo stato passa a \"in attesa di prova\": una sessione da 30 minuti in cui fai coaching a un pilota vero, non a noi.")}</p>
+          {modoLive && <p className="nota">{t("Il tuo account è già attivo: puoi entrare nell'area coach per preparare agenda, offerte e verifica dei pagamenti. Il profilo diventa visibile ai piloti quando la candidatura è approvata.")}</p>}
+          {modoLive && <button className="b b-rosso" style={{ marginTop: 10 }} onClick={vaiLoginCoach}>{t("Vai all'area coach")}</button>}
         </div>
       </div>
     );
+
+  if (step === 25) {
+    const campo = (k, etichetta, tipo = "text", auto = "") => (
+      <div className="campo">
+        <label htmlFor={`ca-${k}`}>{etichetta}</label>
+        <input id={`ca-${k}`} type={tipo} autoComplete={auto || undefined} value={acc[k]} onChange={setA(k)} />
+      </div>
+    );
+    return (
+      <div className="w colonna">
+        <button className="indietro" onClick={() => setStep(2)}>{t("← Torna al questionario")}</button>
+        <Settori attivo={3} etichette={[t("Requisiti"), t("Questionario"), t("Account")]} />
+        <h2 className="h2" style={{ marginBottom: 6 }}>{t("Il tuo account coach")}</h2>
+        <p className="p" style={{ marginTop: 0 }}>{t("I dati fiscali servono per pagarti i compensi e per le ricevute. Restano sul server di CORDA e non compaiono sul tuo profilo pubblico.")}</p>
+        {campo("nome", t("Nome e cognome"), "text", "name")}
+        {campo("email", t("Email"), "email", "email")}
+        {campo("password", t("Password (almeno 10 caratteri)"), "password", "new-password")}
+        <div className="stit"><span>{t("Dati fiscali")}</span></div>
+        {campo("nome_fiscale", t("Intestatario (se diverso dal nome)"))}
+        {campo("codice_fiscale", t("Codice fiscale"))}
+        {campo("partita_iva", t("Partita IVA (facoltativa)"))}
+        {campo("via", t("Indirizzo"), "text", "street-address")}
+        {campo("citta", t("Città"), "text", "address-level2")}
+        {campo("cap", t("CAP"), "text", "postal-code")}
+        {campo("provincia", t("Provincia"), "text", "address-level1")}
+        <div className="campo">
+          <label htmlFor="ca-paese">{t("Paese")}</label>
+          <select id="ca-paese" value={acc.paese} onChange={setA("paese")}>
+            {["IT", "SM", "CH", "FR", "DE", "ES", "AT", "GB", "NL", "BE", "PT", "US"].map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+        {erroreAcc && <ErroreBox e={erroreAcc} onChiudi={() => setErroreAcc(null)} />}
+        <div style={{ margin: "16px 0 40px" }}>
+          <button className="b b-rosso b-lg" style={{ width: "100%" }} disabled={invioAcc} onClick={inviaAccount}>
+            {invioAcc ? t("Attendi…") : t("Invia candidatura")}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (step === 2)
     return (
@@ -6066,8 +6751,8 @@ function Candidatura({ chiudi, vaiLoginCoach }) {
 
         <div style={{ margin: "16px 0 40px" }}>
           <button className="b b-rosso b-lg" style={{ width: "100%" }} disabled={!questionarioCompleto}
-                  onClick={() => setStep(3)}>
-            {questionarioCompleto ? t("Invia candidatura") : t("Rispondi a tutte le domande per continuare")}
+                  onClick={() => setStep(modoLive ? 25 : 3)}>
+            {questionarioCompleto ? (modoLive ? t("Continua: crea il tuo account") : t("Invia candidatura")) : t("Rispondi a tutte le domande per continuare")}
           </button>
         </div>
       </div>
@@ -6286,10 +6971,146 @@ export default function App() {
 
   useEffect(() => { window.scrollTo(0, 0); }, [pagina, tab, tabCoach, coach, chatCoachId, stanzaCoach]);
 
+  /* ===================== modalità live (backend collegato) =====================
+     Il browser chiede e mostra: saldi, sessioni e regole arrivano dal
+     server dopo ogni operazione, niente viene ricalcolato qui. */
+  const [utente, setUtente] = useState(anyOf(null));
+  const [avvio, setAvvio] = useState(modoLive); // true finché non sappiamo se c'è una sessione
+  const [caricando, setCaricando] = useState(false);
+  const [erroreLive, setErroreLive] = useState(anyOf(null));
+  const [esitoAcquisto, setEsitoAcquisto] = useState(anyOf(null)); // ritorno dal Checkout
+  const [, setVersione] = useState(0);
+  const ridisegna = () => setVersione((v) => v + 1);
+
+  const caricaPilota = async () => {
+    const [coaches, port, sess, perc_] = await Promise.all([
+      api("GET", "/api/coach"), api("GET", "/api/pilota/portafoglio"), api("GET", "/api/pilota/sessioni"), api("GET", "/api/pilota/percorso"),
+    ]);
+    COACHES.splice(0, COACHES.length, ...coaches.map(adattaCoach));
+    // coach con ore ma non più in catalogo: restano visibili nel portafoglio
+    for (const w of port.per_coach) if (!COACHES.some((c) => c.id === w.coach_id))
+      COACHES.push(anyOf(adattaCoach({ id: w.coach_id, nome: w.coach_nome, bio: "", vetture: [], lingue: [], fascia_dichiarata: null, offerte: [] })));
+    const w = {};
+    for (const x of port.per_coach) w[x.coach_id] = { disponibili: x.ore, acquistateTotali: x.ore };
+    setWalletPerCoach(w);
+    const ora = new Date();
+    const pren = sess.map((x) => adattaSessione(x, ora)).filter(Boolean);
+    setPrenotazioni(pren);
+    setSessioniTotali(sess.filter((x) => x.stato === "confermata").length);
+    // coach attuale = quello della prossima sessione, altrimenti dell'ultima
+    const futura = [...sess].reverse().find((x) => x.stato === "allocata" && new Date(x.inizio) > ora);
+    const attuale = futura || sess[0];
+    LIVE_PERCORSO.coachAttualeId = attuale ? attuale.coach_id : (port.per_coach[0]?.coach_id ?? null);
+    const conAttuale = sess.filter((x) => x.coach_id === LIVE_PERCORSO.coachAttualeId && x.stato !== "cancellata");
+    LIVE_PERCORSO.sessioniConAttuale = conAttuale.filter((x) => x.stato === "confermata").length;
+    LIVE_PERCORSO.dalCoachAttuale = conAttuale.length ? isoLocale(new Date(conAttuale[conAttuale.length - 1].inizio)) : isoLocale(ora);
+    LIVE_PERCORSO.storicoCoach = [];
+    setNote([
+      ...perc_.note.map((n) => ({ id: n.id, data: isoLocale(new Date(n.creata_il)), titolo: n.argomento || t("Nota del coach"), testo: n.testo, tipo: "nota", coachId: n.coach_id, live: true })),
+      ...perc_.compiti.map((c) => ({ id: c.id, data: isoLocale(new Date(c.creato_il)), titolo: c.testo, testo: c.testo, tipo: "compito", fatto: c.fatto, coachId: c.coach_id, live: true })),
+    ]);
+    ridisegna();
+  };
+
+  // ogni operazione: chiede al server, poi ricarica lo stato vero
+  const esegui = async (fn, ricarica = true) => {
+    setErroreLive(null);
+    try {
+      const r = await fn();
+      if (ricarica && ruolo === "pilota") await caricaPilota();
+      return r;
+    } catch (e) {
+      setErroreLive(e);
+      throw e;
+    }
+  };
+
+  const avviaSessione = async (u, r: any = null) => {
+    setUtente(u);
+    const ruoloScelto = r && u.ruoli.includes(r) ? r : (u.ruoli.includes("pilota") ? "pilota" : "coach");
+    setRuolo(ruoloScelto);
+    setPagina("app"); setCoach(null);
+    setTab("cerca"); setTabCoach("oggi");
+    if (ruoloScelto === "pilota") {
+      setCaricando(true);
+      try { await caricaPilota(); } catch (e) { setErroreLive(e); } finally { setCaricando(false); }
+    }
+  };
+
+  useEffect(() => {
+    if (!modoLive) return;
+    const via = suUscita(() => { setUtente(null); setPagina("login"); setErroreLive({ cosa: "La sessione è scaduta.", azione: "Accedi di nuovo." }); });
+    (async () => {
+      try { applicaRegole(await api("GET", "/api/regole")); } catch (e) { setErroreLive(e); }
+      const q = new URLSearchParams(window.location.search);
+      const acq = q.get("acquisto");
+      if (acq) {
+        setEsitoAcquisto({ id: acq, esito: q.get("esito") });
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+      const ritornoStripe = q.get("stripe");
+      if (ritornoStripe) window.history.replaceState(null, "", window.location.pathname);
+      if (haToken()) {
+        try {
+          const u = await api("GET", "/api/io");
+          if (ritornoStripe && u.ruoli.includes("coach")) {
+            // al ritorno da Stripe si rilegge lo stato della verifica
+            if (ritornoStripe === "ritorno") await api("POST", "/api/coach-area/stripe/aggiorna", { corpo: {} }).catch(() => {});
+            await avviaSessione(u, "coach");
+            setTabCoach("compensi");
+          } else await avviaSessione(u);
+        } catch { /* token scaduto: si resta fuori */ }
+      }
+      setAvvio(false);
+    })();
+    return () => { via(); };
+  }, []);
+
+  const accedi = async ({ email, password }) => {
+    const r = await api("POST", "/api/auth/accesso", { corpo: { email, password } });
+    salvaToken(r.token);
+    await avviaSessione(r.utente, ruolo);
+  };
+  const registraPilota = async ({ nome, email, password }) => {
+    const r = await api("POST", "/api/auth/registrazione", { corpo: { nome, email, password, ruolo: "pilota", lingua: lingua === "en" ? "en" : "it",
+      fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Rome" } });
+    salvaToken(r.token);
+    await avviaSessione(r.utente, "pilota");
+  };
+  const registraCoach = async (dati) => {
+    const r = await api("POST", "/api/auth/registrazione", { corpo: { ...dati, ruolo: "coach", lingua: lingua === "en" ? "en" : "it",
+      fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Rome" } });
+    salvaToken(r.token);
+    setUtente(r.utente);
+  };
+
+  // ---- operazioni del pilota, versione live ----
+  const allocaLive = async (c, slots) => {
+    const inizi = slots.map((x) => { const [y, m, g] = x.giornoIso.split("-").map(Number); return new Date(y, m - 1, g, x.ora).toISOString(); });
+    await esegui(() => api("POST", "/api/pilota/sessioni", { corpo: { coach_id: c.id, inizi }, idempotente: true }));
+    return true;
+  };
+  const spostaLive = (id, nuovoInizioIso) =>
+    esegui(() => api("POST", `/api/sessioni/${id}/sposta`, { corpo: { inizio: nuovoInizioIso }, idempotente: true })).catch(() => {});
+  const cancellaLive = (id) => esegui(() => api("POST", `/api/sessioni/${id}/cancella`, { corpo: {}, idempotente: true })).catch(() => {});
+  const noShowLive = (id) => esegui(() => api("POST", `/api/sessioni/${id}/contesta`, { corpo: { no_show: true, motivo: "" }, idempotente: true })).catch(() => {});
+  const confermaLive = (id) => esegui(() => api("POST", `/api/sessioni/${id}/conferma`, { corpo: {}, idempotente: true })).catch(() => {});
+  const sospendiLive = async (coachId) => {
+    for (const p of prenotazioni.filter((x) => x.coachId === coachId && x.stato === "allocata"))
+      await esegui(() => api("POST", `/api/sessioni/${p.id}/cancella`, { corpo: {}, idempotente: true }), false).catch(() => {});
+    await caricaPilota().catch(setErroreLive);
+  };
+
   const vaiLogin = (r) => { setRuolo(r); setPagina("login"); };
   const vaiCandidatura = () => setPagina("candidatura");
   const entra = () => { setPagina("app"); setTab(ruolo === "coach" ? "dash" : "cerca"); setCoach(null); };
-  const esci = () => { setPagina("home"); setCoach(null); };
+  const esci = () => {
+    setPagina("home"); setCoach(null);
+    if (modoLive && utente) {
+      api("POST", "/api/auth/uscita").catch(() => {});
+      salvaToken(null); setUtente(null);
+    }
+  };
 
   const aggiornaMessaggi = (coachId, updater) =>
     setChatMessaggiRaw((prev) => ({ ...prev, [coachId]: updater(prev[coachId] || []) }));
@@ -6324,11 +7145,11 @@ export default function App() {
 
       <header className="nav">
         <div className="w navin">
-          <button className="brand" onClick={esci}><span className="targa" aria-hidden="true">C</span>{t("CORDA")}</button>
+          <button className="brand" onClick={() => (modoLive && utente ? (setTab(ruolo === "pilota" ? "cerca" : "oggi"), setTabCoach("oggi"), setCoach(null)) : esci())}><span className="targa" aria-hidden="true">C</span>{t("CORDA")}</button>
           {pagina === "app" && ruolo === "pilota" && (
             <button className="identita" onClick={() => { setTab("scheda"); setCoach(null); }}>
-              <b>{tr(PILOTA_DEMO.nome)}</b>{" "}
-              {iracingCollegato
+              <b>{modoLive ? utente?.nome : tr(PILOTA_DEMO.nome)}</b>{" "}
+              {modoLive ? null : iracingCollegato
                 ? <>· {tr(PILOTA_DEMO.ir)}{" "}{t("iR")}{" "}<span className="irTag ok">{t("Verificato")}</span></>
                 : <span className="irTag">{t("Collega iRacing")}</span>}
             </button>
@@ -6358,11 +7179,21 @@ export default function App() {
         </div>
       </header>
 
-      {pagina === "home" && <Home vaiLogin={vaiLogin} vaiCandidatura={vaiCandidatura} />}
-      {pagina === "login" && <Login ruolo={ruolo} setRuolo={setRuolo} entra={entra} />}
-      {pagina === "candidatura" && <Candidatura chiudi={esci} vaiLoginCoach={() => vaiLogin("coach")} />}
+      {erroreLive && (
+        <div className="w erroreFisso"><ErroreBox e={erroreLive} onChiudi={() => setErroreLive(null)} /></div>
+      )}
+      {avvio && <Caricamento />}
+      {!avvio && esitoAcquisto && (
+        <EsitoAcquisto esito={esitoAcquisto} loggato={!!utente}
+                       chiudi={() => { setEsitoAcquisto(null); if (utente) { setTab("percorso"); caricaPilota().catch(setErroreLive); } else vaiLogin("pilota"); }} />
+      )}
+      {!avvio && !esitoAcquisto && pagina === "home" && <Home vaiLogin={vaiLogin} vaiCandidatura={vaiCandidatura} />}
+      {!avvio && !esitoAcquisto && pagina === "login" && <Login ruolo={ruolo} setRuolo={setRuolo} entra={entra}
+                                     accedi={accedi} registraPilota={registraPilota} vaiCandidatura={vaiCandidatura} />}
+      {!avvio && !esitoAcquisto && pagina === "candidatura" && <Candidatura chiudi={esci} vaiLoginCoach={() => (modoLive && utente ? avviaSessione(utente, "coach") : vaiLogin("coach"))} registraCoach={registraCoach} />}
 
-      {pagina === "app" && (
+      {!avvio && !esitoAcquisto && pagina === "app" && caricando && <Caricamento />}
+      {!avvio && !esitoAcquisto && pagina === "app" && !caricando && (
         <>
           <div className="appbar">
             <div className="w appbarin">
@@ -6382,13 +7213,13 @@ export default function App() {
                     <button key={k} data-on={tabCoach === k ? "1" : "0"}
                             onClick={() => { setTabCoach(k); setStanzaCoach(null); }}>{tr(l)}</button>
                   ))}
-                  <span className="esci">{tr(COACHES[0].nome)}</span>
+                  <span className="esci">{modoLive ? utente?.nome : tr(COACHES[0].nome)}</span>
                 </>
               )}
             </div>
           </div>
 
-          {ruolo === "pilota" && coachDaNotificare && (
+          {!modoLive && ruolo === "pilota" && coachDaNotificare && (
             <div className="emailBanner">
               <div className="w emailBannerin">
                 <span>
@@ -6409,7 +7240,7 @@ export default function App() {
             <AcquistoOre coach={anyOf(acquisto).coach} offerta={anyOf(acquisto).offerta}
                          walletCoach={walletDi(anyOf(acquisto).coach.id).disponibili}
                          oreDisponibiliTotali={oreDisponibiliTotali}
-                         onSuccesso={(ore, prezzo) => accreditaOre(anyOf(acquisto).coach.id, ore, prezzo)}
+                         onSuccesso={(ore, prezzo) => (modoLive ? caricaPilota().catch(setErroreLive) : accreditaOre(anyOf(acquisto).coach.id, ore, prezzo))}
                          onChiudi={chiudiAcquistoOre} />
           )}
           {ruolo === "pilota" && !chatCoachId && !acquisto && calendarioCoach && (
@@ -6417,7 +7248,7 @@ export default function App() {
                        walletOre={walletDi(anyOf(calendarioCoach).id).disponibili}
                        disponibilita={anyOf(calendarioCoach).id === COACH_DEMO_ID ? dispCoach : null}
                        prenotazioni={prenotazioni} fusoPilota={FUSO_PILOTA_DEFAULT}
-                       onConferma={allocaSlot} chiudi={chiudiCalendarioAllocazione}
+                       onConferma={modoLive ? allocaLive : allocaSlot} chiudi={chiudiCalendarioAllocazione}
                        vaiPercorso={() => { chiudiCalendarioAllocazione(); setCoach(null); setTab("percorso"); }} />
           )}
           {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "cerca" && (coach
@@ -6437,8 +7268,9 @@ export default function App() {
                       walletPerCoach={walletPerCoach} oreDisponibiliTotali={oreDisponibiliTotali}
                       oreAllocateDi={oreAllocateDi}
                       prenotazioni={prenotazioni} sessioniTotali={sessioniTotali}
-                      spostaSessione={spostaSessione} cancellaSessione={cancellaSessione}
-                      sospendiTuttoConCoach={sospendiTuttoConCoach} segnalaNoShow={segnalaNoShow}
+                      spostaSessione={modoLive ? spostaLive : spostaSessione} cancellaSessione={modoLive ? cancellaLive : cancellaSessione}
+                      sospendiTuttoConCoach={modoLive ? sospendiLive : sospendiTuttoConCoach} segnalaNoShow={modoLive ? noShowLive : segnalaNoShow}
+                      confermaSessione={confermaLive} ricarica={() => caricaPilota().catch(setErroreLive)}
                       risolviContestazione={risolviContestazione} onTerminaSessione={onTerminaSessione}
                       apriAcquistoOre={apriAcquistoOre} apriCalendario={apriCalendarioAllocazione} />
           )}
@@ -6451,9 +7283,10 @@ export default function App() {
                           iracingCollegato={iracingCollegato} setIracingCollegato={setIracingCollegato} />
           )}
           {ruolo === "coach" && (stanzaCoach
-            ? <StanzaSessione prenotazione={stanzaCoach} coach={COACHES[0]} lato="coach"
+            ? <StanzaSessione prenotazione={stanzaCoach} coach={modoLive ? anyOf({ ...COACHES[0], nome: utente?.nome, id: utente?.id }) : COACHES[0]} lato="coach"
                               allievoNome={(ALLIEVI_COACH.find((a) => a.id === anyOf(stanzaCoach).allievoId) || {}).nome}
                               chiudi={() => setStanzaCoach(null)} onTermina={() => {}} />
+            : modoLive ? <AreaCoachLive vista={tabCoach} setVista={setTabCoach} utente={utente} apriStanza={(s) => setStanzaCoach(anyOf(s))} />
             : <AreaCoach vista={tabCoach} setVista={setTabCoach}
                          note={note} setNote={setNote} prenotazioni={prenotazioni}
                          chatMessaggi={chatMessaggi} aggiornaMessaggi={aggiornaMessaggi}

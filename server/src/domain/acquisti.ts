@@ -77,8 +77,8 @@ export async function avviaAcquisto(db: Db, gw: Gateway, p: {
     cs = await gw.creaCheckout({
       acquistoId: preparato.acquisto, importoCents: preparato.da_pagare, valuta: (preparato as any).valuta,
       descrizione: preparato.descrizione, email: p.email,
-      successUrl: `${p.appUrl}/acquisto/esito?acquisto=${preparato.acquisto}`,
-      cancelUrl: `${p.appUrl}/acquisto/annullato?acquisto=${preparato.acquisto}`,
+      successUrl: `${p.appUrl}/?acquisto=${preparato.acquisto}&esito=ok`,
+      cancelUrl: `${p.appUrl}/?acquisto=${preparato.acquisto}&esito=annullato`,
     });
   } catch {
     await annullaAcquisto(db, preparato.acquisto, "fallito", "checkout_non_creato");

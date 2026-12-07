@@ -34,6 +34,29 @@ Test (serve un PostgreSQL con il database `corda_test`; si può cambiare con `TE
 npm test
 ```
 
+## Front-end collegato
+
+Il sito è lo stesso della demo. Costruito con `VITE_API_URL` legge e scrive
+sul server; senza, resta la demo con dati finti (è il link pubblico).
+
+```bash
+# dalla radice del progetto
+VITE_API_URL=http://localhost:3000 npm run dev      # sito su http://localhost:5173
+```
+
+Per provarlo senza chiavi Stripe c'è un server di sviluppo con uno Stripe
+finto: il pagamento passa da una pagina locale che manda al server un webhook
+firmato, come farebbe Stripe. `--semina` crea un coach approvato con offerte e
+agenda e un pilota (credenziali stampate all'avvio).
+
+```bash
+cd server
+DATABASE_URL=postgres://… APP_URL=http://localhost:5173 CORS_ORIGINS=http://localhost:5173 \
+  npx tsx scripts/dev-finto.ts --semina
+```
+
+Non parte con `NODE_ENV=production`.
+
 ## Regole che il codice garantisce
 
 | Regola | Dove |
