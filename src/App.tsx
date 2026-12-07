@@ -1207,6 +1207,32 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .filtriLato .fhead{align-items:center}
 .crd .azzera{min-height:0;padding:2px 8px;font-size:12.5px;font-weight:700;color:var(--viola);background:none;border:1px solid var(--bordo);border-radius:2px;cursor:pointer}
 /* ---- i miei risultati ---- */
+.grafico{margin:22px 0 6px;border:1px solid var(--bordo);border-radius:3px;background:var(--nero2);padding:16px 18px 12px}
+.graficoTesta{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.graficoTesta > span:first-child{display:flex;flex-direction:column;gap:2px}
+.graficoTesta .aiuto{margin:0}
+.graficoValore{display:flex;align-items:baseline;gap:8px}
+.graficoValore b{font-size:24px;font-weight:800}
+.graficoArea{display:grid;grid-template-columns:48px 1fr;gap:8px}
+.graficoY{position:relative;height:220px}
+.graficoY span{position:absolute;right:0;transform:translateY(-50%);font-size:11.5px;color:var(--grigio2)}
+.graficoPiano{position:relative;height:220px}
+.graficoPiano svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.graficoRiga{stroke:var(--bordo);stroke-width:1}
+.graficoFondo{fill:var(--serie);opacity:.10}
+.graficoLinea{fill:none;stroke:var(--serie);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.graficoMirino{stroke:var(--grigio2);stroke-width:1;stroke-dasharray:3 3}
+.graficoPunto{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--serie);
+  box-shadow:0 0 0 2px var(--nero2);pointer-events:none}
+.graficoPunto[data-on="1"]{width:12px;height:12px;margin:-6px 0 0 -6px}
+.crd .graficoBersaglio{position:absolute;top:0;bottom:0;transform:translateX(-50%);min-height:0;padding:0;border:0;background:transparent;cursor:crosshair}
+.crd .graficoBersaglio:focus-visible{outline:2px solid var(--viola);outline-offset:-2px}
+.graficoTip{position:absolute;z-index:2;transform:translate(12px,-50%);display:flex;flex-direction:column;gap:2px;white-space:nowrap;
+  background:var(--nero);border:1px solid var(--bordoForte);border-radius:3px;padding:8px 10px;font-size:12.5px;color:var(--grigio);pointer-events:none}
+.graficoTip[data-lato="sx"]{transform:translate(calc(-100% - 12px),-50%)}
+.graficoTip b{color:var(--bianco);font-size:14px}
+.graficoX{display:flex;justify-content:space-between;margin:8px 0 0 56px}
+@media(max-width:560px){.grafico{padding:14px 12px 10px}.graficoArea{grid-template-columns:40px 1fr}.graficoY,.graficoPiano{height:180px}.graficoX{margin-left:48px}}
 .gare{border:1px solid var(--bordo);border-radius:3px;margin-top:16px;background:var(--nero2)}
 .garaRiga{display:grid;grid-template-columns:110px minmax(0,1.6fr) 200px 70px 150px 80px;gap:14px;align-items:center;
   padding:12px 16px;border-top:1px solid var(--bordo)}
@@ -3116,10 +3142,92 @@ const RISULTATI_DEMO = [
 });
 
 const posTesto = (p) => (p > 0 ? `P${p}` : "Rit.");
+
+// il colore che rappresenta il pilota nei grafici: quello della sua banda.
+// Con la foto la banda non si vede, quindi si torna al viola CORDA; senza
+// una scelta vale la banda di default (blu, ruote coperte).
+const coloreLinea = ({ foto, banda }) => (foto ? "#B08BFF" : banda || "#3B7BF0");
+
+/* Andamento dell'iRating sulle ultime gare: un punto prima della prima gara e
+   uno dopo ciascuna. Una sola serie, quindi niente legenda: la nomina il
+   titolo. Al passaggio (o al tocco) un mirino con il dettaglio della gara. */
+function GraficoIRating({ gare, irFinale, colore }) {
+  const [attivo, setAttivo] = useState(-1);
+  const cron = [...gare].reverse(); // dalla più vecchia
+  const base = irFinale - cron.reduce((t, g) => t + g.ir, 0);
+  const punti = [{ ir: base, g: anyOf(null) }];
+  cron.forEach((g) => punti.push({ ir: punti[punti.length - 1].ir + g.ir, g }));
+  const valori = punti.map((p) => p.ir);
+  const passo = 50;
+  const min = Math.floor((Math.min(...valori) - 20) / passo) * passo;
+  const max = Math.ceil((Math.max(...valori) + 20) / passo) * passo;
+  const W = 1000, H = 260;
+  const x = (i) => (i / (punti.length - 1)) * W;
+  const y = (v) => H - ((v - min) / (max - min)) * H;
+  const linea = punti.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.ir).toFixed(1)}`).join(" ");
+  const area = `${linea} L${W},${H} L0,${H} Z`;
+  const griglia = anyOf([]);
+  for (let v = min; v <= max; v += passo) griglia.push(v);
+  const etichette = griglia.length > 5 ? griglia.filter((_, i) => i % 2 === 0) : griglia;
+  const pct = (i) => `${(x(i) / W) * 100}%`;
+  const pctY = (v) => `${(y(v) / H) * 100}%`;
+  const sel = attivo >= 0 ? punti[attivo] : null;
+  const delta = irFinale - base;
+
+  return (
+    <figure className="grafico" style={anyOf({ "--serie": colore })}>
+      <figcaption className="graficoTesta">
+        <span><b>Andamento iRating</b><span className="aiuto">Road · ultime {gare.length} gare</span></span>
+        <span className="graficoValore">
+          <b className="mn">{irFinale.toLocaleString("it-IT")}</b>
+          <span className="mn" style={{ color: delta >= 0 ? "var(--verde)" : "var(--distr2)" }}>{delta >= 0 ? "+" : "−"}{Math.abs(delta)}</span>
+        </span>
+      </figcaption>
+      <div className="graficoArea">
+        <div className="graficoY" aria-hidden="true">
+          {etichette.map((v) => <span key={v} className="mn" style={{ top: pctY(v) }}>{v.toLocaleString("it-IT")}</span>)}
+        </div>
+        <div className="graficoPiano" onMouseLeave={() => setAttivo(-1)}>
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+            {griglia.map((v) => <line key={v} x1="0" x2={W} y1={y(v)} y2={y(v)} className="graficoRiga" vectorEffect="non-scaling-stroke" />)}
+            <path d={area} className="graficoFondo" />
+            <path d={linea} className="graficoLinea" vectorEffect="non-scaling-stroke" />
+            {sel && <line x1={x(attivo)} x2={x(attivo)} y1="0" y2={H} className="graficoMirino" vectorEffect="non-scaling-stroke" />}
+          </svg>
+          {punti.map((p, i) => (
+            <span key={i} className="graficoPunto" data-on={i === attivo || (attivo < 0 && i === punti.length - 1) ? "1" : "0"}
+                  style={{ left: pct(i), top: pctY(p.ir) }} />
+          ))}
+          {punti.map((p, i) => (
+            <button key={i} className="graficoBersaglio" style={{ left: pct(i), width: `${100 / (punti.length - 1)}%` }}
+                    onMouseEnter={() => setAttivo(i)} onFocus={() => setAttivo(i)} onBlur={() => setAttivo(-1)}
+                    onClick={() => setAttivo(i === attivo ? -1 : i)}
+                    aria-label={p.g ? `${giornoBreve(p.g.giorno)}, ${p.g.circuito}: ${p.ir} iRating (${p.g.ir >= 0 ? "+" : ""}${p.g.ir})` : `Prima di queste gare: ${p.ir} iRating`} />
+          ))}
+          {sel && (
+            <div className="graficoTip" data-lato={attivo > punti.length / 2 ? "sx" : "dx"} style={{ left: pct(attivo), top: pctY(sel.ir) }}>
+              <b className="mn">{sel.ir.toLocaleString("it-IT")} iR</b>
+              {sel.g ? (
+                <>
+                  <span>{giornoBreve(sel.g.giorno)} · {sel.g.circuito}</span>
+                  <span>{posTesto(sel.g.arr)} su {sel.g.iscritti} · <span className="mn" style={{ color: sel.g.ir >= 0 ? "var(--verde)" : "var(--distr2)" }}>{sel.g.ir >= 0 ? "+" : "−"}{Math.abs(sel.g.ir)}</span></span>
+                </>
+              ) : <span>Prima di queste gare</span>}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="graficoX aiuto" aria-hidden="true">
+        <span>{giornoBreve(cron[0].giorno)}</span>
+        <span>{giornoBreve(cron[cron.length - 1].giorno)}</span>
+      </div>
+    </figure>
+  );
+}
 const giornoBreve = (iso) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" });
 
-function Risultati({ iracingCollegato, setIracingCollegato }) {
+function Risultati({ iracingCollegato, setIracingCollegato, colore = "#B08BFF" }) {
   const [filtro, setFiltro] = useState("");
   if (!iracingCollegato)
     return (
@@ -3161,6 +3269,8 @@ function Risultati({ iracingCollegato, setIracingCollegato }) {
           <span>iRating in queste gare</span>
         </div>
       </div>
+
+      <GraficoIRating gare={RISULTATI_DEMO} irFinale={PILOTA_DEMO.ir} colore={colore} />
 
       <div className="subnav" role="group" aria-label="Filtra per serie">
         <button data-on={filtro === "" ? "1" : "0"} onClick={() => setFiltro("")}>Tutte le serie</button>
@@ -3323,11 +3433,14 @@ function AnteprimaScheda({
   );
 }
 
-function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato }) {
+function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato, identita, setIdentita }) {
   const [anteprima, setAnteprima] = useState(false);
-  const [numero, setNumero] = useState(PILOTA_DEMO.numero);
-  const [foto, setFoto] = useState(anyOf(PILOTA_DEMO.foto));
-  const [banda, setBanda] = useState("");
+  // numero, foto e banda vivono in App: li usano anche altre schermate
+  // (il grafico dei risultati prende il colore della banda)
+  const { numero, foto, banda } = identita;
+  const setNumero = (v) => setIdentita({ ...identita, numero: v });
+  const setFoto = (v) => setIdentita({ ...identita, foto: v });
+  const setBanda = (v) => setIdentita({ ...identita, banda: v });
 
   // 2. cosa guido — dichiarate dal pilota, alimentano il matching
   const [vetture, setVetture] = useState(["Ferrari 296 GT3"]);
@@ -6302,6 +6415,7 @@ export default function App() {
   const [pagina, setPagina] = useState("home"); // home | login | app | candidatura
   const [ruolo, setRuolo] = useState("pilota");
   const [tab, setTab] = useState("cerca");
+  const [identitaPilota, setIdentitaPilota] = useState({ numero: PILOTA_DEMO.numero, foto: anyOf(PILOTA_DEMO.foto), banda: "" });
   const [tabCoach, setTabCoach] = useState("oggi");
   /* La disponibilità del coach vive QUI, non dentro l'area coach: la
      modifica il coach, la legge il calendario di allocazione del pilota.
@@ -6603,10 +6717,11 @@ export default function App() {
                       apriAcquistoOre={apriAcquistoOre} apriCalendario={apriCalendarioAllocazione} />
           )}
           {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "risultati" && (
-            <Risultati iracingCollegato={iracingCollegato} setIracingCollegato={setIracingCollegato} />
+            <Risultati iracingCollegato={iracingCollegato} setIracingCollegato={setIracingCollegato}
+                       colore={coloreLinea(identitaPilota)} />
           )}
           {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "scheda" && (
-            <SchedaPilota vaiPercorso={() => setTab("percorso")}
+            <SchedaPilota vaiPercorso={() => setTab("percorso")} identita={identitaPilota} setIdentita={setIdentitaPilota}
                           iracingCollegato={iracingCollegato} setIracingCollegato={setIracingCollegato} />
           )}
           {ruolo === "coach" && (stanzaCoach
