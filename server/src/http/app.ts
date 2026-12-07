@@ -33,7 +33,7 @@ export async function creaApp(d: Dipendenze) {
   // log senza corpi né intestazioni: niente token o dati di pagamento nei log
   const app = Fastify({
     logger: process.env.NODE_ENV === "test" ? false : { redact: ["req.headers.authorization", "req.headers.cookie"] },
-    bodyLimit: 256 * 1024, trustProxy: true,
+    bodyLimit: 256 * 1024, trustProxy: d.cfg.TRUST_PROXY,
   });
 
   await app.register(cors, {
@@ -156,6 +156,8 @@ export async function creaApp(d: Dipendenze) {
     io(req);
     const id = Uuid.parse((req.params as any).id);
     const q = leggi(z.object({ da: Istante, a: Istante }), req.query);
+    const c = await d.db.query("select 1 from profilo_coach where utente_id = $1 and (candidatura = 'approvata' or utente_id = $2)", [id, req.utente!.id]);
+    if (!c.rowCount) throw err.nonTrovato("Il coach");
     return { slot: await slotLiberi(d.db, id, q.da, q.a, adesso()) };
   });
 

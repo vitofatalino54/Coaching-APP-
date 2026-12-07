@@ -373,6 +373,24 @@ describe("liquidazione e registro", () => {
     expect(e).toMatchObject({ maturato_cents: 5830, trasferito_cents: 5830, da_trasferire_cents: 0 });
   });
 
+  it("errore di rete durante il trasferimento: si ripete con la stessa chiave, mai due volte", async () => {
+    await compra(0);
+    const r = await s.P("POST", "/api/pilota/sessioni", { coach_id: s.coach.utente.id, inizi: ["2026-12-09T17:00:00Z"] }, chiave());
+    clock.vai("2026-12-09T19:00:00Z");
+    await s.P("POST", `/api/sessioni/${r.body.sessioni[0]}/conferma`, {}, chiave());
+    await s.C("POST", "/api/coach-area/stripe/onboarding");
+    await s.C("POST", "/api/coach-area/stripe/aggiorna");
+    // Stripe esegue il trasferimento ma la risposta si perde per strada
+    const vero = gw.creaTrasferimento.bind(gw);
+    gw.creaTrasferimento = async (p: any) => { await vero(p); throw new Error("ECONNRESET"); };
+    let rep: any = await liquidazione(db, gw, clock.adesso(), env.regole);
+    expect(rep.falliti.length).toBe(1);
+    gw.creaTrasferimento = vero;
+    rep = await liquidazione(db, gw, clock.adesso(), env.regole);
+    expect(gw.trasferimenti.length).toBe(1);
+    expect((await s.C("GET", "/api/coach-area/compensi")).body.da_trasferire_cents).toBe(0);
+  });
+
   it("il registro è in sola aggiunta e ogni riga ha la fotografia delle condizioni", async () => {
     await compra(0);
     await expect(db.query("update movimento set ore = 99")).rejects.toThrow(/sola aggiunta/);

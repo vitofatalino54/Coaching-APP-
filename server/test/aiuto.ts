@@ -24,15 +24,15 @@ export class StripeFinto implements Gateway {
   checkout: any[] = []; rimborsi: any[] = []; trasferimenti: any[] = []; saldo = 10_000_000;
   chiaviTrasferimento = new Map<string, string>();
   async creaCheckout(p: any) { this.checkout.push(p); return { id: `cs_test_${p.acquistoId}`, url: `https://checkout.stripe.test/${p.acquistoId}` }; }
-  async creaRimborso(p: any) { this.rimborsi.push(p); return { id: `re_${this.rimborsi.length}` }; }
+  async creaRimborso(p: any) { this.rimborsi.push(p); return { id: `re_${randomUUID().slice(0, 12)}` }; }
   async creaTrasferimento(p: any) {
     // come Stripe: stessa chiave di idempotenza, stesso trasferimento
     const gia = this.chiaviTrasferimento.get(p.chiave);
     if (gia) return { id: gia };
-    this.trasferimenti.push(p); const id = `tr_${this.trasferimenti.length}`; this.chiaviTrasferimento.set(p.chiave, id); return { id };
+    this.trasferimenti.push(p); const id = `tr_${randomUUID().slice(0, 12)}`; this.chiaviTrasferimento.set(p.chiave, id); return { id };
   }
   async saldoDisponibile() { return this.saldo; }
-  async creaAccountCoach() { return { id: "acct_test_1" }; }
+  async creaAccountCoach(p: any) { return { id: `acct_test_${p.coachId.slice(0, 8)}` }; }
   async linkOnboarding() { return { url: "https://connect.stripe.test/onboarding" }; }
   async statoAccount() { return { verifica: "completa" as const, trasferimentiAttivi: true, requisitiInSospeso: 0 }; }
 }

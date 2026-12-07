@@ -83,7 +83,15 @@ async function eseguiTrasferimento(db: Db, gw: Gateway, id: string, report: { tr
     });
     report.trasferiti.push(t.id);
   } catch (e) {
-    await db.query("update trasferimento set stato = 'fallito', errore = $2 where id = $1 and stato = 'in_corso'", [t.id, String((e as Error).message).slice(0, 500)]);
+    // Solo un rifiuto certo di Stripe chiude il trasferimento come fallito.
+    // Un errore di rete o un 5xx non dice se il trasferimento è avvenuto:
+    // resta "in_corso" e il prossimo giro lo ripete con la STESSA chiave di
+    // idempotenza, così Stripe non può eseguirlo due volte.
+    const tipo = (e as any)?.type;
+    const rifiutoCerto = tipo === "StripeInvalidRequestError" || tipo === "StripePermissionError" || tipo === "StripeCardError";
+    const msg = String((e as Error).message).slice(0, 500);
+    if (rifiutoCerto) await db.query("update trasferimento set stato = 'fallito', errore = $2 where id = $1 and stato = 'in_corso'", [t.id, msg]);
+    else await db.query("update trasferimento set errore = $2 where id = $1", [t.id, msg]);
     report.falliti.push(t.id);
   }
 }

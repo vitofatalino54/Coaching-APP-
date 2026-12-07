@@ -6,6 +6,9 @@ const Schema = z.object({
   PORT: z.coerce.number().int().default(3000),
   APP_URL: z.string().url().default("http://localhost:5173"),
   CORS_ORIGINS: z.string().default("http://localhost:5173"),
+  // true solo dietro un proxy fidato (altrimenti X-Forwarded-For è
+  // falsificabile e aggira il limite di tentativi di accesso)
+  TRUST_PROXY: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   STRIPE_SECRET_KEY: z
     .string()
     .default("")
