@@ -1320,6 +1320,14 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .azsess.cancella{color:var(--distr2);border-color:rgba(239,90,82,.45)}
 .recmeta{gap:8px 12px;align-items:center}
 
+/* ---- scheda pilota / profilo coach: scelta dell'identita' ---- */
+.editorId{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.editorIdCampi{flex:1;min-width:220px}
+.editorIdAzioni{display:flex;gap:8px;flex-wrap:wrap}
+.fileBtn{position:relative;display:inline-flex;align-items:center;cursor:pointer}
+.fileBtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.fileBtn:focus-within{outline:2px solid var(--viola);outline-offset:2px}
+
 /* @@SCHERMATE@@ */
 
 @media (prefers-reduced-motion:reduce){.crd *{transition:none!important}}
@@ -1588,6 +1596,44 @@ function Spark({ curva, start, w = 110, h = 36 }) {
   );
 }
 
+
+/* EditorIdentita: dove coach e pilota scelgono come compaiono. Di default
+   e' la targa col numero di gara (marchio anonimo); la foto e' una scelta
+   personale e facoltativa, che si puo' sempre togliere per tornare alla
+   targa. Nella demo la foto resta nel browser, non viene caricata. */
+function EditorIdentita({ numero, setNumero, foto, setFoto, cat = "coperte", nome = "" }) {
+  const scegliFoto = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => setFoto(String(r.result));
+    r.readAsDataURL(file);
+    e.target.value = "";
+  };
+  return (
+    <div className="editorId">
+      <Identita numero={numero} foto={foto} cat={cat} nome={nome} taglia="xl" />
+      <div className="editorIdCampi">
+        <div className="campo" style={{ marginBottom: 10 }}>
+          <label htmlFor="idNumero">Numero di gara</label>
+          <input id="idNumero" className="mn" inputMode="numeric" maxLength={2} value={numero}
+                 style={{ maxWidth: 96 }}
+                 onChange={(e) => setNumero(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
+        </div>
+        <div className="editorIdAzioni">
+          <label className="b b-ghost fileBtn">
+            {foto ? "Cambia foto" : "Usa una tua foto"}
+            <input type="file" accept="image/*" onChange={scegliFoto} />
+          </label>
+          {foto && <button className="b b-ghost" onClick={() => setFoto(null)}>Torna alla targa</button>}
+        </div>
+        <p className="nota" style={{ marginTop: 8 }}>
+          Su CORDA compari con il tuo numero di gara. La foto è facoltativa e prende il posto della targa.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 /* Settori: indicatore di avanzamento per i flussi a tappe, letto come i
    tre settori di un giro. Verde = settore chiuso, viola = quello in corso,
@@ -2830,10 +2876,14 @@ function StanzaSessione({ prenotazione, coach, chiudi, onTermina, vaiScheda = nu
 // profilo che il coach vede, restano un dato di account privato
 function AnteprimaScheda({
   iracingCollegato, vetture, obiettivi, irTarget, fasceOrarie, lingua, fuso, volante, cellaDiCarico, base, notaCoach,
+  numero = "", foto = null,
 }) {
   return (
     <div className="blocco">
-      <div className="eyebrow">Quello che vede il coach quando siete abbinati</div>
+      <div className="acqTesta" style={{ marginBottom: 0 }}>
+        <Identita numero={numero || PILOTA_DEMO.numero} foto={foto} nome={PILOTA_DEMO.nome} taglia="lg" />
+        <div><b style={{ fontSize: 18 }}>{PILOTA_DEMO.nome}</b><div className="nota" style={{ marginTop: 2 }}>Quello che vede il coach quando siete abbinati</div></div>
+      </div>
 
       <div className="stit" style={{ marginTop: 18 }}><span>Identità verificata</span></div>
       {iracingCollegato ? (
@@ -2888,6 +2938,8 @@ function AnteprimaScheda({
 
 function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato }) {
   const [anteprima, setAnteprima] = useState(false);
+  const [numero, setNumero] = useState(PILOTA_DEMO.numero);
+  const [foto, setFoto] = useState(anyOf(PILOTA_DEMO.foto));
 
   // 2. cosa guido — dichiarate dal pilota, alimentano il matching
   const [vetture, setVetture] = useState(["Ferrari 296 GT3"]);
@@ -2929,9 +2981,7 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato }) {
   if (anteprima)
     return (
       <div className="w">
-        <div className="stit" style={{ marginTop: 26 }}>
-          <span>Scheda Pilota</span><span>Anteprima</span>
-        </div>
+        <div className="paginaTesta"><h1 className="paginaTitolo">Anteprima della tua scheda</h1></div>
         <div style={{ margin: "16px 0" }}>
           <button className="b b-ghost" onClick={() => setAnteprima(false)}>← Torna a modificare</button>
         </div>
@@ -2939,24 +2989,28 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato }) {
           iracingCollegato={iracingCollegato} vetture={vetture} obiettivi={obiettivi} irTarget={irTarget}
           fasceOrarie={fasceOrarie} lingua={lingua} fuso={fuso} volante={volante}
           cellaDiCarico={cellaDiCarico && `pedali con cella di carico: ${cellaDiCarico}`} base={base}
-          notaCoach={notaCoach}
+          notaCoach={notaCoach} numero={numero} foto={foto}
         />
       </div>
     );
 
   return (
-    <div className="w">
-      <div className="stit" style={{ marginTop: 26 }}>
-        <span>Scheda Pilota</span><span>{PILOTA_DEMO.nome}</span>
+    <div className="w colonna">
+      <div className="paginaTesta">
+        <h1 className="paginaTitolo">Scheda Pilota</h1>
+        <span className="paginaConta">{PILOTA_DEMO.nome}</span>
       </div>
       <p className="nota" style={{ marginTop: 0 }}>
-        Chi sei, cosa guidi e cosa vuoi dal coaching — è quello che il coach vede quando siete
+        Chi sei, cosa guidi e cosa vuoi dal coaching: è quello che il coach vede quando siete
         abbinati. Per i tuoi progressi c'è "Il mio percorso".
       </p>
 
+      <div className="stit"><span>Come compari</span></div>
+      <EditorIdentita numero={numero} setNumero={setNumero} foto={foto} setFoto={setFoto} nome={PILOTA_DEMO.nome} />
+
       <div style={{ margin: "16px 0" }}>
         <button className="b b-ghost" onClick={() => setAnteprima(true)}>
-          👁 Anteprima come la vede il coach
+          Anteprima come la vede il coach
         </button>
       </div>
 
@@ -3930,7 +3984,7 @@ function AreaCoach({
   const [riepiloghi, setRiepiloghi] = useState(anyOf({})); // { [sessioneId]: { fatto, migliorare, compito } }
   const [obiettiviSessione, setObiettiviSessione] = useState(anyOf({})); // { [sessioneId]: testo }
   const [profilo, setProfilo] = useState({
-    nome: coach.nome, bio: coach.bio, auto: coach.auto.join(", "),
+    nome: coach.nome, numero: coach.numero, foto: anyOf(coach.foto), bio: coach.bio, auto: coach.auto.join(", "),
     lingue: "Italiano, Inglese", fuso: coach.fuso, fasciaDichiarata: coach.fasciaDichiarata,
   });
   const [offerte, setOfferte] = useState(() =>
@@ -5100,7 +5154,10 @@ function CoachProfilo({ coach, profilo, setProfilo }) {
             regola su cui è costruita CORDA, e vale anche per te.</p>
         </div>
 
-        <div className="stit"><span>{profilo.nome}</span><span>{coach.ir} iR</span></div>
+        <div className="acqTesta" style={{ marginTop: 20 }}>
+          <Identita numero={profilo.numero} foto={profilo.foto} cat={coach.cat[0]} nome={profilo.nome} taglia="lg" />
+          <div><h2 style={{ fontSize: 26 }}>{profilo.nome}</h2><div className="nota" style={{ marginTop: 4 }}>{coach.ir} iR</div></div>
+        </div>
         <div className="blocco">
           <div className="riga"><span>Licenza</span><span>{coach.lic} <Fonte tipo="verificato" /></span></div>
           <div className="riga"><span>Anni su iRacing</span><span>10 <Fonte tipo="verificato" /></span></div>
@@ -5140,7 +5197,11 @@ function CoachProfilo({ coach, profilo, setProfilo }) {
 
   return (
     <div className="w">
-      <div className="stit" style={{ marginTop: 26 }}><span>Profilo</span><span>quello che vede il pilota</span></div>
+      <div className="paginaTesta"><h1 className="paginaTitolo">Profilo</h1><span className="paginaConta">quello che vede il pilota</span></div>
+      <div className="blocco" style={{ marginBottom: 14 }}>
+        <EditorIdentita numero={profilo.numero} setNumero={(v) => set("numero", v)}
+                        foto={profilo.foto} setFoto={(v) => set("foto", v)} cat={coach.cat[0]} nome={profilo.nome} />
+      </div>
       <div className="blocco">
         <div className="campo">
           <label htmlFor="pNome">Nome</label>
