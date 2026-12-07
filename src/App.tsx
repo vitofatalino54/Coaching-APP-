@@ -1280,6 +1280,32 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .recens{border-left-color:var(--bordoForte)}
 .recmeta{font-size:13px}
 
+.acqTesta{display:flex;gap:16px;align-items:center;margin-bottom:22px}
+.colonna .indietro{margin-bottom:4px}
+.colonna > .settori:first-child{margin-top:32px}
+
+/* ---- calendario di allocazione: libero = slot acceso, il resto si spegne ---- */
+.calGrid{background:var(--bordoTenue);border-color:var(--bordo);border-radius:4px;overflow:hidden}
+.calGridHeadCell,.calGridOra{background:var(--nero2);letter-spacing:0;font-size:12px}
+.calGridHeadCell b{font-size:17px;font-weight:800;font-variation-settings:"wdth" 90}
+.calCell{background:var(--nero);font-size:11px;min-height:36px}
+.calCell[data-stato="libero"]{background:var(--nero3);box-shadow:inset 0 0 0 1px var(--bordoForte)}
+.calCell[data-stato="libero"]:hover{background:var(--nero3);box-shadow:inset 0 0 0 2px var(--viola)}
+.calCell[data-stato="libero"]:focus-visible{outline:2px solid var(--viola);outline-offset:-2px}
+.calCell[data-stato="selezionato"]{background:var(--viola);color:var(--suPieno);font-weight:800}
+.calCell[data-stato="occupato"]{background:var(--nero);color:var(--grigio2);opacity:1}
+.calCell[data-stato="non-disponibile"]{background:var(--nero);opacity:1}
+.calCell[data-stato="passato"]{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--trama) 6px 12px),var(--nero);opacity:1}
+.calAgendaRow{border-radius:3px;font-size:14px}
+.calAgendaRow[data-stato="selezionato"]{background:var(--viola);color:var(--suPieno);border-color:var(--viola)}
+.calNavLabel{font-size:13.5px;color:var(--grigio)}
+
+.calLegenda i[data-stato="libero"]{background:var(--nero3);border-color:var(--bordoForte)}
+.calLegenda i[data-stato="selezionato"]{background:var(--viola);border-color:var(--viola)}
+.calLegenda i[data-stato="spento"]{background:var(--nero);border-color:var(--bordoTenue)}
+.legenda{font-size:13px;color:var(--grigio)}
+@media(max-width:640px){.calLegenda{display:none}}
+
 /* @@SCHERMATE@@ */
 
 @media (prefers-reduced-motion:reduce){.crd *{transition:none!important}}
@@ -2294,9 +2320,10 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
   if (step === "successo") {
     const oreTot = prenotateOra.length;
     return (
-      <div className="w">
+      <div className="w colonna">
+        <Settori attivo={3} etichette={["Slot", "Riepilogo", "Confermato"]} />
         <div className="ok">
-          <div className="stit" style={{ marginTop: 0, borderBottom: 0, padding: 0 }}><span>Prenotazione confermata</span></div>
+          <h2 style={{ fontSize: 24, color: "var(--verde)" }}>Prenotazione confermata</h2>
           <p style={{ marginTop: 10 }}>
             {oreTot} {oreTot === 1 ? "slot allocato" : "slot allocati"} con {c.nome}. Le sessioni sono ora in
             "Prossime sessioni di coaching" e nel calendario unico. Il saldo con {c.nome} è sceso di {oreTot}
@@ -2329,9 +2356,10 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
     const ordinati = [...selezionati].sort((a, b) =>
       a.giornoIso !== b.giornoIso ? (a.giornoIso > b.giornoIso ? 1 : -1) : a.ora - b.ora);
     return (
-      <div className="w">
+      <div className="w colonna">
         <button className="indietro" onClick={() => setStep("selezione")}>← Torna al calendario</button>
-        <div className="stit" style={{ marginTop: 10 }}><span>Riepilogo allocazione</span></div>
+        <Settori attivo={2} etichette={["Slot", "Riepilogo", "Confermato"]} />
+        <h1 className="paginaTitolo" style={{ marginBottom: 20 }}>Riepilogo</h1>
         <div className="blocco">
           {ordinati.map((s, i) => (
             <div className="riga" key={i}>
@@ -2363,7 +2391,11 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
   return (
     <div className="w">
       <button className="indietro" onClick={chiudi}>← Torna alla scheda</button>
-      <div className="stit" style={{ marginTop: 10 }}><span>Alloca ore con {c.nome}</span></div>
+      <Settori attivo={1} etichette={["Slot", "Riepilogo", "Confermato"]} />
+      <div className="acqTesta">
+        <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} taglia="lg" />
+        <h1 className="paginaTitolo">Scegli gli slot con {c.nome}</h1>
+      </div>
 
       <div className="blocco">
         <div className="riga">
@@ -2381,7 +2413,7 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
       <div className="calGridWrap">
         <div className="calNav">
           <button className="b b-ghost" onClick={() => setDataRif((d) => addGiorni(d, -7))} aria-label="Settimana precedente">‹ Settimana</button>
-          <span className="calNavLabel">{dataIso(giorniSettimana[0])} – {dataIso(giorniSettimana[6])}</span>
+          <span className="calNavLabel mn">{fmtData(dataIso(giorniSettimana[0]))} – {fmtData(dataIso(giorniSettimana[6]))}</span>
           <button className="b b-ghost" onClick={() => setDataRif((d) => addGiorni(d, 7))} aria-label="Settimana successiva">Settimana ›</button>
         </div>
         <div className="calGrid">
@@ -2411,11 +2443,17 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
         </div>
       </div>
 
+      <div className="legenda calLegenda">
+        <span><i data-stato="libero" />Libero</span>
+        <span><i data-stato="selezionato" />Scelto da te</span>
+        <span><i data-stato="spento" />Non disponibile o occupato</span>
+      </div>
+
       {/* agenda — mobile, un giorno alla volta, righe a piena larghezza */}
       <div className="calAgenda">
         <div className="calNav">
           <button className="b b-ghost" onClick={() => setDataRif((d) => addGiorni(d, -1))} aria-label="Giorno precedente">‹</button>
-          <span className="calNavLabel">{GIORNI_SETTIMANA[(dataRif.getDay() + 6) % 7]} {dataIso(dataRif)}</span>
+          <span className="calNavLabel mn">{fmtData(dataIso(dataRif))}</span>
           <button className="b b-ghost" onClick={() => setDataRif((d) => addGiorni(d, 1))} aria-label="Giorno successivo">›</button>
         </div>
         {ORE.map((ora) => {
@@ -2463,7 +2501,8 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
 
   if (step === "successo")
     return (
-      <div className="w">
+      <div className="w colonna">
+        <Settori attivo={3} etichette={["Pacchetto", "Pagamento", "Fatto"]} />
         <div className="ok">
           <h2 style={{ fontSize: 24, color: "var(--verde)" }}>Pagamento riuscito</h2>
           <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>
@@ -2490,9 +2529,10 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
 
   if (step === "pagamento")
     return (
-      <div className="w">
+      <div className="w colonna">
         <button className="indietro" onClick={() => setStep("riepilogo")}>← Torna al riepilogo</button>
-        <div className="stit" style={{ marginTop: 8 }}><span>Pagamento</span></div>
+        <Settori attivo={2} etichette={["Pacchetto", "Pagamento", "Fatto"]} />
+        <h1 className="paginaTitolo" style={{ marginBottom: 20 }}>Pagamento</h1>
         <div className="blocco">
           <p className="nota" style={{ marginTop: 0 }}>
             Pagamento simulato: in questo prototipo non viene richiesto né salvato nessun dato di
@@ -2513,9 +2553,13 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
     );
 
   return (
-    <div className="w">
+    <div className="w colonna">
       <button className="indietro" onClick={onChiudi}>← Torna al profilo di {coach.nome}</button>
-      <div className="stit" style={{ marginTop: 8 }}><span>Compra ore</span><span>{coach.nome}</span></div>
+      <Settori attivo={1} etichette={["Pacchetto", "Pagamento", "Fatto"]} />
+      <div className="acqTesta">
+        <Identita numero={coach.numero} foto={coach.foto} cat={coach.cat[0]} nome={coach.nome} taglia="lg" />
+        <div><h1 className="paginaTitolo">{offerta.ore} ore con {coach.nome}</h1></div>
+      </div>
 
       {esitoUltimo === "errore" && (
         <div className="notaBox ambra">
