@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { CALENDARI } from "./calendari";
+import { t, tr, locale, linguaCorrente, impostaLingua } from "./i18n";
 import { BASI, PEDALIERE, POSTAZIONI, ALTRO, tipoDi } from "./periferiche";
 
 /* ==================================================================
@@ -385,12 +386,12 @@ const GIORNI_SETTIMANA = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
 function fasciaDiOrario(dataJs, ora) {
   const weekend = dataJs.getDay() === 0 || dataJs.getDay() === 6;
   if (!weekend) {
-    if (ora >= 8 && ora < 12) return "Feriali mattina";
-    if (ora >= 12 && ora < 18) return "Feriali pomeriggio";
-    if (ora >= 18 && ora < 23) return "Feriali sera";
+    if (ora >= 8 && ora < 12) return t("Feriali mattina");
+    if (ora >= 12 && ora < 18) return t("Feriali pomeriggio");
+    if (ora >= 18 && ora < 23) return t("Feriali sera");
   } else {
-    if (ora >= 9 && ora < 18) return "Weekend giorno";
-    if (ora >= 18 && ora < 23) return "Weekend sera";
+    if (ora >= 9 && ora < 18) return t("Weekend giorno");
+    if (ora >= 18 && ora < 23) return t("Weekend sera");
   }
   return null;
 }
@@ -488,6 +489,10 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .navlinks button{background:none;border:0;color:var(--grigio);font-size:14px;cursor:pointer;font-family:inherit;padding:4px 0}
 .navlinks button:hover{color:var(--bianco)}
 .navcta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.lingSel{display:inline-flex;border:1px solid var(--bordo);border-radius:999px;padding:2px;gap:2px}
+.lingSel button{font:inherit;font-size:12px;font-weight:700;letter-spacing:.06em;padding:5px 9px;border-radius:999px;border:0;background:transparent;color:var(--grigio);cursor:pointer;min-width:34px}
+.lingSel button[data-on="1"]{background:var(--violaSoft);color:var(--viola)}
+.lingSel button:focus-visible{outline:2px solid var(--viola);outline-offset:1px}
 .temaSelect{background:var(--nero2);border:1px solid var(--bordo);color:var(--grigio);max-width:100%;
   font-family:var(--fT);font-size:11px;padding:6px 8px;border-radius:2px;cursor:pointer}
 
@@ -1482,11 +1487,11 @@ const BANDE = [
 
 function Identita({ numero, foto = null, cat = "coperte", nome = "", taglia = "md", banda = "" }) {
   const n = numero || numeroDa(nome);
-  if (foto) return <img className="idFoto" data-taglia={taglia} src={foto} alt={nome ? `Foto di ${nome}` : ""} />;
+  if (foto) return <img className="idFoto" data-taglia={taglia} src={foto} alt={nome ? t("Foto di {0}", nome) : ""} />;
   return (
     <span className="targa mn" data-taglia={taglia} data-cat={cat === "scoperte" ? "f" : "gt"}
           style={anyOf(banda ? { "--banda": banda } : undefined)}
-          aria-label={nome ? `${nome}, numero ${n}` : `Numero ${n}`}>{n}</span>
+          aria-label={nome ? t("{0}, numero {1}", nome, n) : t("Numero {0}", n)}>{tr(n)}</span>
   );
 }
 
@@ -1532,16 +1537,16 @@ const MODALITA_BADGE = anyOf("logo"); // 'logo' | 'testo'
 // dentro. Non è un link: badge informativo, nessun onClick verso iRacing.
 function BadgeIRacing() {
   if (MODALITA_BADGE === "testo")
-    return <div className="plat"><i />FUNZIONA SU iRACING</div>;
+    return <div className="plat"><i />{t("FUNZIONA SU iRACING")}</div>;
   // solo il logo, senza riquadro/testo intorno — richiesto esplicitamente:
   // non è più dentro .plat (niente bordo, sfondo o padding), resta solo lo
   // spazio sotto per non far toccare il logo al titolo. Il logo è bianco:
   // lo sfondo qui è sempre scuro (vedi .crd), quindi resta leggibile.
-  return <img src={LOGO_IRACING_DATAURI} alt="Funziona su iRacing" className="platLogoStandalone" />;
+  return <img src={LOGO_IRACING_DATAURI} alt={t("Funziona su iRacing")} className="platLogoStandalone" />;
 }
 
 const fmtData = (iso) => {
-  const s = new Date(iso + "T00:00:00").toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" });
+  const s = new Date(iso + "T00:00:00").toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
@@ -1686,10 +1691,10 @@ function fraseDichiarazione(coach) {
   const dichiarata = FASCE_FRASE[coach.fasciaDichiarata];
   const migliore = migliorFascia(coach);
   if (!migliore)
-    return `Dichiara di rivolgersi a piloti ${dichiarata}, ma non ha ancora abbastanza allievi tracciati per confermarlo.`;
+    return t("Dichiara di rivolgersi a piloti {0}, ma non ha ancora abbastanza allievi tracciati per confermarlo.", dichiarata);
   if (migliore === coach.fasciaDichiarata)
-    return `Dichiara di rivolgersi a piloti ${dichiarata} — e i dati lo confermano.`;
-  return `Dichiara di rivolgersi a piloti ${dichiarata}, ma i risultati migliori li ottiene con piloti ${FASCE_FRASE[migliore]}.`;
+    return t("Dichiara di rivolgersi a piloti {0} — e i dati lo confermano.", dichiarata);
+  return t("Dichiara di rivolgersi a piloti {0}, ma i risultati migliori li ottiene con piloti {1}.", dichiarata, FASCE_FRASE[migliore]);
 }
 
 // telefono: registrazione verticale da smartphone, mostrata intera (non
@@ -1708,9 +1713,9 @@ function Media({ id, ratio = "16 / 9", nota, tipo = "video", telefono = false })
     );
   return (
     <div className="slot" style={{ aspectRatio: ratio }}>
-      <code>{id}</code>
-      <p>{nota}</p>
-      <span>{tipo === "video" ? "Video in loop" : "Immagine"} · {ratio.replace(" ", "")}</span>
+      <code>{tr(id)}</code>
+      <p>{tr(nota)}</p>
+      <span>{tipo === "video" ? t("Video in loop") : t("Immagine")} · {tr(ratio.replace(" ", ""))}</span>
     </div>
   );
 }
@@ -1724,7 +1729,7 @@ function Spark({ curva, start, w = 110, h = 36 }) {
   });
   const sx = ((start / (curva.length - 1)) * w).toFixed(1);
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Andamento iRating allievi"
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={t("Andamento iRating allievi")}
          style={{ marginLeft: "auto", flex: "none" }}>
       {/* colori dal tema corrente (var(--...)), non esadecimali fissi: prima
          sfasavano rispetto al resto della pagina a ogni cambio di identità
@@ -1756,14 +1761,14 @@ function EditorIdentita({ numero, setNumero, foto, setFoto, cat = "coperte", nom
       <Identita numero={numero} foto={foto} cat={cat} nome={nome} taglia="xl" banda={banda} />
       <div className="editorIdCampi">
         <div className="campo" style={{ marginBottom: 10 }}>
-          <label htmlFor="idNumero">Numero di gara</label>
+          <label htmlFor="idNumero">{t("Numero di gara")}</label>
           <input id="idNumero" className="mn" inputMode="numeric" maxLength={2} value={numero}
                  style={{ maxWidth: 96 }}
                  onChange={(e) => setNumero(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
         </div>
         {setBanda && !foto && (
           <fieldset className="bandaScelta">
-            <legend>Colore della banda</legend>
+            <legend>{t("Colore della banda")}</legend>
             <div className="bandaLista">
               {BANDE.map((b) => (
                 <button key={b.k} type="button" className="bandaPunto" style={{ background: b.k }}
@@ -1775,14 +1780,12 @@ function EditorIdentita({ numero, setNumero, foto, setFoto, cat = "coperte", nom
         )}
         <div className="editorIdAzioni">
           <label className="b b-ghost fileBtn">
-            {foto ? "Cambia foto" : "Usa una tua foto"}
+            {foto ? t("Cambia foto") : t("Usa una tua foto")}
             <input type="file" accept="image/*" onChange={scegliFoto} />
           </label>
-          {foto && <button className="b b-ghost" onClick={() => setFoto(null)}>Torna alla targa</button>}
+          {foto && <button className="b b-ghost" onClick={() => setFoto(null)}>{t("Torna alla targa")}</button>}
         </div>
-        <p className="nota" style={{ marginTop: 8 }}>
-          Su CORDA compari con il tuo numero di gara. La foto è facoltativa e prende il posto della targa.
-        </p>
+        <p className="nota" style={{ marginTop: 8 }}>{t("Su CORDA compari con il tuo numero di gara. La foto è facoltativa e prende il posto della targa.")}</p>
       </div>
     </div>
   );
@@ -1793,11 +1796,11 @@ function EditorIdentita({ numero, setNumero, foto, setFoto, cat = "coperte", nom
    grafite = ancora da fare. */
 function Settori({ attivo, etichette }) {
   return (
-    <ol className="settori" aria-label={`Passo ${attivo} di ${etichette.length}`}>
+    <ol className="settori" aria-label={t("Passo {0} di {1}", attivo, etichette.length)}>
       {etichette.map((e, i) => (
         <li key={e} data-stato={i + 1 < attivo ? "fatto" : i + 1 === attivo ? "ora" : "dopo"}
             aria-current={i + 1 === attivo ? "step" : undefined}>
-          <span className="mn">S{i + 1}</span> {e}
+          <span className="mn">S{i + 1}</span> {tr(e)}
         </li>
       ))}
     </ol>
@@ -1812,7 +1815,7 @@ function Settori({ attivo, etichette }) {
 function TorreTempi({ coaches, titolo, sottotitolo = "", onApri = anyOf(null), entra = false }) {
   return (
     <div className="torre" data-entra={entra ? "1" : "0"}>
-      <div className="torreTesta"><span><b>{titolo}</b>{sottotitolo ? ` · ${sottotitolo}` : ""}</span><span>iR allievi · tempo</span></div>
+      <div className="torreTesta"><span><b>{tr(titolo)}</b>{sottotitolo ? ` · ${sottotitolo}` : ""}</span><span>{t("iR allievi · tempo")}</span></div>
       {coaches.map((c, i) => {
         const Tag = onApri ? "button" : "div";
         return (
@@ -1820,9 +1823,9 @@ function TorreTempi({ coaches, titolo, sottotitolo = "", onApri = anyOf(null), e
                {...(onApri ? { onClick: () => onApri(c), type: "button" } : {})}>
             <span className="torrePos">{i + 1}</span>
             <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} />
-            <span className="torreNome">{c.nome}<small>{c.spec.join(", ")}</small></span>
-            <span className="torreDelta">+{c.irMed}</span>
-            <span className="torreGg">{c.gg} gg</span>
+            <span className="torreNome">{tr(c.nome)}<small>{c.spec.map(tr).join(", ")}</small></span>
+            <span className="torreDelta">+{tr(c.irMed)}</span>
+            <span className="torreGg">{tr(c.gg)}{" "}{t("gg")}</span>
           </Tag>
         );
       })}
@@ -1840,58 +1843,53 @@ function Home({ vaiLogin, vaiCandidatura }) {
         <div className="w herogrid">
           <div>
             <BadgeIRacing />
-            <h1 className="h1">La piattaforma che unisce piloti e coach.</h1>
-            <p className="lead">
-              Qui i coach non si scelgono dalle stelline, ma da quanto fanno salire l'iRating
-              dei loro allievi. Scorri e scopri come.
-            </p>
+            <h1 className="h1">{t("La piattaforma che unisce piloti e coach.")}</h1>
+            <p className="lead">{t("Qui i coach non si scelgono dalle stelline, ma da quanto fanno salire l'iRating dei loro allievi. Scorri e scopri come.")}</p>
             <div className="ctas">
-              <button className="b b-blu b-lg" onClick={() => vaiLogin("pilota")}>Trova un coach</button>
-              <button className="b b-ghost b-lg" onClick={vaiCandidatura}>Candidati come coach</button>
+              <button className="b b-blu b-lg" onClick={() => vaiLogin("pilota")}>{t("Trova un coach")}</button>
+              <button className="b b-ghost b-lg" onClick={vaiCandidatura}>{t("Candidati come coach")}</button>
             </div>
           </div>
           <div>
-            <TorreTempi coaches={classifica} titolo="Classifica coach" sottotitolo="ultimi 90 giorni" entra />
-            <p className="torreNota">iR mediano guadagnato dagli allievi dopo la prima sessione, e giorni per ottenerlo.</p>
+            <TorreTempi coaches={classifica} titolo={t("Classifica coach")} sottotitolo={t("ultimi 90 giorni")} entra />
+            <p className="torreNota">{t("iR mediano guadagnato dagli allievi dopo la prima sessione, e giorni per ottenerlo.")}</p>
           </div>
         </div>
       </section>
 
       <section className="band">
         <div className="w bandin">
-          <div className="bcell"><b>18</b><span>coach verificati</span></div>
-          <div className="bcell"><b>+412</b><span>iR mediani per allievo</span></div>
-          <div className="bcell"><b>30 gg</b><span>tempo mediano</span></div>
-          <div className="bcell"><b>iRacing</b><span>unica piattaforma supportata</span></div>
+          <div className="bcell"><b>18</b><span>{t("coach verificati")}</span></div>
+          <div className="bcell"><b>+412</b><span>{t("iR mediani per allievo")}</span></div>
+          <div className="bcell"><b>{t("30 gg")}</b><span>{t("tempo mediano")}</span></div>
+          <div className="bcell"><b>{t("iRacing")}</b><span>{t("unica piattaforma supportata")}</span></div>
         </div>
       </section>
 
       <section className="sez" id="come">
         <div className="w">
           <div className="sezhead">
-            <h2 className="h2">Tre passaggi, comincia ora.</h2>
-            <p className="p">
-              Collega il tuo account iRacing una volta sola. CORDA sa da dove parti e misura quanto migliori.
-            </p>
+            <h2 className="h2">{t("Tre passaggi, comincia ora.")}</h2>
+            <p className="p">{t("Collega il tuo account iRacing una volta sola. CORDA sa da dove parti e misura quanto migliori.")}</p>
           </div>
           <div className="passi">
             <div className="passo">
               <div className="num">01</div>
-              <Media id="V02" ratio="3 / 4" telefono nota="Schermata di ricerca coach, con i filtri che si muovono." />
-              <h3>Da dove partiamo</h3>
-              <p>Categorie, vetture e obiettivi. Ti mostriamo i coach più adatti al tuo livello, non i più veloci in assoluto.</p>
+              <Media id="V02" ratio="3 / 4" telefono nota={t("Schermata di ricerca coach, con i filtri che si muovono.")} />
+              <h3>{t("Da dove partiamo")}</h3>
+              <p>{t("Categorie, vetture e obiettivi. Ti mostriamo i coach più adatti al tuo livello, non i più veloci in assoluto.")}</p>
             </div>
             <div className="passo">
               <div className="num">02</div>
-              <Media id="V03" ratio="4 / 3" nota="Sessione live: schermo del coach con telemetria e onboard dell'allievo." />
-              <h3>Prima sessione live</h3>
-              <p>Un'ora in pista insieme, su linee e telemetria. Il pagamento resta in deposito fino a 24 ore dopo: se il coach non si presenta, torna a te.</p>
+              <Media id="V03" ratio="4 / 3" nota={t("Sessione live: schermo del coach con telemetria e onboard dell'allievo.")} />
+              <h3>{t("Prima sessione live")}</h3>
+              <p>{t("Un'ora in pista insieme, su linee e telemetria. Il pagamento resta in deposito fino a 24 ore dopo: se il coach non si presenta, torna a te.")}</p>
             </div>
             <div className="passo">
               <div className="num">03</div>
-              <Media id="V04" ratio="4 / 3" nota="Curva iRating che sale, con il marcatore della prima sessione." />
-              <h3>Corri e misura</h3>
-              <p>Gareggi come sempre. CORDA registra i tuoi risultati e li analizza con i trenta giorni precedenti, mostrando i risultati delle sessioni di coaching.</p>
+              <Media id="V04" ratio="4 / 3" nota={t("Curva iRating che sale, con il marcatore della prima sessione.")} />
+              <h3>{t("Corri e misura")}</h3>
+              <p>{t("Gareggi come sempre. CORDA registra i tuoi risultati e li analizza con i trenta giorni precedenti, mostrando i risultati delle sessioni di coaching.")}</p>
             </div>
           </div>
         </div>
@@ -1900,23 +1898,20 @@ function Home({ vaiLogin, vaiCandidatura }) {
       <section className="sez">
         <div className="w duo">
           <div>
-            <h2 className="h2">Le stelline non fanno guadagnare iRating.</h2>
-            <p className="p">
-              Chiunque può avere cinque stelle. Far salire chi si allena con te, e dimostrarlo con i dati
-              di iRacing, è un'altra cosa.
-            </p>
+            <h2 className="h2">{t("Le stelline non fanno guadagnare iRating.")}</h2>
+            <p className="p">{t("Chiunque può avere cinque stelle. Far salire chi si allena con te, e dimostrarlo con i dati di iRacing, è un'altra cosa.")}</p>
             <ul className="check">
-              <li>Contano solo gli allievi che hanno collegato l'account e dato il consenso.</li>
-              <li>Minimo otto gare dopo la prima sessione: chi non corre non entra nel conto.</li>
-              <li>Mediana e non media, così un allievo fuoriclasse non gonfia il risultato.</li>
-              <li>Normalizzato per fascia: salire da 1.200 non vale quanto salire da 5.000.</li>
-              <li>Finestra mobile di 90 giorni: chi smette di funzionare scende.</li>
+              <li>{t("Contano solo gli allievi che hanno collegato l'account e dato il consenso.")}</li>
+              <li>{t("Minimo otto gare dopo la prima sessione: chi non corre non entra nel conto.")}</li>
+              <li>{t("Mediana e non media, così un allievo fuoriclasse non gonfia il risultato.")}</li>
+              <li>{t("Normalizzato per fascia: salire da 1.200 non vale quanto salire da 5.000.")}</li>
+              <li>{t("Finestra mobile di 90 giorni: chi smette di funzionare scende.")}</li>
             </ul>
           </div>
           <div className="metric">
-            <div className="eyebrow">Un allievo di {esempio.nome}</div>
-            <div className="big numero-eroe" style={{ marginTop: 12 }}>+564 iR</div>
-            <div className="sm">in 22 giorni, 19 gare, circa 179 iR a settimana</div>
+            <div className="eyebrow">{t("Un allievo di")}{" "}{tr(esempio.nome)}</div>
+            <div className="big numero-eroe" style={{ marginTop: 12 }}>{t("+564 iR")}</div>
+            <div className="sm">{t("in 22 giorni, 19 gare, circa 179 iR a settimana")}</div>
             <div className="metricCurva">
               <Spark curva={esempio.curva} start={esempio.start} w={420} h={110} />
             </div>
@@ -1926,23 +1921,17 @@ function Home({ vaiLogin, vaiCandidatura }) {
 
       <section className="sez">
         <div className="w">
-          <div className="sezhead"><h2 className="h2">Due ingressi, due ruoli.</h2></div>
+          <div className="sezhead"><h2 className="h2">{t("Due ingressi, due ruoli.")}</h2></div>
           <div className="due">
             <div className="porta">
-              <h3>Sono un pilota</h3>
-              <p>
-                Cerchi qualcuno che ti faccia trovare tempo o smettere di buttare via le gare. Scegli in base
-                ai risultati con piloti che partivano dal tuo livello, non al canale YouTube più grosso.
-              </p>
-              <button className="b b-blu" onClick={() => vaiLogin("pilota")}>Entra come pilota</button>
+              <h3>{t("Sono un pilota")}</h3>
+              <p>{t("Cerchi qualcuno che ti faccia trovare tempo o smettere di buttare via le gare. Scegli in base ai risultati con piloti che partivano dal tuo livello, non al canale YouTube più grosso.")}</p>
+              <button className="b b-blu" onClick={() => vaiLogin("pilota")}>{t("Entra come pilota")}</button>
             </div>
             <div className="porta">
-              <h3>Sono un coach</h3>
-              <p>
-                Hai già allievi su Discord e li gestisci a mano. Qui hai calendario, pagamenti, fatture e uno
-                storico dei risultati che vale più di qualsiasi presentazione. Commissione del 15%.
-              </p>
-              <button className="b b-ghost" onClick={vaiCandidatura}>Candidati come coach</button>
+              <h3>{t("Sono un coach")}</h3>
+              <p>{t("Hai già allievi su Discord e li gestisci a mano. Qui hai calendario, pagamenti, fatture e uno storico dei risultati che vale più di qualsiasi presentazione. Commissione del 15%.")}</p>
+              <button className="b b-ghost" onClick={vaiCandidatura}>{t("Candidati come coach")}</button>
             </div>
           </div>
         </div>
@@ -1950,15 +1939,12 @@ function Home({ vaiLogin, vaiCandidatura }) {
 
       <section className="sez">
         <div className="w duo">
-          <Media id="V05" ratio="16 / 9" nota="Montaggio lungo di gare e sorpassi, loop di sfondo per la chiusura." />
+          <Media id="V05" ratio="16 / 9" nota={t("Montaggio lungo di gare e sorpassi, loop di sfondo per la chiusura.")} />
           <div>
-            <h2 className="h2">Partiamo da iRacing.</h2>
-            <p className="p">
-              Una sola piattaforma, tutte le sue categorie: gran turismo, prototipi, monoposto, ovali.
-              Coach scelti a mano, nessun profilo finto.
-            </p>
+            <h2 className="h2">{t("Partiamo da iRacing.")}</h2>
+            <p className="p">{t("Una sola piattaforma, tutte le sue categorie: gran turismo, prototipi, monoposto, ovali. Coach scelti a mano, nessun profilo finto.")}</p>
             <div className="ctas" style={{ marginTop: 26 }}>
-              <button className="b b-blu b-lg" onClick={() => vaiLogin("pilota")}>Trova un coach</button>
+              <button className="b b-blu b-lg" onClick={() => vaiLogin("pilota")}>{t("Trova un coach")}</button>
             </div>
           </div>
         </div>
@@ -1966,27 +1952,27 @@ function Home({ vaiLogin, vaiCandidatura }) {
 
       <section className="sez">
         <div className="w">
-          <div className="sezhead"><h2 className="h2">Quello che chiedono tutti.</h2></div>
+          <div className="sezhead"><h2 className="h2">{t("Quello che chiedono tutti.")}</h2></div>
           <div className="faq">
             <details>
-              <summary>Serve per forza collegare l'account iRacing?</summary>
-              <p>Per prenotare no, per contare nei risultati sì. Senza collegamento la tua crescita non viene misurata e non finisce nel punteggio del coach.</p>
+              <summary>{t("Serve per forza collegare l'account iRacing?")}</summary>
+              <p>{t("Per prenotare no, per contare nei risultati sì. Senza collegamento la tua crescita non viene misurata e non finisce nel punteggio del coach.")}</p>
             </details>
             <details>
-              <summary>E se il coach non si presenta?</summary>
-              <p>Il pagamento resta in deposito fino a 24 ore dopo la sessione. Se non si presenta, l'importo torna a te automaticamente.</p>
+              <summary>{t("E se il coach non si presenta?")}</summary>
+              <p>{t("Il pagamento resta in deposito fino a 24 ore dopo la sessione. Se non si presenta, l'importo torna a te automaticamente.")}</p>
             </details>
             <details>
-              <summary>Come faccio a sapere che i numeri sono veri?</summary>
-              <p>Arrivano dall'account iRacing degli allievi, non da quello del coach. Il coach può leggerli, non modificarli.</p>
+              <summary>{t("Come faccio a sapere che i numeri sono veri?")}</summary>
+              <p>{t("Arrivano dall'account iRacing degli allievi, non da quello del coach. Il coach può leggerli, non modificarli.")}</p>
             </details>
             <details>
-              <summary>Perché i coach non hanno la foto?</summary>
-              <p>Perché si sceglie dai risultati. Ogni coach compare con il suo numero di gara; chi vuole può aggiungere una foto dal proprio profilo.</p>
+              <summary>{t("Perché i coach non hanno la foto?")}</summary>
+              <p>{t("Perché si sceglie dai risultati. Ogni coach compare con il suo numero di gara; chi vuole può aggiungere una foto dal proprio profilo.")}</p>
             </details>
             <details>
-              <summary>Funziona anche su altri simulatori?</summary>
-              <p>Al momento no. CORDA lavora solo su iRacing, l'unico dove esiste un dato pubblico e confrontabile su cui misurare il progresso.</p>
+              <summary>{t("Funziona anche su altri simulatori?")}</summary>
+              <p>{t("Al momento no. CORDA lavora solo su iRacing, l'unico dove esiste un dato pubblico e confrontabile su cui misurare il progresso.")}</p>
             </details>
           </div>
         </div>
@@ -1995,13 +1981,10 @@ function Home({ vaiLogin, vaiCandidatura }) {
       <footer className="w foot">
         <div className="footgrid">
           <div>
-            <div className="brand" style={{ cursor: "default", marginBottom: 10 }}><span className="targa" aria-hidden="true">C</span>CORDA</div>
-            <div>Coaching per iRacing.<br />Demo: dati inventati, nessun pagamento reale.</div>
+            <div className="brand" style={{ cursor: "default", marginBottom: 10 }}><span className="targa" aria-hidden="true">C</span>{t("CORDA")}</div>
+            <div>{t("Coaching per iRacing.")}<br />{t("Demo: dati inventati, nessun pagamento reale.")}</div>
           </div>
-          <div style={{ fontSize: 12.5, lineHeight: 1.9 }}>
-            Media da caricare (vedi MEDIA in cima al file)<br />
-            V02 ricerca, V03 sessione, V04 curva iRating, V05 chiusura
-          </div>
+          <div style={{ fontSize: 12.5, lineHeight: 1.9 }}>{t("Media da caricare (vedi MEDIA in cima al file)")}<br />{t("V02 ricerca, V03 sessione, V04 curva iRating, V05 chiusura")}</div>
         </div>
       </footer>
     </>
@@ -2015,39 +1998,35 @@ function Login({ ruolo, setRuolo, entra }) {
     <div className="auth">
       <div className="authbox">
         <h2 style={{ fontSize: 28 }}>
-          {ruolo === "coach" ? "Accedi all'area coach" : "Accedi come pilota"}
+          {ruolo === "coach" ? t("Accedi all'area coach") : t("Accedi come pilota")}
         </h2>
 
         <div className="tabs">
           {["pilota", "coach"].map((r) => (
             <button key={r} data-r={r} data-on={ruolo === r ? "1" : "0"} onClick={() => setRuolo(r)}>
-              {r === "pilota" ? "Sono un pilota" : "Sono un coach"}
+              {r === "pilota" ? t("Sono un pilota") : t("Sono un coach")}
             </button>
           ))}
         </div>
 
         <div className="campo">
-          <label htmlFor="em">Email</label>
-          <input id="em" type="email" placeholder="nome@email.it" defaultValue="" />
+          <label htmlFor="em">{t("Email")}</label>
+          <input id="em" type="email" placeholder={t("nome@email.it")} defaultValue="" />
         </div>
         <div className="campo">
-          <label htmlFor="pw">Password</label>
+          <label htmlFor="pw">{t("Password")}</label>
           <input id="pw" type="password" placeholder="••••••••" defaultValue="" />
         </div>
 
         <button className={ruolo === "coach" ? "b b-rosso b-lg" : "b b-blu b-lg"}
-                style={{ width: "100%", marginTop: 8 }} onClick={entra}>
-          Entra
-        </button>
+                style={{ width: "100%", marginTop: 8 }} onClick={entra}>{t("Entra")}</button>
 
         <div className="hintbox">
           {ruolo === "coach"
-            ? "Al primo accesso ti chiediamo di collegare l'account iRacing per verificare licenza e iRating. Senza verifica il profilo non è pubblicabile."
-            : "Al primo accesso colleghiamo il tuo account iRacing e congeliamo il tuo iRating come punto zero. È da lì che si misura tutto quello che viene dopo."}
+            ? t("Al primo accesso ti chiediamo di collegare l'account iRacing per verificare licenza e iRating. Senza verifica il profilo non è pubblicabile.")
+            : t("Al primo accesso colleghiamo il tuo account iRacing e congeliamo il tuo iRating come punto zero. È da lì che si misura tutto quello che viene dopo.")}
         </div>
-        <div style={{ marginTop: 16, fontSize: 12.5, color: "var(--grigio2)" }}>
-          Demo: premi Entra, non serve nessuna credenziale.
-        </div>
+        <div style={{ marginTop: 16, fontSize: 12.5, color: "var(--grigio2)" }}>{t("Demo: premi Entra, non serve nessuna credenziale.")}</div>
       </div>
     </div>
   );
@@ -2059,7 +2038,7 @@ function Login({ ruolo, setRuolo, entra }) {
 const CLASSI_LICENZA = ["R", "D", "C", "B", "A"];
 const PROSSIMA_STAGIONE = "2027 Season 1"; // annunciata, calendario non ancora pubblicato
 const stagioneDi = (k) => CALENDARI.find((x) => x.k === k) || CALENDARI[0];
-const dataBreve = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("it-IT", { day: "numeric", month: "short" });
+const dataBreve = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 // l'indice della settimana in corso (l'ultima già iniziata), -1 se la serie non è ancora partita
 function settimanaInCorso(serie, oggiIso = dataIso(new Date())) {
   let i = -1;
@@ -2069,16 +2048,16 @@ function settimanaInCorso(serie, oggiIso = dataIso(new Date())) {
 
 /* Select delle serie di una stagione, raggruppate per licenza come nel
    calendario ufficiale. cat restringe a ruote coperte/scoperte. */
-function SelectSerie({ id, stagione, cat = "tutte", value, onChange, vuota = "Tutte le serie", escludi = anyOf([]) }) {
+function SelectSerie({ id, stagione, cat = "tutte", value, onChange, vuota = t("Tutte le serie"), escludi = anyOf([]) }) {
   const serie = stagione.serie.filter((x) => (cat === "tutte" || x.cat === cat) && !escludi.includes(x.id));
   return (
     <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">{vuota}</option>
+      <option value="">{tr(vuota)}</option>
       {CLASSI_LICENZA.map((cl) => {
         const del = serie.filter((x) => x.classe === cl);
         return del.length > 0 && (
-          <optgroup key={cl} label={cl === "R" ? "Licenza Rookie" : `Licenza ${cl}`}>
-            {del.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+          <optgroup key={cl} label={cl === "R" ? t("Licenza Rookie") : t("Licenza {0}", cl)}>
+            {del.map((x) => <option key={x.id} value={x.id}>{tr(x.nome)}</option>)}
           </optgroup>
         );
       })}
@@ -2093,16 +2072,16 @@ function CalendarioSerie({ serie }) {
   return (
     <div className="calSerie">
       {corrente ? (
-        <p className="calOra"><span className="nn">Settimana {corrente[0]} · in corso</span><b>{corrente[2]}</b></p>
+        <p className="calOra"><span className="nn">{t("Settimana")}{" "}{tr(corrente[0])}{" "}{t("· in corso")}</span><b>{tr(corrente[2])}</b></p>
       ) : (
-        <p className="calOra"><span className="nn">Parte il {dataBreve(serie.sett[0][1])}</span><b>{serie.sett[0][2]}</b></p>
+        <p className="calOra"><span className="nn">{t("Parte il")}{" "}{tr(dataBreve(serie.sett[0][1]))}</span><b>{tr(serie.sett[0][2])}</b></p>
       )}
       <details>
-        <summary>Tutte le {serie.sett.length} settimane</summary>
+        <summary>{t("Tutte le")}{" "}{tr(serie.sett.length)}{" "}{t("settimane")}</summary>
         <ol className="calLista">
           {serie.sett.map(([n, data, pista], j) => (
             <li key={`${n}-${data}`} data-ora={j === ora ? "1" : "0"} data-fatta={j < ora ? "1" : "0"}>
-              <span className="mn">S{n}</span><span className="mn">{dataBreve(data)}</span><span>{pista}</span>
+              <span className="mn">S{tr(n)}</span><span className="mn">{tr(dataBreve(data))}</span><span>{tr(pista)}</span>
             </li>
           ))}
         </ol>
@@ -2172,59 +2151,56 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
   return (
     <div className="w cerca">
       <div className="paginaTesta">
-        <h1 className="paginaTitolo">Trova il tuo coach</h1>
-        <span className="paginaConta mn">{list.length} coach</span>
+        <h1 className="paginaTitolo">{t("Trova il tuo coach")}</h1>
+        <span className="paginaConta mn">{tr(list.length)}{" "}{t("coach")}</span>
       </div>
 
       {!iracingCollegato && (
         <div className="lockbox lockRiga">
           <p>
-            <b>Collega iRacing per vedere i coach giusti per la tua fascia.</b> Puoi guardarti intorno
-            anche ora, ma gli stati Consigliato, Neutro e Avviso restano spenti finché l'account non è collegato.
-          </p>
-          <button className="b b-blu" onClick={() => setIracingCollegato?.(true)}>Collega iRacing</button>
+            <b>{t("Collega iRacing per vedere i coach giusti per la tua fascia.")}</b>{" "}{t("Puoi guardarti intorno anche ora, ma gli stati Consigliato, Neutro e Avviso restano spenti finché l'account non è collegato.")}</p>
+          <button className="b b-blu" onClick={() => setIracingCollegato?.(true)}>{t("Collega iRacing")}</button>
         </div>
       )}
 
       <div className="cercaGrid">
-        <aside className="filtri filtriLato" aria-label="Filtri">
+        <aside className="filtri filtriLato" aria-label={t("Filtri")}>
           <div className="fhead">
-            <span>Filtri</span>
-            {filtriAttivi ? <button type="button" className="azzera" onClick={azzeraFiltri}>Azzera</button> : <span>Dati da iRacing</span>}
+            <span>{t("Filtri")}</span>
+            {filtriAttivi ? <button type="button" className="azzera" onClick={azzeraFiltri}>{t("Azzera")}</button> : <span>{t("Dati da iRacing")}</span>}
           </div>
           <div className="frow">
-            <label htmlFor="f0">Categoria</label>
+            <label htmlFor="f0">{t("Categoria")}</label>
             <select id="f0" value={cat} onChange={(e) => cambiaCat(e.target.value)}>
-              {CATEGORIE.map((k) => <option key={k.k} value={k.k}>{k.l}</option>)}
+              {CATEGORIE.map((k) => <option key={k.k} value={k.k}>{tr(k.l)}</option>)}
             </select>
           </div>
           <div className="frow">
-            <label htmlFor="fs">Serie iRacing</label>
-            <select aria-label="Stagione" value={stagioneK} onChange={(e) => cambiaStagione(e.target.value)}>
-              {CALENDARI.map((x) => <option key={x.k} value={x.k}>{x.nome}</option>)}
-              <option disabled>{PROSSIMA_STAGIONE} · in arrivo</option>
+            <label htmlFor="fs">{t("Serie iRacing")}</label>
+            <select aria-label={t("Stagione")} value={stagioneK} onChange={(e) => cambiaStagione(e.target.value)}>
+              {CALENDARI.map((x) => <option key={x.k} value={x.k}>{tr(x.nome)}</option>)}
+              <option disabled>{tr(PROSSIMA_STAGIONE)}{" "}{t("· in arrivo")}</option>
             </select>
             <SelectSerie id="fs" stagione={stagione} cat={cat} value={serieId} onChange={cambiaSerie} />
             {serie && <CalendarioSerie serie={serie} />}
           </div>
           <div className="frow">
-            <label htmlFor="f2">Vettura</label>
+            <label htmlFor="f2">{t("Vettura")}</label>
             <select id="f2" value={auto} onChange={(e) => setAuto(e.target.value)}>
-              <option>{TUTTE}</option>
+              <option value={TUTTE}>{tr(TUTTE)}</option>
               {serie ? (
-                <optgroup label="Vetture della serie">
-                  {serie.auto.map((a) => <option key={a}>{a}</option>)}
+                <optgroup label={t("Vetture della serie")}>
+                  {serie.auto.map((a) => <option value={a} key={a}>{tr(a)}</option>)}
                 </optgroup>
               ) : gruppiDi(cat).map(([nome, vetture], i) => (
                 <optgroup label={nome} key={`${nome}-${i}`}>
-                  {vetture.map((a) => <option key={a}>{a}</option>)}
+                  {vetture.map((a) => <option value={a} key={a}>{tr(a)}</option>)}
                 </optgroup>
               ))}
             </select>
           </div>
           <div className="frow">
-            <label htmlFor="f3">
-              Obiettivo <span className="nn">{obi.length === 0 ? `fino a ${MAX_OBIETTIVI}` : `${obi.length} di ${MAX_OBIETTIVI}`}</span>
+            <label htmlFor="f3">{t("Obiettivo")}{" "}<span className="nn">{obi.length === 0 ? t("fino a {0}", MAX_OBIETTIVI) : t("{0} di {1}", obi.length, MAX_OBIETTIVI)}</span>
             </label>
             <div className="checkgrid checkLista" id="f3">
               {OBIETTIVI.map((o) => {
@@ -2232,21 +2208,21 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
                 return (
                   <OpzioneCheck key={o.k} checked={on} disabled={!on && obi.length >= MAX_OBIETTIVI}
                                 onChange={() => toggleObi(o.k)}>
-                    {o.l}
+                    {tr(o.l)}
                   </OpzioneCheck>
                 );
               })}
             </div>
           </div>
           <div className="frow">
-            <label htmlFor="f4">Prezzo all'ora <span className="nn mn">{prezzoMin.toFixed(0)}–{prezzoMax.toFixed(0)} €</span></label>
+            <label htmlFor="f4">{t("Prezzo all'ora")}{" "}<span className="nn mn">{tr(prezzoMin.toFixed(0))}–{tr(prezzoMax.toFixed(0))} €</span></label>
             <div className="rangewrap" id="f4">
               <div className="rangetrack" />
               <div className="rangefill" style={{ left: `${pctPrezzo(prezzoMin)}%`, right: `${100 - pctPrezzo(prezzoMax)}%` }} />
               <input type="range" min={PREZZO_MIN} max={PREZZO_MAX} step="0.01" value={prezzoMin}
-                     aria-label="Prezzo minimo" onChange={(e) => cambiaPrezzoMin(Number(e.target.value))} />
+                     aria-label={t("Prezzo minimo")} onChange={(e) => cambiaPrezzoMin(Number(e.target.value))} />
               <input type="range" min={PREZZO_MIN} max={PREZZO_MAX} step="0.01" value={prezzoMax}
-                     aria-label="Prezzo massimo" onChange={(e) => cambiaPrezzoMax(Number(e.target.value))} />
+                     aria-label={t("Prezzo massimo")} onChange={(e) => cambiaPrezzoMax(Number(e.target.value))} />
             </div>
           </div>
         </aside>
@@ -2254,14 +2230,14 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
         <div>
           <p className="nota" style={{ marginTop: 0, marginBottom: 12 }}>
             {iracingCollegato
-              ? "Ordinati per quanto fanno crescere piloti della tua fascia: chi fa numeri enormi con i principianti non è detto che li faccia con te."
-              : "Ordinati per iR mediano guadagnato dagli allievi. Collega iRacing per l'ordine nella tua fascia."}
+              ? t("Ordinati per quanto fanno crescere piloti della tua fascia: chi fa numeri enormi con i principianti non è detto che li faccia con te.")
+              : t("Ordinati per iR mediano guadagnato dagli allievi. Collega iRacing per l'ordine nella tua fascia.")}
           </p>
 
           {list.length === 0 && (
             <div className="blocco">
-              <p style={{ margin: 0 }}>Nessun coach con questi filtri.</p>
-              <button className="b b-ghost" style={{ marginTop: 12 }} onClick={azzeraFiltri}>Azzera i filtri</button>
+              <p style={{ margin: 0 }}>{t("Nessun coach con questi filtri.")}</p>
+              <button className="b b-ghost" style={{ marginTop: 12 }} onClick={azzeraFiltri}>{t("Azzera i filtri")}</button>
             </div>
           )}
 
@@ -2275,18 +2251,18 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
                     <span className="torrePos">{i + 1}</span>
                     <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} taglia="lg" />
                     <span className="ccCorpo">
-                      <span className="ccnome">{c.nome}</span>
-                      <span className="ccsub">Licenza {c.lic} · {c.ir.toLocaleString("it-IT")} iR · {c.obiettivi.map((k) => OBIETTIVI.find((o) => o.k === k)?.l || k).join(", ")}</span>
+                      <span className="ccnome">{tr(c.nome)}</span>
+                      <span className="ccsub">{t("Licenza")}{" "}{tr(c.lic)} · {tr(c.ir.toLocaleString(locale()))}{" "}{t("iR ·")}{" "}{c.obiettivi.map((k) => OBIETTIVI.find((o) => o.k === k)?.l || k).map(tr).join(", ")}</span>
                       <span className={f ? "fit" : "fit no"}>
-                        <span>{f ? <>Con piloti come te <b className="mn">+{f[0]} iR in {f[1]} gg</b>, {f[2]} allievi</>
-                           : iracingCollegato ? "Nessun dato nella tua fascia" : "Confronto nella tua fascia: collega iRacing"}</span>
-                        {c.patto && <span className="chip p">Patto di risultato</span>}
+                        <span>{f ? <>{t("Con piloti come te")}{" "}<b className="mn">+{tr(f[0])}{" "}{t("iR in")}{" "}{tr(f[1])}{" "}{t("gg")}</b>, {tr(f[2])}{" "}{t("allievi")}</>
+                           : iracingCollegato ? t("Nessun dato nella tua fascia") : t("Confronto nella tua fascia: collega iRacing")}</span>
+                        {c.patto && <span className="chip p">{t("Patto di risultato")}</span>}
                       </span>
                     </span>
                     <span className="ccDati">
-                      {iracingCollegato && <span className={`stato stato-${stato}`}>{STATO_LABEL[stato]}</span>}
-                      <span className="ccbig mn">+{c.irMed}<small> iR in {c.gg} gg</small></span>
-                      <span className="prezzo mn">{c.prezzo} €<small> /h</small></span>
+                      {iracingCollegato && <span className={`stato stato-${stato}`}>{tr(STATO_LABEL[stato])}</span>}
+                      <span className="ccbig mn">+{tr(c.irMed)}<small>{" "}{t("iR in")}{" "}{tr(c.gg)}{" "}{t("gg")}</small></span>
+                      <span className="prezzo mn">{tr(c.prezzo)} €<small> /h</small></span>
                     </span>
                   </button>
 
@@ -2294,15 +2270,12 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
                     const alt = alternative(c);
                     return (
                       <div className="notaBox ambra">
-                        <p>
-                          Lavora di solito con piloti <b>{FASCE_FRASE[c.fasciaDichiarata]}</b>. Potrebbe dare
-                          per scontati fondamentali che stai ancora costruendo.
-                        </p>
+                        <p>{t("Lavora di solito con piloti")}{" "}<b>{tr(FASCE_FRASE[c.fasciaDichiarata])}</b>{t(". Potrebbe dare per scontati fondamentali che stai ancora costruendo.")}</p>
                         {alt.length > 0 && (
                           <>
-                            <p style={{ marginTop: 8 }}>Questi hanno risultati migliori con piloti come te:</p>
+                            <p style={{ marginTop: 8 }}>{t("Questi hanno risultati migliori con piloti come te:")}</p>
                             <div className="altList">
-                              {alt.map((a) => <button key={a.id} onClick={() => apri(a)}>{a.nome}</button>)}
+                              {alt.map((a) => <button key={a.id} onClick={() => apri(a)}>{tr(a.nome)}</button>)}
                             </div>
                           </>
                         )}
@@ -2313,7 +2286,7 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
               );
             })}
           </div>
-          <p className="nota">iR mediano degli allievi dopo la prima sessione, aggiornato dai loro account iRacing.</p>
+          <p className="nota">{t("iR mediano degli allievi dopo la prima sessione, aggiornato dai loro account iRacing.")}</p>
         </div>
       </div>
     </div>
@@ -2332,27 +2305,25 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
 
   return (
     <div className="w">
-      <button className="indietro" onClick={chiudi}>← Torna ai coach</button>
+      <button className="indietro" onClick={chiudi}>{t("← Torna ai coach")}</button>
 
       <header className="schedaTesta">
         <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} taglia="xl" />
         <div className="schedaNome">
-          <h1 className="paginaTitolo">{c.nome}</h1>
-          <div className="ccsub">@{c.tag} · licenza {c.lic} · {c.ir.toLocaleString("it-IT")} iR · {c.spec.join(", ")}</div>
+          <h1 className="paginaTitolo">{tr(c.nome)}</h1>
+          <div className="ccsub">@{tr(c.tag)}{" "}{t("· licenza")}{" "}{tr(c.lic)} · {tr(c.ir.toLocaleString(locale()))}{" "}{t("iR ·")}{" "}{c.spec.map(tr).join(", ")}</div>
         </div>
         <div className="schedaAzioni">
-          {iracingCollegato && <span className={`stato stato-${stato}`}>{STATO_LABEL[stato]}</span>}
-          <button className="b b-ghost" onClick={() => apriChat?.(c.id)}>
-            Scrivi al coach
-            {nonLetti > 0 && <span className="badge">{nonLetti}</span>}
+          {iracingCollegato && <span className={`stato stato-${stato}`}>{tr(STATO_LABEL[stato])}</span>}
+          <button className="b b-ghost" onClick={() => apriChat?.(c.id)}>{t("Scrivi al coach")}{nonLetti > 0 && <span className="badge">{tr(nonLetti)}</span>}
           </button>
         </div>
       </header>
       <div className="schedaKpi">
-        <div><b className="mn numero-eroe">+{c.irMed}</b><span>iR mediani allievi</span></div>
-        <div><b className="mn">{c.gg} gg</b><span>tempo mediano</span></div>
-        <div><b className="mn">{c.tracciati}</b><span>allievi tracciati</span></div>
-        <div><b className="mn">{c.prezzo} €</b><span>all'ora</span></div>
+        <div><b className="mn numero-eroe">+{tr(c.irMed)}</b><span>{t("iR mediani allievi")}</span></div>
+        <div><b className="mn">{tr(c.gg)}{" "}{t("gg")}</b><span>{t("tempo mediano")}</span></div>
+        <div><b className="mn">{tr(c.tracciati)}</b><span>{t("allievi tracciati")}</span></div>
+        <div><b className="mn">{tr(c.prezzo)} €</b><span>{t("all'ora")}</span></div>
       </div>
 
       <div className="schedaGrid">
@@ -2360,48 +2331,39 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
 
       {stato === "avviso" && (
         <div className="notaBox ambra">
-          <p>
-            Lavora di solito con piloti <b>{FASCE_FRASE[c.fasciaDichiarata]}</b>. Potrebbe dare per
-            scontati fondamentali che stai ancora costruendo.
-          </p>
+          <p>{t("Lavora di solito con piloti")}{" "}<b>{tr(FASCE_FRASE[c.fasciaDichiarata])}</b>{t(". Potrebbe dare per scontati fondamentali che stai ancora costruendo.")}</p>
           {alternative.length > 0 && (
             <>
-              <p style={{ marginTop: 8 }}>Questi hanno risultati migliori con piloti come te:</p>
+              <p style={{ marginTop: 8 }}>{t("Questi hanno risultati migliori con piloti come te:")}</p>
               <div className="altList">
-                {alternative.map((a) => <button key={a.id} onClick={() => vediCoach(a)}>{a.nome}</button>)}
+                {alternative.map((a) => <button key={a.id} onClick={() => vediCoach(a)}>{tr(a.nome)}</button>)}
               </div>
             </>
           )}
         </div>
       )}
 
-      <div className="stit"><span>Risultati allievi · 90 giorni</span><span>agg. {c.agg}</span></div>
+      <div className="stit"><span>{t("Risultati allievi · 90 giorni")}</span><span>{t("agg.")}{" "}{tr(c.agg)}</span></div>
       <div className="blocco">
         <div className="metricCurva" style={{ marginTop: 0, borderTop: 0, paddingTop: 0 }}>
           <Spark curva={c.curva} start={c.start} w={600} h={120} />
         </div>
-        <div className="ccsm" style={{ marginTop: 10 }}>
-          Mediana per allievo +{c.irMed} iR in {c.gg} giorni, {perSett(c.irMed, c.gg)} iR a settimana, {c.tracciati} allievi.
-        </div>
-        <p className="nota">
-          Linea grigia: i 30 giorni prima della prima sessione. Linea verde: dopo. Il tratteggio è il
-          giorno in cui è iniziato il coaching.
-        </p>
+        <div className="ccsm" style={{ marginTop: 10 }}>{t("Mediana per allievo +")}{tr(c.irMed)}{" "}{t("iR in")}{" "}{tr(c.gg)}{" "}{t("giorni,")}{" "}{tr(perSett(c.irMed, c.gg))}{" "}{t("iR a settimana,")}{" "}{tr(c.tracciati)}{" "}{t("allievi.")}</div>
+        <p className="nota">{t("Linea grigia: i 30 giorni prima della prima sessione. Linea verde: dopo. Il tratteggio è il giorno in cui è iniziato il coaching.")}</p>
         <button className="apri" onClick={() => setApri(!apri)}>
-          {apri ? "▾" : "▸"} Come calcoliamo questo numero
-        </button>
+          {apri ? "▾" : "▸"}{" "}{t("Come calcoliamo questo numero")}</button>
         {apri && (
           <ul className="regole">
-            <li>Solo allievi con account iRacing collegato e consenso dato.</li>
-            <li>Almeno otto gare dopo la prima sessione.</li>
-            <li>Mediana, non media.</li>
-            <li>Normalizzato sulla fascia di partenza.</li>
-            <li>Sotto i tre allievi in una fascia non mostriamo nulla.</li>
+            <li>{t("Solo allievi con account iRacing collegato e consenso dato.")}</li>
+            <li>{t("Almeno otto gare dopo la prima sessione.")}</li>
+            <li>{t("Mediana, non media.")}</li>
+            <li>{t("Normalizzato sulla fascia di partenza.")}</li>
+            <li>{t("Sotto i tre allievi in una fascia non mostriamo nulla.")}</li>
           </ul>
         )}
       </div>
 
-      <div className="stit"><span>Dove funziona davvero</span></div>
+      <div className="stit"><span>{t("Dove funziona davvero")}</span></div>
       <div className="blocco">
         {FASCE.map((fa) => {
           const d = c.fasce[fa.k];
@@ -2410,108 +2372,97 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
             <div className="riga" key={fa.k}
                  style={on ? { background: "var(--violaSoft)", margin: "0 -18px", padding: "10px 18px" } : undefined}>
               <span style={on ? { color: "var(--viola)" } : undefined}>
-                {fa.l} {on && <span className="nn">· la tua fascia</span>}
+                {tr(fa.l)} {on && <span className="nn">{t("· la tua fascia")}</span>}
               </span>
               {d
-                ? <span><b className="mn">+{d[0]} iR</b> <span className="nn">in {d[1]} gg · {d[2]} allievi</span></span>
-                : <span className="nn">dato insufficiente</span>}
+                ? <span><b className="mn">+{tr(d[0])}{" "}{t("iR")}</b> <span className="nn">{t("in")}{" "}{tr(d[1])}{" "}{t("gg ·")}{" "}{tr(d[2])}{" "}{t("allievi")}</span></span>
+                : <span className="nn">{t("dato insufficiente")}</span>}
             </div>
           );
         })}
         <p className="nota">
           {!iracingCollegato
-            ? "Collega il tuo account iRacing per vedere il ritmo tipico nella tua fascia."
+            ? t("Collega il tuo account iRacing per vedere il ritmo tipico nella tua fascia.")
             : f
-              ? `Nella tua fascia il ritmo è di ${perSett(f[0], f[1])} iR a settimana su ${f[2]} allievi.`
-              : "In questa fascia non ha storico: prenoti al buio, il prezzo dovrebbe rifletterlo."}
+              ? t("Nella tua fascia il ritmo è di {0} iR a settimana su {1} allievi.", perSett(f[0], f[1]), f[2])
+              : t("In questa fascia non ha storico: prenoti al buio, il prezzo dovrebbe rifletterlo.")}
         </p>
       </div>
 
-      <div className="stit"><span>Fascia dichiarata dal coach</span></div>
+      <div className="stit"><span>{t("Fascia dichiarata dal coach")}</span></div>
       <div className="blocco">
-        <p className="nota" style={{ marginTop: 0 }}>{fraseDichiarazione(c)}</p>
+        <p className="nota" style={{ marginTop: 0 }}>{tr(fraseDichiarazione(c))}</p>
       </div>
 
       {c.patto && (
         <>
-          <div className="stit"><span>Patto di risultato</span></div>
+          <div className="stit"><span>{t("Patto di risultato")}</span></div>
           <div className="blocco" style={{ borderColor: "var(--rosso2)" }}>
             <div className="riga">
-              <span>Obiettivo dichiarato dal coach</span>
-              <b className="mn" style={{ color: "var(--rosso2)" }}>+{c.patto.ir} iR in {c.patto.gg} giorni</b>
+              <span>{t("Obiettivo dichiarato dal coach")}</span>
+              <b className="mn" style={{ color: "var(--rosso2)" }}>+{tr(c.patto.ir)}{" "}{t("iR in")}{" "}{tr(c.patto.gg)}{" "}{t("giorni")}</b>
             </div>
-            <p className="nota">
-              Se non ci arrivi, e hai fatto i compiti e almeno otto gare, la sessione successiva è a
-              carico del coach. Lo decide il sistema sui dati.
-            </p>
+            <p className="nota">{t("Se non ci arrivi, e hai fatto i compiti e almeno otto gare, la sessione successiva è a carico del coach. Lo decide il sistema sui dati.")}</p>
           </div>
         </>
       )}
 
-      <div className="stit"><span>Come lavora</span></div>
-      <p style={{ fontSize: 15, color: "var(--grigio)", lineHeight: 1.65 }}>{c.bio}</p>
+      <div className="stit"><span>{t("Come lavora")}</span></div>
+      <p style={{ fontSize: 15, color: "var(--grigio)", lineHeight: 1.65 }}>{tr(c.bio)}</p>
       <ol style={{ paddingLeft: 20, marginTop: 14 }}>
         {c.metodo.map((m, i) => (
-          <li key={i} style={{ color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6, marginBottom: 8 }}>{m}</li>
+          <li key={i} style={{ color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6, marginBottom: 8 }}>{tr(m)}</li>
         ))}
       </ol>
       <div className="chips" style={{ marginTop: 16 }}>
-        {c.auto.map((a) => <span className="chip" key={a}>{a}</span>)}
+        {c.auto.map((a) => <span className="chip" key={a}>{tr(a)}</span>)}
       </div>
 
-      <div className="stit"><span>Allievi verificati</span></div>
+      <div className="stit"><span>{t("Allievi verificati")}</span></div>
       {c.rec.map((r, i) => (
         <div className="recens" key={i}>
-          <div className="recmeta"><span style={{ color: "var(--bianco)" }}>{r.chi}</span><span>{r.auto}</span></div>
-          <p>{r.txt}</p>
+          <div className="recmeta"><span style={{ color: "var(--bianco)" }}>{tr(r.chi)}</span><span>{tr(r.auto)}</span></div>
+          <p>{tr(r.txt)}</p>
           <div className="recmeta">
-            <span style={{ color: "var(--verde)" }}>+{r.ir} iR in {r.gg} giorni</span>
-            <span>{perSett(r.ir, r.gg)} iR/sett.</span>
+            <span style={{ color: "var(--verde)" }}>+{tr(r.ir)}{" "}{t("iR in")}{" "}{tr(r.gg)}{" "}{t("giorni")}</span>
+            <span>{tr(perSett(r.ir, r.gg))}{" "}{t("iR/sett.")}</span>
           </div>
         </div>
       ))}
 
       </div>
-      <aside className="schedaLato" aria-label="Acquista e prenota">
-      <div className="stit"><span>Pacchetti ore</span></div>
+      <aside className="schedaLato" aria-label={t("Acquista e prenota")}>
+      <div className="stit"><span>{t("Pacchetti ore")}</span></div>
       <div className="blocco">
-        <p className="nota" style={{ marginTop: 0 }}>
-          Con {c.nome} non paghi a sessione: compri un pacchetto di ore e le usi quando prenoti. Le
-          ore restano tue finché non le allochi su uno slot.
-        </p>
+        <p className="nota" style={{ marginTop: 0 }}>{t("Con")}{" "}{tr(c.nome)}{" "}{t("non paghi a sessione: compri un pacchetto di ore e le usi quando prenoti. Le ore restano tue finché non le allochi su uno slot.")}</p>
         <div className="offerteGrid">
           {c.offerte.map((o, i) => (
             <div className="offertaCard" key={i}>
-              <div className="kval" style={{ fontSize: 26 }}>{o.ore} ore</div>
-              <div className="ccsm">{o.prezzo.toFixed(2)} € totali</div>
+              <div className="kval" style={{ fontSize: 26 }}>{tr(o.ore)}{" "}{t("ore")}</div>
+              <div className="ccsm">{tr(o.prezzo.toFixed(2))}{" "}{t("€ totali")}</div>
               <button className="b b-blu" style={{ marginTop: 10, width: "100%" }}
-                      onClick={() => apriAcquistoOre?.(c, o)}>
-                Compra
-              </button>
+                      onClick={() => apriAcquistoOre?.(c, o)}>{t("Compra")}</button>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="stit"><span>Alloca ore</span></div>
+      <div className="stit"><span>{t("Alloca ore")}</span></div>
       <div className="blocco">
         <div className="riga">
-          <span>Ore disponibili con {c.nome}</span>
-          <b className="mn" style={{ color: walletOre > 0 ? "var(--verde)" : "var(--distr2)" }}>{walletOre}</b>
+          <span>{t("Ore disponibili con")}{" "}{tr(c.nome)}</span>
+          <b className="mn" style={{ color: walletOre > 0 ? "var(--verde)" : "var(--distr2)" }}>{tr(walletOre)}</b>
         </div>
         {walletOre === 0 ? (
-          <p className="nota">
-            Non hai ore con {c.nome}: le ore comprate da un altro coach non si possono usare qui.
-            Compra un pacchetto qui sopra prima di allocare.
-          </p>
+          <p className="nota">{t("Non hai ore con")}{" "}{tr(c.nome)}{t(": le ore comprate da un altro coach non si possono usare qui. Compra un pacchetto qui sopra prima di allocare.")}</p>
         ) : (
-          <p className="nota">Scegli uno o più slot da {DURATA_SESSIONE_ORE} ora sul calendario di {c.nome}.</p>
+          <p className="nota">{t("Scegli uno o più slot da")}{" "}{tr(DURATA_SESSIONE_ORE)}{" "}{t("ora sul calendario di")}{" "}{tr(c.nome)}.</p>
         )}
       </div>
       <div style={{ margin: "16px 0 40px" }}>
         <button className="b b-blu b-lg" style={{ width: "100%" }} disabled={walletOre === 0}
                 onClick={() => apriCalendario?.(c)}>
-          {walletOre === 0 ? "Nessuna ora da allocare" : "Apri il calendario"}
+          {walletOre === 0 ? t("Nessuna ora da allocare") : t("Apri il calendario")}
         </button>
       </div>
       </aside>
@@ -2557,13 +2508,13 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
   }
 
   function motivoBlocco(stato, giornoJs) {
-    if (stato === "passato") return "Questo slot è nel passato.";
-    if (stato === "occupato") return "Slot già occupato da un'altra sessione con questo coach.";
+    if (stato === "passato") return t("Questo slot è nel passato.");
+    if (stato === "occupato") return t("Slot già occupato da un'altra sessione con questo coach.");
     if (stato === "non-disponibile") {
       if (disponibilita && disponibilita.stop && dataIso(giornoJs) >= disponibilita.stop.da && dataIso(giornoJs) <= disponibilita.stop.a)
-        return `${c.nome} non prende prenotazioni dal ${fmtData(disponibilita.stop.da)} al ${fmtData(disponibilita.stop.a)}.`;
-      if (disponibilita) return `${c.nome} non ha aperto questo slot nella sua agenda.`;
-      return `${c.nome} non è disponibile in questa fascia: le sue fasce dichiarate sono ${c.fasceOrarie.join(", ")}.`;
+        return t("{0} non prende prenotazioni dal {1} al {2}.", c.nome, fmtData(disponibilita.stop.da), fmtData(disponibilita.stop.a));
+      if (disponibilita) return t("{0} non ha aperto questo slot nella sua agenda.", c.nome);
+      return t("{0} non è disponibile in questa fascia: le sue fasce dichiarate sono {1}.", c.nome, c.fasceOrarie.map(tr).join(", "));
     }
     return "";
   }
@@ -2582,9 +2533,9 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
       // tetto — quindi qui basta il vincolo vero e proprio, il saldo CON QUESTO coach
       if (selezionati.length >= walletOre) {
         setMotivo(
-          `Hai già selezionato ${selezionati.length} ${selezionati.length === 1 ? "ora" : "ore"}: ` +
-          `è il massimo disponibile con ${c.nome} (tetto di ${TETTO_ORE_MENSILI} ore/mese già rispettato ` +
-          `sul totale del tuo portafoglio). Togli uno slot, oppure ricarica per allocarne altri.`
+          t("Hai già selezionato {0} {1}: ", selezionati.length, selezionati.length === 1 ? t("ora") : t("ore")) +
+          t("è il massimo disponibile con {0} (tetto di {1} ore/mese già rispettato ", c.nome, TETTO_ORE_MENSILI) +
+          t("sul totale del tuo portafoglio). Togli uno slot, oppure ricarica per allocarne altri.")
         );
         return;
       }
@@ -2607,11 +2558,10 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
   if (walletOre <= 0)
     return (
       <div className="w">
-        <button className="indietro" onClick={chiudi}>← Torna alla scheda</button>
-        <div className="stit" style={{ marginTop: 10 }}><span>Alloca ore con {c.nome}</span></div>
+        <button className="indietro" onClick={chiudi}>{t("← Torna alla scheda")}</button>
+        <div className="stit" style={{ marginTop: 10 }}><span>{t("Alloca ore con")}{" "}{tr(c.nome)}</span></div>
         <div className="notaBox distr">
-          <p><b>Nessuna ora disponibile con {c.nome}.</b> Le ore comprate da un altro coach non si possono
-          usare qui: compra un pacchetto sulla sua scheda per poter allocare uno slot.</p>
+          <p><b>{t("Nessuna ora disponibile con")}{" "}{tr(c.nome)}.</b>{" "}{t("Le ore comprate da un altro coach non si possono usare qui: compra un pacchetto sulla sua scheda per poter allocare uno slot.")}</p>
         </div>
       </div>
     );
@@ -2620,28 +2570,24 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
     const oreTot = prenotateOra.length;
     return (
       <div className="w colonna">
-        <Settori attivo={3} etichette={["Slot", "Riepilogo", "Confermato"]} />
+        <Settori attivo={3} etichette={[t("Slot"), t("Riepilogo"), t("Confermato")]} />
         <div className="ok">
-          <h2 style={{ fontSize: 24, color: "var(--verde)" }}>Prenotazione confermata</h2>
+          <h2 style={{ fontSize: 24, color: "var(--verde)" }}>{t("Prenotazione confermata")}</h2>
           <p style={{ marginTop: 10 }}>
-            {oreTot} {oreTot === 1 ? "slot allocato" : "slot allocati"} con {c.nome}. Le sessioni sono ora in
-            "Prossime sessioni di coaching" e nel calendario unico. Il saldo con {c.nome} è sceso di {oreTot}
-            {oreTot === 1 ? " ora" : " ore"}.
+            {tr(oreTot)} {oreTot === 1 ? t("slot allocato") : t("slot allocati")}{" "}{t("con")}{" "}{tr(c.nome)}{t(". Le sessioni sono ora in \"Prossime sessioni di coaching\" e nel calendario unico. Il saldo con")}{" "}{tr(c.nome)}{" "}{t("è sceso di")}{" "}{tr(oreTot)}
+            {oreTot === 1 ? t(" ora") : t(" ore")}.
           </p>
           <ul className="regole" style={{ marginTop: 14 }}>
             {prenotateOra.map((s, i) => (
-              <li key={i}>{s.giornoIso} · {String(s.ora).padStart(2, "0")}:00</li>
+              <li key={i}>{tr(s.giornoIso)} · {tr(String(s.ora).padStart(2, "0"))}:00</li>
             ))}
           </ul>
-          <p className="nota">
-            Fino a {FINESTRA_CANCELLAZIONE_ORE}h prima puoi ancora cancellare senza perdere l'ora: sotto quella
-            soglia resta scalata anche se non ti presenti tu.
-          </p>
+          <p className="nota">{t("Fino a")}{" "}{tr(FINESTRA_CANCELLAZIONE_ORE)}{t("h prima puoi ancora cancellare senza perdere l'ora: sotto quella soglia resta scalata anche se non ti presenti tu.")}</p>
           <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
             {walletOre - oreTot > 0 && (
-              <button className="b b-ghost" onClick={() => setStep("selezione")}>Alloca altre ore</button>
+              <button className="b b-ghost" onClick={() => setStep("selezione")}>{t("Alloca altre ore")}</button>
             )}
-            <button className="b b-blu" onClick={vaiPercorso}>Vai al tuo percorso</button>
+            <button className="b b-blu" onClick={vaiPercorso}>{t("Vai al tuo percorso")}</button>
           </div>
         </div>
       </div>
@@ -2656,27 +2602,25 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
       a.giornoIso !== b.giornoIso ? (a.giornoIso > b.giornoIso ? 1 : -1) : a.ora - b.ora);
     return (
       <div className="w colonna">
-        <button className="indietro" onClick={() => setStep("selezione")}>← Torna al calendario</button>
-        <Settori attivo={2} etichette={["Slot", "Riepilogo", "Confermato"]} />
-        <h1 className="paginaTitolo" style={{ marginBottom: 20 }}>Riepilogo</h1>
+        <button className="indietro" onClick={() => setStep("selezione")}>{t("← Torna al calendario")}</button>
+        <Settori attivo={2} etichette={[t("Slot"), t("Riepilogo"), t("Confermato")]} />
+        <h1 className="paginaTitolo" style={{ marginBottom: 20 }}>{t("Riepilogo")}</h1>
         <div className="blocco">
           {ordinati.map((s, i) => (
             <div className="riga" key={i}>
-              <span>{s.giornoIso} · {String(s.ora).padStart(2, "0")}:00 con {c.nome}</span>
-              <b className="mn">{DURATA_SESSIONE_ORE} ora</b>
+              <span>{tr(s.giornoIso)} · {tr(String(s.ora).padStart(2, "0"))}{t(":00 con")}{" "}{tr(c.nome)}</span>
+              <b className="mn">{tr(DURATA_SESSIONE_ORE)}{" "}{t("ora")}</b>
             </div>
           ))}
-          <div className="riga"><span>Ore totali</span><b className="mn">{selezionati.length}</b></div>
+          <div className="riga"><span>{t("Ore totali")}</span><b className="mn">{tr(selezionati.length)}</b></div>
           <div className="riga">
-            <span>Saldo con {c.nome} dopo la conferma</span>
-            <b className="mn" style={{ color: "var(--bianco)" }}>{saldoResiduo}</b>
+            <span>{t("Saldo con")}{" "}{tr(c.nome)}{" "}{t("dopo la conferma")}</span>
+            <b className="mn" style={{ color: "var(--bianco)" }}>{tr(saldoResiduo)}</b>
           </div>
         </div>
         <div style={{ margin: "16px 0 40px", display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <button className="b b-blu b-lg" style={{ flex: 1, minWidth: 200 }} onClick={confermaPrenotazione}>
-            Conferma prenotazione
-          </button>
-          <button className="b b-ghost" onClick={() => setStep("selezione")}>Modifica selezione</button>
+          <button className="b b-blu b-lg" style={{ flex: 1, minWidth: 200 }} onClick={confermaPrenotazione}>{t("Conferma prenotazione")}</button>
+          <button className="b b-ghost" onClick={() => setStep("selezione")}>{t("Modifica selezione")}</button>
         </div>
       </div>
     );
@@ -2689,42 +2633,41 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
 
   return (
     <div className="w">
-      <button className="indietro" onClick={chiudi}>← Torna alla scheda</button>
-      <Settori attivo={1} etichette={["Slot", "Riepilogo", "Confermato"]} />
+      <button className="indietro" onClick={chiudi}>{t("← Torna alla scheda")}</button>
+      <Settori attivo={1} etichette={[t("Slot"), t("Riepilogo"), t("Confermato")]} />
       <div className="acqTesta">
         <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} taglia="lg" />
-        <h1 className="paginaTitolo">Scegli gli slot con {c.nome}</h1>
+        <h1 className="paginaTitolo">{t("Scegli gli slot con")}{" "}{tr(c.nome)}</h1>
       </div>
 
       <div className="blocco">
         <div className="riga">
-          <span>Ore da allocare</span>
-          <b className="mn" style={{ color: "var(--bianco)" }}>{selezionati.length} / {walletOre}</b>
+          <span>{t("Ore da allocare")}</span>
+          <b className="mn" style={{ color: "var(--bianco)" }}>{tr(selezionati.length)} / {tr(walletOre)}</b>
         </div>
-        <p className="nota" style={{ marginTop: 8 }}>
-          Orari in ora locale del pilota ({fusoPilota}).
-          {fusoDiverso && ` ${c.nome} è su un fuso diverso (${c.fuso}): l'orario del coach è indicato tra parentesi su ogni slot libero.`}
+        <p className="nota" style={{ marginTop: 8 }}>{t("Orari in ora locale del pilota (")}{tr(fusoPilota)}).
+          {fusoDiverso && t(" {0} è su un fuso diverso ({1}): l'orario del coach è indicato tra parentesi su ogni slot libero.", c.nome, c.fuso)}
         </p>
-        {motivo && <p className="nota" style={{ color: "var(--distr2)" }}>{motivo}</p>}
+        {motivo && <p className="nota" style={{ color: "var(--distr2)" }}>{tr(motivo)}</p>}
       </div>
 
       {/* griglia — schermo largo, righe = ore, colonne = giorni */}
       <div className="calGridWrap">
         <div className="calNav">
-          <button className="b b-ghost" onClick={() => setDataRif((d) => addGiorni(d, -7))} aria-label="Settimana precedente">‹ Settimana</button>
-          <span className="calNavLabel mn">{fmtData(dataIso(giorniSettimana[0]))} – {fmtData(dataIso(giorniSettimana[6]))}</span>
-          <button className="b b-ghost" onClick={() => setDataRif((d) => addGiorni(d, 7))} aria-label="Settimana successiva">Settimana ›</button>
+          <button className="b b-ghost" onClick={() => setDataRif((d) => addGiorni(d, -7))} aria-label={t("Settimana precedente")}>{t("‹ Settimana")}</button>
+          <span className="calNavLabel mn">{tr(fmtData(dataIso(giorniSettimana[0])))} – {tr(fmtData(dataIso(giorniSettimana[6])))}</span>
+          <button className="b b-ghost" onClick={() => setDataRif((d) => addGiorni(d, 7))} aria-label={t("Settimana successiva")}>{t("Settimana ›")}</button>
         </div>
         <div className="calGrid">
           <div className="calGridHeadCell" />
           {giorniSettimana.map((g, i) => (
             <div className="calGridHeadCell" key={i}>
-              {GIORNI_SETTIMANA[i]}<b>{g.getDate()}</b>
+              {tr(GIORNI_SETTIMANA[i])}<b>{tr(g.getDate())}</b>
             </div>
           ))}
           {ORE.map((ora) => (
             <React.Fragment key={ora}>
-              <div className="calGridOra">{String(ora).padStart(2, "0")}:00</div>
+              <div className="calGridOra">{tr(String(ora).padStart(2, "0"))}:00</div>
               {giorniSettimana.map((g, i) => {
                 const stato = statoSlot(g, ora);
                 const oraCoach = fusoDiverso ? oraLocaleCoach(ora, c.fuso, fusoPilota) : null;
@@ -2733,7 +2676,7 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
                           title={stato === "libero" || stato === "selezionato" ? undefined : motivoBlocco(stato, g)}
                           onClick={() => clickSlot(g, ora)}>
                     {stato === "selezionato" ? "✓" : ""}
-                    {(stato === "libero" || stato === "selezionato") && oraCoach && <small> ({oraCoach})</small>}
+                    {(stato === "libero" || stato === "selezionato") && oraCoach && <small> ({tr(oraCoach)})</small>}
                   </button>
                 );
               })}
@@ -2743,26 +2686,26 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
       </div>
 
       <div className="legenda calLegenda">
-        <span><i data-stato="libero" />Libero</span>
-        <span><i data-stato="selezionato" />Scelto da te</span>
-        <span><i data-stato="spento" />Non disponibile o occupato</span>
+        <span><i data-stato="libero" />{t("Libero")}</span>
+        <span><i data-stato="selezionato" />{t("Scelto da te")}</span>
+        <span><i data-stato="spento" />{t("Non disponibile o occupato")}</span>
       </div>
 
       {/* agenda — mobile, un giorno alla volta, righe a piena larghezza */}
       <div className="calAgenda">
         <div className="calNav">
-          <button className="b b-ghost" onClick={() => setDataRif((d) => addGiorni(d, -1))} aria-label="Giorno precedente">‹</button>
-          <span className="calNavLabel mn">{fmtData(dataIso(dataRif))}</span>
-          <button className="b b-ghost" onClick={() => setDataRif((d) => addGiorni(d, 1))} aria-label="Giorno successivo">›</button>
+          <button className="b b-ghost" onClick={() => setDataRif((d) => addGiorni(d, -1))} aria-label={t("Giorno precedente")}>‹</button>
+          <span className="calNavLabel mn">{tr(fmtData(dataIso(dataRif)))}</span>
+          <button className="b b-ghost" onClick={() => setDataRif((d) => addGiorni(d, 1))} aria-label={t("Giorno successivo")}>›</button>
         </div>
         {ORE.map((ora) => {
           const stato = statoSlot(dataRif, ora);
           const oraCoach = fusoDiverso ? oraLocaleCoach(ora, c.fuso, fusoPilota) : null;
           return (
             <button key={ora} className="calAgendaRow" data-stato={stato} onClick={() => clickSlot(dataRif, ora)}>
-              <span>{String(ora).padStart(2, "0")}:00{(stato === "libero" || stato === "selezionato") && oraCoach ? ` (coach ${oraCoach})` : ""}</span>
+              <span>{tr(String(ora).padStart(2, "0"))}:00{(stato === "libero" || stato === "selezionato") && oraCoach ? t(" (coach {0})", oraCoach) : ""}</span>
               <span className="ccsm">
-                {stato === "selezionato" ? "✓ selezionato" : stato === "libero" ? "libero" : motivoBlocco(stato, dataRif)}
+                {stato === "selezionato" ? t("✓ selezionato") : stato === "libero" ? "libero" : motivoBlocco(stato, dataRif)}
               </span>
             </button>
           );
@@ -2772,7 +2715,7 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
       <div style={{ margin: "16px 0 40px" }}>
         <button className="b b-blu b-lg" style={{ width: "100%" }} disabled={selezionati.length === 0}
                 onClick={() => setStep("riepilogo")}>
-          {selezionati.length === 0 ? "Scegli almeno uno slot" : `Vai al riepilogo · ${selezionati.length} ${selezionati.length === 1 ? "ora" : "ore"}`}
+          {selezionati.length === 0 ? t("Scegli almeno uno slot") : t("Vai al riepilogo · {0} {1}", selezionati.length, selezionati.length === 1 ? t("ora") : t("ore"))}
         </button>
       </div>
     </div>
@@ -2801,26 +2744,23 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
   if (step === "successo")
     return (
       <div className="w colonna">
-        <Settori attivo={3} etichette={["Pacchetto", "Pagamento", "Fatto"]} />
+        <Settori attivo={3} etichette={[t("Pacchetto"), t("Pagamento"), t("Fatto")]} />
         <div className="ok">
-          <h2 style={{ fontSize: 24, color: "var(--verde)" }}>Pagamento riuscito</h2>
+          <h2 style={{ fontSize: 24, color: "var(--verde)" }}>{t("Pagamento riuscito")}</h2>
           <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>
-            {offerta.ore} ore aggiunte al tuo portafoglio con {coach.nome}. Sono già disponibili per
-            prenotare una sessione.
-          </p>
+            {tr(offerta.ore)}{" "}{t("ore aggiunte al tuo portafoglio con")}{" "}{tr(coach.nome)}{t(". Sono già disponibili per prenotare una sessione.")}</p>
         </div>
-        <div className="stit"><span>Riepilogo acquisto</span></div>
+        <div className="stit"><span>{t("Riepilogo acquisto")}</span></div>
         <div className="blocco" style={{ marginBottom: 40 }}>
-          <div className="riga"><span>Pacchetto</span><b className="mn">{offerta.ore} ore</b></div>
-          <div className="riga"><span>Pagato</span><b className="mn" style={{ color: "var(--bianco)" }}>{offerta.prezzo.toFixed(2)} €</b></div>
+          <div className="riga"><span>{t("Pacchetto")}</span><b className="mn">{tr(offerta.ore)}{" "}{t("ore")}</b></div>
+          <div className="riga"><span>{t("Pagato")}</span><b className="mn" style={{ color: "var(--bianco)" }}>{tr(offerta.prezzo.toFixed(2))} €</b></div>
           {/* walletCoach qui è già il saldo aggiornato: onSuccesso ha scalato lo
               stato in App nello stesso giro di re-render che porta a "successo",
               quindi non va sommato di nuovo a offerta.ore (altrimenti si conta due volte) */}
-          <div className="riga"><b>Ore con {coach.nome} ora</b><b className="mn" style={{ color: "var(--verde)" }}>{walletCoach}</b></div>
+          <div className="riga"><b>{t("Ore con")}{" "}{tr(coach.nome)}{" "}{t("ora")}</b><b className="mn" style={{ color: "var(--verde)" }}>{tr(walletCoach)}</b></div>
         </div>
         <div style={{ margin: "0 0 40px" }}>
-          <button className="b b-blu b-lg" style={{ width: "100%" }} onClick={onChiudi}>
-            Torna al profilo di {coach.nome}
+          <button className="b b-blu b-lg" style={{ width: "100%" }} onClick={onChiudi}>{t("Torna al profilo di")}{" "}{tr(coach.nome)}
           </button>
         </div>
       </div>
@@ -2829,75 +2769,66 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
   if (step === "pagamento")
     return (
       <div className="w colonna">
-        <button className="indietro" onClick={() => setStep("riepilogo")}>← Torna al riepilogo</button>
-        <Settori attivo={2} etichette={["Pacchetto", "Pagamento", "Fatto"]} />
-        <h1 className="paginaTitolo" style={{ marginBottom: 20 }}>Pagamento</h1>
+        <button className="indietro" onClick={() => setStep("riepilogo")}>{t("← Torna al riepilogo")}</button>
+        <Settori attivo={2} etichette={[t("Pacchetto"), t("Pagamento"), t("Fatto")]} />
+        <h1 className="paginaTitolo" style={{ marginBottom: 20 }}>{t("Pagamento")}</h1>
         <div className="blocco">
-          <p className="nota" style={{ marginTop: 0 }}>
-            Pagamento simulato: in questo prototipo non viene richiesto né salvato nessun dato di
-            carta reale. Il bottone "Paga" è pronto per essere collegato a Stripe.
-          </p>
-          <div className="riga"><b>Totale da pagare</b><b className="mn" style={{ color: "var(--bianco)" }}>{offerta.prezzo.toFixed(2)} €</b></div>
+          <p className="nota" style={{ marginTop: 0 }}>{t("Pagamento simulato: in questo prototipo non viene richiesto né salvato nessun dato di carta reale. Il bottone \"Paga\" è pronto per essere collegato a Stripe.")}</p>
+          <div className="riga"><b>{t("Totale da pagare")}</b><b className="mn" style={{ color: "var(--bianco)" }}>{tr(offerta.prezzo.toFixed(2))} €</b></div>
         </div>
         <div style={{ margin: "16px 0 10px" }}>
-          <button className="b b-blu b-lg" style={{ width: "100%" }} onClick={paga}>
-            Paga {offerta.prezzo.toFixed(2)} €
+          <button className="b b-blu b-lg" style={{ width: "100%" }} onClick={paga}>{t("Paga")}{" "}{tr(offerta.prezzo.toFixed(2))} €
           </button>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 40 }}>
-          <button className="b b-ghost" onClick={simulaErrore}>(demo) Simula un pagamento non riuscito</button>
-          <button className="b b-ghost" onClick={annulla}>Annulla</button>
+          <button className="b b-ghost" onClick={simulaErrore}>{t("(demo) Simula un pagamento non riuscito")}</button>
+          <button className="b b-ghost" onClick={annulla}>{t("Annulla")}</button>
         </div>
       </div>
     );
 
   return (
     <div className="w colonna">
-      <button className="indietro" onClick={onChiudi}>← Torna al profilo di {coach.nome}</button>
-      <Settori attivo={1} etichette={["Pacchetto", "Pagamento", "Fatto"]} />
+      <button className="indietro" onClick={onChiudi}>{t("← Torna al profilo di")}{" "}{tr(coach.nome)}</button>
+      <Settori attivo={1} etichette={[t("Pacchetto"), t("Pagamento"), t("Fatto")]} />
       <div className="acqTesta">
         <Identita numero={coach.numero} foto={coach.foto} cat={coach.cat[0]} nome={coach.nome} taglia="lg" />
-        <div><h1 className="paginaTitolo">{offerta.ore} ore con {coach.nome}</h1></div>
+        <div><h1 className="paginaTitolo">{tr(offerta.ore)}{" "}{t("ore con")}{" "}{tr(coach.nome)}</h1></div>
       </div>
 
       {esitoUltimo === "errore" && (
         <div className="notaBox ambra">
-          <p><b>Il pagamento precedente non è andato a buon fine.</b> Nessuna ora è stata addebitata: puoi riprovare quando vuoi.</p>
+          <p><b>{t("Il pagamento precedente non è andato a buon fine.")}</b>{" "}{t("Nessuna ora è stata addebitata: puoi riprovare quando vuoi.")}</p>
         </div>
       )}
       {esitoUltimo === "annullato" && (
         <div className="notaBox">
-          <p>Hai annullato il pagamento. Nessuna ora è stata addebitata.</p>
+          <p>{t("Hai annullato il pagamento. Nessuna ora è stata addebitata.")}</p>
         </div>
       )}
 
       <div className="blocco">
         <div className="riga" style={{ color: "var(--grigio2)" }}>
-          <span>Ore che hai già con {coach.nome}</span><span className="mn">{walletCoach}</span>
+          <span>{t("Ore che hai già con")}{" "}{tr(coach.nome)}</span><span className="mn">{tr(walletCoach)}</span>
         </div>
-        <div className="riga"><span>Pacchetto</span><b className="mn">{offerta.ore} ore</b></div>
-        <div className="riga"><span>Prezzo totale</span><b className="mn">{offerta.prezzo.toFixed(2)} €</b></div>
+        <div className="riga"><span>{t("Pacchetto")}</span><b className="mn">{tr(offerta.ore)}{" "}{t("ore")}</b></div>
+        <div className="riga"><span>{t("Prezzo totale")}</span><b className="mn">{tr(offerta.prezzo.toFixed(2))} €</b></div>
         <div className="riga" style={{ color: "var(--grigio2)" }}>
-          <span>di cui commissione CORDA ({(COMMISSIONE_CORDA_PCT * 100).toFixed(0)}%)</span>
-          <span className="mn">{commissione} €</span>
+          <span>{t("di cui commissione CORDA (")}{tr((COMMISSIONE_CORDA_PCT * 100).toFixed(0))}%)</span>
+          <span className="mn">{tr(commissione)} €</span>
         </div>
-        <div className="riga"><b>Paghi ora</b><b className="mn" style={{ color: "var(--bianco)" }}>{offerta.prezzo.toFixed(2)} €</b></div>
+        <div className="riga"><b>{t("Paghi ora")}</b><b className="mn" style={{ color: "var(--bianco)" }}>{tr(offerta.prezzo.toFixed(2))} €</b></div>
       </div>
 
       {superaTetto ? (
         <div className="notaBox distr">
           <p>
-            <b>Supereresti il tetto di {TETTO_ORE_MENSILI} ore mensili.</b> Il tetto conta le ore
-            disponibili su tutti i coach insieme, non solo con {coach.nome}: ne hai già{" "}
-            {oreDisponibiliTotali} in totale, con questo pacchetto arriveresti a {totaleDopoAcquisto}.
-            Scegli un pacchetto più piccolo o usa prima le ore che hai.
-          </p>
+            <b>{t("Supereresti il tetto di")}{" "}{tr(TETTO_ORE_MENSILI)}{" "}{t("ore mensili.")}</b>{" "}{t("Il tetto conta le ore disponibili su tutti i coach insieme, non solo con")}{" "}{tr(coach.nome)}{t(": ne hai già")}{" "}
+            {tr(oreDisponibiliTotali)}{" "}{t("in totale, con questo pacchetto arriveresti a")}{" "}{tr(totaleDopoAcquisto)}{t(". Scegli un pacchetto più piccolo o usa prima le ore che hai.")}</p>
         </div>
       ) : (
         <div style={{ margin: "16px 0 40px" }}>
-          <button className="b b-blu b-lg" style={{ width: "100%" }} onClick={() => setStep("pagamento")}>
-            Vai al pagamento
-          </button>
+          <button className="b b-blu b-lg" style={{ width: "100%" }} onClick={() => setStep("pagamento")}>{t("Vai al pagamento")}</button>
         </div>
       )}
     </div>
@@ -2933,35 +2864,35 @@ function Chat({ coachId, chiudi, note, setNote, messaggi: tuttiMessaggi, setMess
   };
 
   const citaNota = (n) => {
-    setBozza((prev) => (prev ? prev + "\n" : "") + `↳ Nota del ${fmtData(n.data)}: "${n.testo}"`);
+    setBozza((prev) => (prev ? prev + "\n" : "") + t("↳ Nota del {0}: \"{1}\"", fmtData(n.data), n.testo));
     setCitaAperto(false);
   };
 
   return (
     <div className="w">
-      <button className="indietro" onClick={chiudi}>← Torna indietro</button>
+      <button className="indietro" onClick={chiudi}>{t("← Torna indietro")}</button>
 
       <div className="cctop" style={{ marginTop: 8 }}>
         <Identita numero={co?.numero} foto={co?.foto} cat={co?.cat?.[0]} nome={co?.nome || ""} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="ccnome">{co?.nome || "Coach"}</div>
-          <div className="ccsub">Chat privata · resta dentro CORDA</div>
+          <div className="ccnome">{co?.nome || t("Coach")}</div>
+          <div className="ccsub">{t("Chat privata · resta dentro CORDA")}</div>
         </div>
       </div>
 
       <div className="chatBox">
         {messaggi.length === 0 && (
-          <p className="nota" style={{ marginTop: 0 }}>Nessun messaggio ancora. Scrivi per iniziare la conversazione.</p>
+          <p className="nota" style={{ marginTop: 0 }}>{t("Nessun messaggio ancora. Scrivi per iniziare la conversazione.")}</p>
         )}
         {messaggi.map((m) => (
           <div className={`msg ${m.da === "pilota" ? "mio" : "loro"}`} key={m.id}>
-            <p>{m.testo}</p>
+            <p>{tr(m.testo)}</p>
             <span className="msgOra">
-              {new Date(m.quando).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
+              {tr(new Date(m.quando).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }))}
               {m.da === "coach" && !salvate.includes(m.id) && (
-                <button className="msgAzione" onClick={() => salvaComeNota(m)}>Salva come nota</button>
+                <button className="msgAzione" onClick={() => salvaComeNota(m)}>{t("Salva come nota")}</button>
               )}
-              {m.da === "coach" && salvate.includes(m.id) && <span className="msgAzione fatta">Salvato tra le note</span>}
+              {m.da === "coach" && salvate.includes(m.id) && <span className="msgAzione fatta">{t("Salvato tra le note")}</span>}
             </span>
           </div>
         ))}
@@ -2970,13 +2901,13 @@ function Chat({ coachId, chiudi, note, setNote, messaggi: tuttiMessaggi, setMess
       {noteCoach.length > 0 && (
         <div style={{ marginTop: 10 }}>
           <button className="apri" onClick={() => setCitaAperto((v) => !v)}>
-            {citaAperto ? "▾ Chiudi" : "▸ Cita una nota"}
+            {citaAperto ? t("▾ Chiudi") : t("▸ Cita una nota")}
           </button>
           {citaAperto && (
             <div className="blocco" style={{ marginTop: 6 }}>
               {noteCoach.map((n) => (
                 <button className="citarow" key={n.id} onClick={() => citaNota(n)}>
-                  <span>{n.testo}</span><span className="nn">{fmtData(n.data)}</span>
+                  <span>{tr(n.testo)}</span><span className="nn">{tr(fmtData(n.data))}</span>
                 </button>
               ))}
             </div>
@@ -2986,18 +2917,13 @@ function Chat({ coachId, chiudi, note, setNote, messaggi: tuttiMessaggi, setMess
 
       <div className="chatInput">
         <input type="text" value={bozza} onChange={(e) => setBozza(e.target.value)}
-               placeholder="Scrivi un messaggio…" onKeyDown={(e) => e.key === "Enter" && invia()} />
-        <button className="b b-blu" onClick={invia}>Invia</button>
+               placeholder={t("Scrivi un messaggio…")} onKeyDown={(e) => e.key === "Enter" && invia()} />
+        <button className="b b-blu" onClick={invia}>{t("Invia")}</button>
       </div>
-      <p className="nota">
-        I messaggi restano dentro CORDA e seguono le stesse regole di privacy e conservazione del
-        resto dei tuoi dati.
-      </p>
+      <p className="nota">{t("I messaggi restano dentro CORDA e seguono le stesse regole di privacy e conservazione del resto dei tuoi dati.")}</p>
 
       <label className="prefEmail">
-        <input type="checkbox" checked={notificheEmail} onChange={(e) => setNotificheEmail(e.target.checked)} />
-        Ricevi un'email quando arriva un nuovo messaggio e non sei online. Puoi disattivarlo quando vuoi.
-      </label>
+        <input type="checkbox" checked={notificheEmail} onChange={(e) => setNotificheEmail(e.target.checked)} />{t("Ricevi un'email quando arriva un nuovo messaggio e non sei online. Puoi disattivarlo quando vuoi.")}</label>
     </div>
   );
 }
@@ -3029,76 +2955,61 @@ function StanzaSessione({ prenotazione, coach, chiudi, onTermina, vaiScheda = nu
     return (
       <div className="w">
         <div className="ok" style={{ marginTop: 26 }}>
-          <h2 style={{ fontSize: 22, color: "var(--verde)" }}>Sessione registrata</h2>
-          <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>
-            Anche se la videochiamata è avvenuta altrove, partendo da qui la sessione resta
-            tracciata in CORDA.
-          </p>
+          <h2 style={{ fontSize: 22, color: "var(--verde)" }}>{t("Sessione registrata")}</h2>
+          <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>{t("Anche se la videochiamata è avvenuta altrove, partendo da qui la sessione resta tracciata in CORDA.")}</p>
         </div>
         <div className="blocco">
-          <div className="riga"><span>Conteggio sessioni</span><b className="mn" style={{ color: "var(--verde)" }}>aggiornato</b></div>
-          <div className="riga"><span>Richiesta di nota</span><b className="mn" style={{ color: "var(--verde)" }}>{daCoach ? "da scrivere" : `inviata a ${coach?.nome}`}</b></div>
-          <div className="riga"><span>Richiesta di recensione</span><b className="mn" style={{ color: "var(--verde)" }}>avviata</b></div>
+          <div className="riga"><span>{t("Conteggio sessioni")}</span><b className="mn" style={{ color: "var(--verde)" }}>{t("aggiornato")}</b></div>
+          <div className="riga"><span>{t("Richiesta di nota")}</span><b className="mn" style={{ color: "var(--verde)" }}>{daCoach ? t("da scrivere") : t("inviata a {0}", coach?.nome)}</b></div>
+          <div className="riga"><span>{t("Richiesta di recensione")}</span><b className="mn" style={{ color: "var(--verde)" }}>{t("avviata")}</b></div>
         </div>
         <div style={{ margin: "20px 0 40px", display: "flex", gap: 10, flexWrap: "wrap" }}>
           {!daCoach && (
-            <button className="b b-blu" onClick={() => { chiudi(); if (apriScheda) apriScheda(coach); }}>
-              Prenota la prossima sessione
-            </button>
+            <button className="b b-blu" onClick={() => { chiudi(); if (apriScheda) apriScheda(coach); }}>{t("Prenota la prossima sessione")}</button>
           )}
-          <button className="b b-ghost" onClick={chiudi}>{daCoach ? "Torna all'area coach" : "Torna al percorso"}</button>
+          <button className="b b-ghost" onClick={chiudi}>{daCoach ? t("Torna all'area coach") : t("Torna al percorso")}</button>
         </div>
       </div>
     );
 
   return (
     <div className="w">
-      <button className="indietro" onClick={chiudi}>{daCoach ? "← Torna all'area coach" : "← Torna al percorso"}</button>
+      <button className="indietro" onClick={chiudi}>{daCoach ? t("← Torna all'area coach") : t("← Torna al percorso")}</button>
       <div className="stanzaTesta">
         <Identita numero={coach?.numero} foto={coach?.foto} cat={coach?.cat?.[0]} nome={coach?.nome || ""} />
         <Identita numero={PILOTA_DEMO.numero} nome={daCoach ? allievoNome : PILOTA_DEMO.nome} />
-        <h1 className="paginaTitolo" style={{ fontSize: 26 }}>Sessione con {daCoach ? allievoNome : coach?.nome}</h1>
-        <span className="stanzaLive mn">In pista · {dataOrario}</span>
+        <h1 className="paginaTitolo" style={{ fontSize: 26 }}>{t("Sessione con")}{" "}{daCoach ? allievoNome : coach?.nome}</h1>
+        <span className="stanzaLive mn">{t("In pista ·")}{" "}{tr(dataOrario)}</span>
       </div>
 
       <div className="stanzaVideo">
         <div>
-          <div className="eyebrow">Stanza video · fornitore da confermare</div>
-          <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6, maxWidth: "40ch", margin: "10px auto 0" }}>
-            Qui comparirà la stanza video/voce/condivisione schermo, incorporata da un fornitore
-            WebRTC specializzato (LiveKit, Daily o Whereby — scelta ancora da confermare).
-          </p>
+          <div className="eyebrow">{t("Stanza video · fornitore da confermare")}</div>
+          <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6, maxWidth: "40ch", margin: "10px auto 0" }}>{t("Qui comparirà la stanza video/voce/condivisione schermo, incorporata da un fornitore WebRTC specializzato (LiveKit, Daily o Whereby — scelta ancora da confermare).")}</p>
         </div>
       </div>
 
       <div className="blocco" style={{ marginTop: 16 }}>
-        <div className="riga"><span>Coach</span><span>{coach?.nome}</span></div>
-        <div className="riga"><span>Sessione</span><span>{dataOrario}</span></div>
-        <div className="riga"><span>Pilota</span><span>{daCoach ? allievoNome : PILOTA_DEMO.nome}</span></div>
+        <div className="riga"><span>{t("Coach")}</span><span>{tr(coach?.nome)}</span></div>
+        <div className="riga"><span>{t("Sessione")}</span><span>{tr(dataOrario)}</span></div>
+        <div className="riga"><span>{t("Pilota")}</span><span>{daCoach ? allievoNome : PILOTA_DEMO.nome}</span></div>
       </div>
 
-      <p className="nota">
-        Il coach può comunque condurre la sessione dal suo Discord se preferisce: partendo da qui,
-        resta comunque tracciata in CORDA.
-      </p>
+      <p className="nota">{t("Il coach può comunque condurre la sessione dal suo Discord se preferisce: partendo da qui, resta comunque tracciata in CORDA.")}</p>
 
       {confermaTermina && (
         <div className="notaBox distr" style={{ marginTop: 14 }}>
           <p>
-            <b>Terminare la sessione?</b> Partiranno il conteggio sessioni, la richiesta di nota al
-            coach e la richiesta di recensione.
-          </p>
+            <b>{t("Terminare la sessione?")}</b>{" "}{t("Partiranno il conteggio sessioni, la richiesta di nota al coach e la richiesta di recensione.")}</p>
           <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-            <button className="b b-distr" onClick={termina}>Conferma</button>
-            <button className="b b-ghost" onClick={() => setConfermaTermina(false)}>Annulla</button>
+            <button className="b b-distr" onClick={termina}>{t("Conferma")}</button>
+            <button className="b b-ghost" onClick={() => setConfermaTermina(false)}>{t("Annulla")}</button>
           </div>
         </div>
       )}
 
       <div style={{ margin: "20px 0 40px" }}>
-        <button className="b b-rosso b-lg" style={{ width: "100%" }} onClick={() => setConfermaTermina(true)}>
-          Termina sessione
-        </button>
+        <button className="b b-rosso b-lg" style={{ width: "100%" }} onClick={() => setConfermaTermina(true)}>{t("Termina sessione")}</button>
       </div>
     </div>
   );
@@ -3138,10 +3049,10 @@ const RISULTATI_DEMO = [
 ].map((g, i) => {
   const sr = CALENDARI[0].serie.find((x) => x.nome === g.serie);
   const w = sr?.sett.find(([n]) => n === g.sett);
-  return { ...g, id: `g${i + 1}`, serieId: sr?.id || "", circuito: w ? w[2] : "—", auto: "Ferrari 296 GT3" };
+  return { ...g, id: `g${i + 1}`, serieId: sr?.id || "", circuito: w ? w[2] : "—", auto: t("Ferrari 296 GT3") };
 });
 
-const posTesto = (p) => (p > 0 ? `P${p}` : "Rit.");
+const posTesto = (p) => (p > 0 ? `P${p}` : t("Rit."));
 
 // il colore che rappresenta il pilota nei grafici: quello della sua banda.
 // Con la foto la banda non si vede, quindi si torna al viola CORDA; senza
@@ -3177,15 +3088,15 @@ function GraficoIRating({ gare, irFinale, colore }) {
   return (
     <figure className="grafico" style={anyOf({ "--serie": colore })}>
       <figcaption className="graficoTesta">
-        <span><b>Andamento iRating</b><span className="aiuto">Road · ultime {gare.length} gare</span></span>
+        <span><b>{t("Andamento iRating")}</b><span className="aiuto">{t("Road · ultime")}{" "}{tr(gare.length)}{" "}{t("gare")}</span></span>
         <span className="graficoValore">
-          <b className="mn">{irFinale.toLocaleString("it-IT")}</b>
-          <span className="mn" style={{ color: delta >= 0 ? "var(--verde)" : "var(--distr2)" }}>{delta >= 0 ? "+" : "−"}{Math.abs(delta)}</span>
+          <b className="mn">{tr(irFinale.toLocaleString(locale()))}</b>
+          <span className="mn" style={{ color: delta >= 0 ? "var(--verde)" : "var(--distr2)" }}>{delta >= 0 ? "+" : "−"}{tr(Math.abs(delta))}</span>
         </span>
       </figcaption>
       <div className="graficoArea">
         <div className="graficoY" aria-hidden="true">
-          {etichette.map((v) => <span key={v} className="mn" style={{ top: pctY(v) }}>{v.toLocaleString("it-IT")}</span>)}
+          {etichette.map((v) => <span key={v} className="mn" style={{ top: pctY(v) }}>{tr(v.toLocaleString(locale()))}</span>)}
         </div>
         <div className="graficoPiano" onMouseLeave={() => setAttivo(-1)}>
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
@@ -3202,46 +3113,41 @@ function GraficoIRating({ gare, irFinale, colore }) {
             <button key={i} className="graficoBersaglio" style={{ left: pct(i), width: `${100 / (punti.length - 1)}%` }}
                     onMouseEnter={() => setAttivo(i)} onFocus={() => setAttivo(i)} onBlur={() => setAttivo(-1)}
                     onClick={() => setAttivo(i === attivo ? -1 : i)}
-                    aria-label={p.g ? `${giornoBreve(p.g.giorno)}, ${p.g.circuito}: ${p.ir} iRating (${p.g.ir >= 0 ? "+" : ""}${p.g.ir})` : `Prima di queste gare: ${p.ir} iRating`} />
+                    aria-label={p.g ? t("{0}, {1}: {2} iRating ({3}{4})", giornoBreve(p.g.giorno), p.g.circuito, p.ir, p.g.ir >= 0 ? "+" : "", p.g.ir) : t("Prima di queste gare: {0} iRating", p.ir)} />
           ))}
           {sel && (
             <div className="graficoTip" data-lato={attivo > punti.length / 2 ? "sx" : "dx"} style={{ left: pct(attivo), top: pctY(sel.ir) }}>
-              <b className="mn">{sel.ir.toLocaleString("it-IT")} iR</b>
+              <b className="mn">{tr(sel.ir.toLocaleString(locale()))}{" "}{t("iR")}</b>
               {sel.g ? (
                 <>
-                  <span>{giornoBreve(sel.g.giorno)} · {sel.g.circuito}</span>
-                  <span>{posTesto(sel.g.arr)} su {sel.g.iscritti} · <span className="mn" style={{ color: sel.g.ir >= 0 ? "var(--verde)" : "var(--distr2)" }}>{sel.g.ir >= 0 ? "+" : "−"}{Math.abs(sel.g.ir)}</span></span>
+                  <span>{tr(giornoBreve(sel.g.giorno))} · {tr(sel.g.circuito)}</span>
+                  <span>{tr(posTesto(sel.g.arr))}{" "}{t("su")}{" "}{tr(sel.g.iscritti)} · <span className="mn" style={{ color: sel.g.ir >= 0 ? "var(--verde)" : "var(--distr2)" }}>{sel.g.ir >= 0 ? "+" : "−"}{tr(Math.abs(sel.g.ir))}</span></span>
                 </>
-              ) : <span>Prima di queste gare</span>}
+              ) : <span>{t("Prima di queste gare")}</span>}
             </div>
           )}
         </div>
       </div>
       <div className="graficoX aiuto" aria-hidden="true">
-        <span>{giornoBreve(cron[0].giorno)}</span>
-        <span>{giornoBreve(cron[cron.length - 1].giorno)}</span>
+        <span>{tr(giornoBreve(cron[0].giorno))}</span>
+        <span>{tr(giornoBreve(cron[cron.length - 1].giorno))}</span>
       </div>
     </figure>
   );
 }
 const giornoBreve = (iso) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" });
+  new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
 
 function Risultati({ iracingCollegato, setIracingCollegato, colore = "#B08BFF" }) {
   const [filtro, setFiltro] = useState("");
   if (!iracingCollegato)
     return (
       <div className="w colonna">
-        <div className="paginaTesta"><h1 className="paginaTitolo">I miei risultati</h1></div>
+        <div className="paginaTesta"><h1 className="paginaTitolo">{t("I miei risultati")}</h1></div>
         <div className="lockbox" style={{ marginTop: 20 }}>
-          <div className="eyebrow">Da collegare</div>
-          <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6 }}>
-            Collega il tuo account iRacing e qui trovi le tue ultime gare ufficiali: qualifica e
-            arrivo, circuito, auto, SOF e condizioni della pista. Si aggiornano da sole dopo ogni gara.
-          </p>
-          <button className="b b-blu" style={{ marginTop: 14 }} onClick={() => setIracingCollegato?.(true)}>
-            Collega il tuo account iRacing
-          </button>
+          <div className="eyebrow">{t("Da collegare")}</div>
+          <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6 }}>{t("Collega il tuo account iRacing e qui trovi le tue ultime gare ufficiali: qualifica e arrivo, circuito, auto, SOF e condizioni della pista. Si aggiornano da sole dopo ogni gara.")}</p>
+          <button className="b b-blu" style={{ marginTop: 14 }} onClick={() => setIracingCollegato?.(true)}>{t("Collega il tuo account iRacing")}</button>
         </div>
       </div>
     );
@@ -3256,75 +3162,72 @@ function Risultati({ iracingCollegato, setIracingCollegato, colore = "#B08BFF" }
   return (
     <div className="w risultati">
       <div className="paginaTesta">
-        <h1 className="paginaTitolo">I miei risultati</h1>
-        <span className="paginaConta">Gare ufficiali · da iRacing</span>
+        <h1 className="paginaTitolo">{t("I miei risultati")}</h1>
+        <span className="paginaConta">{t("Gare ufficiali · da iRacing")}</span>
       </div>
 
       <div className="schedaKpi">
-        <div><b className="mn">{gare.length}</b><span>gare</span></div>
-        <div><b className="mn">{media ? `P${media.toFixed(1).replace(".", ",")}` : "—"}</b><span>arrivo medio</span></div>
-        <div><b className="mn">{migliore ? `P${migliore}` : "—"}</b><span>miglior arrivo</span></div>
+        <div><b className="mn">{tr(gare.length)}</b><span>{t("gare")}</span></div>
+        <div><b className="mn">{media ? `P${media.toFixed(1).replace(".", ",")}` : "—"}</b><span>{t("arrivo medio")}</span></div>
+        <div><b className="mn">{migliore ? `P${migliore}` : "—"}</b><span>{t("miglior arrivo")}</span></div>
         <div>
-          <b className="mn" style={{ color: irTot >= 0 ? "var(--verde)" : "var(--distr2)" }}>{irTot >= 0 ? "+" : "−"}{Math.abs(irTot)}</b>
-          <span>iRating in queste gare</span>
+          <b className="mn" style={{ color: irTot >= 0 ? "var(--verde)" : "var(--distr2)" }}>{irTot >= 0 ? "+" : "−"}{tr(Math.abs(irTot))}</b>
+          <span>{t("iRating in queste gare")}</span>
         </div>
       </div>
 
       <GraficoIRating gare={RISULTATI_DEMO} irFinale={PILOTA_DEMO.ir} colore={colore} />
 
-      <div className="subnav" role="group" aria-label="Filtra per serie">
-        <button data-on={filtro === "" ? "1" : "0"} onClick={() => setFiltro("")}>Tutte le serie</button>
+      <div className="subnav" role="group" aria-label={t("Filtra per serie")}>
+        <button data-on={filtro === "" ? "1" : "0"} onClick={() => setFiltro("")}>{t("Tutte le serie")}</button>
         {serieUsate.map((x) => (
-          <button key={x} data-on={filtro === x ? "1" : "0"} onClick={() => setFiltro(x)}>{x}</button>
+          <button key={x} data-on={filtro === x ? "1" : "0"} onClick={() => setFiltro(x)}>{tr(x)}</button>
         ))}
       </div>
 
-      <div className="gare" role="table" aria-label="Ultime gare">
+      <div className="gare" role="table" aria-label={t("Ultime gare")}>
         <div className="garaRiga garaTesta" role="row">
-          <span role="columnheader">Data</span>
-          <span role="columnheader">Circuito e serie</span>
-          <span role="columnheader">Qualifica → Gara</span>
-          <span role="columnheader">SOF</span>
-          <span role="columnheader">Pista</span>
-          <span role="columnheader" className="dx">iRating</span>
+          <span role="columnheader">{t("Data")}</span>
+          <span role="columnheader">{t("Circuito e serie")}</span>
+          <span role="columnheader">{t("Qualifica → Gara")}</span>
+          <span role="columnheader">{t("SOF")}</span>
+          <span role="columnheader">{t("Pista")}</span>
+          <span role="columnheader" className="dx">{t("iRating")}</span>
         </div>
         {gare.map((g) => {
           const guadagno = g.arr > 0 ? g.q - g.arr : 0;
           return (
             <div className="garaRiga" role="row" key={g.id} data-podio={g.arr > 0 && g.arr <= 3 ? "1" : "0"}>
               <span role="cell" className="garaData">
-                <b>{giornoBreve(g.giorno)}</b><span className="aiuto">{g.ora} · sett. {g.sett}</span>
+                <b>{tr(giornoBreve(g.giorno))}</b><span className="aiuto">{tr(g.ora)}{" "}{t("· sett.")}{" "}{tr(g.sett)}</span>
               </span>
               <span role="cell" className="garaLuogo">
-                <b>{g.circuito}</b>
-                <span className="aiuto">{g.serie} · {g.auto}</span>
+                <b>{tr(g.circuito)}</b>
+                <span className="aiuto">{tr(g.serie)} · {tr(g.auto)}</span>
               </span>
               <span role="cell" className="garaPos">
-                <span className="mn garaQ" aria-label={`Qualifica ${posTesto(g.q)}`}>{posTesto(g.q)}</span>
+                <span className="mn garaQ" aria-label={t("Qualifica {0}", posTesto(g.q))}>{tr(posTesto(g.q))}</span>
                 <span className="garaFreccia" aria-hidden="true">→</span>
-                <b className="mn garaArr" aria-label={`Arrivo ${posTesto(g.arr)} su ${g.iscritti}`}>{posTesto(g.arr)}</b>
-                <span className="aiuto">su {g.iscritti}</span>
+                <b className="mn garaArr" aria-label={t("Arrivo {0} su {1}", posTesto(g.arr), g.iscritti)}>{tr(posTesto(g.arr))}</b>
+                <span className="aiuto">{t("su")}{" "}{tr(g.iscritti)}</span>
                 {guadagno !== 0 && (
                   <span className="garaDelta mn" data-su={guadagno > 0 ? "1" : "0"}>
-                    {guadagno > 0 ? `+${guadagno}` : guadagno} pos.
-                  </span>
+                    {guadagno > 0 ? `+${guadagno}` : guadagno}{" "}{t("pos.")}</span>
                 )}
               </span>
-              <span role="cell" className="garaSof"><span className="etichettaMobile">SOF </span><b className="mn">{g.sof.toLocaleString("it-IT")}</b></span>
+              <span role="cell" className="garaSof"><span className="etichettaMobile">{t("SOF")}{" "}</span><b className="mn">{tr(g.sof.toLocaleString(locale()))}</b></span>
               <span role="cell" className="garaMeteo" data-pista={g.pista === "Asciutta" ? "asciutta" : "bagnata"}>
-                <b>{g.pista}</b><span className="aiuto">{g.temp} °C · {g.cielo}</span>
+                <b>{tr(g.pista)}</b><span className="aiuto">{tr(g.temp)} °C · {tr(g.cielo)}</span>
               </span>
               <span role="cell" className="garaIr dx">
-                <b className="mn" style={{ color: g.ir >= 0 ? "var(--verde)" : "var(--distr2)" }}>{g.ir >= 0 ? "+" : "−"}{Math.abs(g.ir)}</b>
-                <span className="aiuto">{g.inc}x inc.</span>
+                <b className="mn" style={{ color: g.ir >= 0 ? "var(--verde)" : "var(--distr2)" }}>{g.ir >= 0 ? "+" : "−"}{tr(Math.abs(g.ir))}</b>
+                <span className="aiuto">{tr(g.inc)}{t("x inc.")}</span>
               </span>
             </div>
           );
         })}
       </div>
-      <p className="nota" style={{ marginBottom: 40 }}>
-        Solo gare ufficiali, dalla più recente. Le posizioni sono quelle della tua classe.
-      </p>
+      <p className="nota" style={{ marginBottom: 40 }}>{t("Solo gare ufficiali, dalla più recente. Le posizioni sono quelle della tua classe.")}</p>
     </div>
   );
 }
@@ -3338,23 +3241,23 @@ function SceltaPeriferica({ id, etichetta, catalogo, valore, setValore }) {
   const tipo = tipoDi(catalogo, valore.marca, valore.modello);
   return (
     <div className="campo">
-      <label htmlFor={id}>{etichetta}</label>
+      <label htmlFor={id}>{tr(etichetta)}</label>
       <div className="duoSelect">
         <select id={id} value={valore.marca} onChange={(e) => setValore({ marca: e.target.value, modello: "" })}>
-          <option value="">Marca</option>
-          {catalogo.map((x) => <option key={x.marca}>{x.marca}</option>)}
-          <option>{ALTRO}</option>
+          <option value="">{t("Marca")}</option>
+          {catalogo.map((x) => <option value={x.marca} key={x.marca}>{tr(x.marca)}</option>)}
+          <option value={ALTRO}>{tr(ALTRO)}</option>
         </select>
         {marca && (
-          <select aria-label={`${etichetta}: modello`} value={valore.modello}
+          <select aria-label={t("{0}: modello", etichetta)} value={valore.modello}
                   onChange={(e) => setValore({ ...valore, modello: e.target.value })}>
-            <option value="">Modello</option>
-            {marca.modelli.map((x) => <option key={x.m}>{x.m}</option>)}
-            <option>{ALTRO}</option>
+            <option value="">{t("Modello")}</option>
+            {marca.modelli.map((x) => <option value={x.m} key={x.m}>{tr(x.m)}</option>)}
+            <option value={ALTRO}>{tr(ALTRO)}</option>
           </select>
         )}
       </div>
-      {tipo && <p className="aiuto">Tipo: {tipo}</p>}
+      {tipo && <p className="aiuto">{t("Tipo:")}{" "}{tr(tipo)}</p>}
     </div>
   );
 }
@@ -3362,7 +3265,7 @@ function SceltaPeriferica({ id, etichetta, catalogo, valore, setValore }) {
 const testoPeriferica = (catalogo, v) => {
   if (!v.marca) return "";
   const tipo = tipoDi(catalogo, v.marca, v.modello);
-  return [v.marca, v.modello].filter(Boolean).join(" ") + (tipo ? ` (${tipo})` : "");
+  return [v.marca, v.modello].filter(Boolean).map(tr).join(" ") + (tipo ? ` (${tr(tipo)})` : "");
 };
 
 function AnteprimaScheda({
@@ -3374,61 +3277,58 @@ function AnteprimaScheda({
     <div className="blocco">
       <div className="acqTesta" style={{ marginBottom: 0 }}>
         <Identita numero={numero || PILOTA_DEMO.numero} foto={foto} nome={PILOTA_DEMO.nome} taglia="lg" banda={banda} />
-        <div><b style={{ fontSize: 18 }}>{PILOTA_DEMO.nome}</b><div className="nota" style={{ marginTop: 2 }}>Quello che vede il coach quando siete abbinati</div></div>
+        <div><b style={{ fontSize: 18 }}>{tr(PILOTA_DEMO.nome)}</b><div className="nota" style={{ marginTop: 2 }}>{t("Quello che vede il coach quando siete abbinati")}</div></div>
       </div>
 
-      <div className="stit" style={{ marginTop: 18 }}><span>Identità verificata</span></div>
+      <div className="stit" style={{ marginTop: 18 }}><span>{t("Identità verificata")}</span></div>
       {iracingCollegato ? (
-        <div className="riga"><span>iRating</span><b className="mn" style={{ color: "var(--verde)" }}>{PILOTA_DEMO.ir} · verificato</b></div>
-      ) : <p className="nn">Non ancora collegato — il coach non vede un iRating verificato.</p>}
+        <div className="riga"><span>{t("iRating")}</span><b className="mn" style={{ color: "var(--verde)" }}>{tr(PILOTA_DEMO.ir)}{" "}{t("· verificato")}</b></div>
+      ) : <p className="nn">{t("Non ancora collegato — il coach non vede un iRating verificato.")}</p>}
 
-      <div className="stit" style={{ marginTop: 18 }}><span>Cosa guido</span></div>
+      <div className="stit" style={{ marginTop: 18 }}><span>{t("Cosa guido")}</span></div>
       <div className="chips">
         {vetture.length > 0
-          ? vetture.map((v) => <span className="chip" key={v}>{v}</span>)
-          : <span className="nn">Nessuna vettura indicata</span>}
+          ? vetture.map((v) => <span className="chip" key={v}>{tr(v)}</span>)
+          : <span className="nn">{t("Nessuna vettura indicata")}</span>}
       </div>
       {serieCorse.length > 0 && (
-        <p className="nn" style={{ marginTop: 8 }}>
-          Corre in: {serieCorse.map((id) => CALENDARI[0].serie.find((x) => x.id === id)?.nome).filter(Boolean).join(" · ")}
+        <p className="nn" style={{ marginTop: 8 }}>{t("Corre in:")}{" "}{serieCorse.map((id) => CALENDARI[0].serie.find((x) => x.id === id)?.nome).filter(Boolean).join(" · ")}
         </p>
       )}
 
-      <div className="stit" style={{ marginTop: 18 }}><span>Obiettivi</span></div>
+      <div className="stit" style={{ marginTop: 18 }}><span>{t("Obiettivi")}</span></div>
       <div className="chips">
         {obiettivi.length > 0
-          ? obiettivi.map((k) => <span className="chip" key={k}>{OBIETTIVI.find((o) => o.k === k)?.l}</span>)
-          : <span className="nn">Nessun obiettivo indicato</span>}
-        {irTarget && <span className="chip">Target: +{irTarget} iR</span>}
+          ? obiettivi.map((k) => <span className="chip" key={k}>{tr(OBIETTIVI.find((o) => o.k === k)?.l)}</span>)
+          : <span className="nn">{t("Nessun obiettivo indicato")}</span>}
+        {irTarget && <span className="chip">{t("Target: +")}{tr(irTarget)}{" "}{t("iR")}</span>}
       </div>
 
-      <div className="stit" style={{ marginTop: 18 }}><span>Logistica</span></div>
+      <div className="stit" style={{ marginTop: 18 }}><span>{t("Logistica")}</span></div>
       <div className="chips">
         {fasceOrarie.length > 0
-          ? fasceOrarie.map((f) => <span className="chip" key={f}>{f}</span>)
-          : <span className="nn">Nessuna fascia indicata</span>}
+          ? fasceOrarie.map((f) => <span className="chip" key={f}>{tr(f)}</span>)
+          : <span className="nn">{t("Nessuna fascia indicata")}</span>}
       </div>
       <p className="nn" style={{ marginTop: 8 }}>
-        {LINGUE.find((l) => l.k === lingua)?.l} · {fuso}
+        {tr(LINGUE.find((l) => l.k === lingua)?.l)} · {tr(fuso)}
       </p>
 
       {postazioneTesto.length > 0 && (
         <>
-          <div className="stit" style={{ marginTop: 18 }}><span>Postazione</span></div>
-          <p className="nn">{postazioneTesto.join(" · ")}</p>
+          <div className="stit" style={{ marginTop: 18 }}><span>{t("Postazione")}</span></div>
+          <p className="nn">{postazioneTesto.map(tr).join(" · ")}</p>
         </>
       )}
 
       {notaCoach && (
         <>
-          <div className="stit" style={{ marginTop: 18 }}><span>Nota per il coach</span></div>
-          <p className="nota" style={{ marginTop: 0 }}>"{notaCoach}"</p>
+          <div className="stit" style={{ marginTop: 18 }}><span>{t("Nota per il coach")}</span></div>
+          <p className="nota" style={{ marginTop: 0 }}>"{tr(notaCoach)}"</p>
         </>
       )}
 
-      <p className="nota" style={{ marginTop: 20 }}>
-        Email e dati di fatturazione restano privati: il coach non li vede mai da qui.
-      </p>
+      <p className="nota" style={{ marginTop: 20 }}>{t("Email e dati di fatturazione restano privati: il coach non li vede mai da qui.")}</p>
     </div>
   );
 }
@@ -3497,21 +3397,21 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato, iden
   // completezza: le voci che servono davvero al coach per preparare la prima
   // sessione. Ogni voce mancante è un link alla sua sezione.
   const voci = [
-    { id: "sp-iracing", l: "Collega iRacing", ok: iracingCollegato },
-    { id: "sp-guido", l: "Vetture e serie", ok: vetture.length > 0 && serieCorse.length > 0 },
-    { id: "sp-obiettivi", l: "Obiettivi", ok: obiettivi.length > 0 },
-    { id: "sp-quando", l: "Quando puoi", ok: fasceOrarie.length > 0 },
-    { id: "sp-postazione", l: "Postazione", ok: !!(base.marca || pedali.marca) },
-    { id: "sp-nota", l: "Nota per il coach", ok: notaCoach.trim().length > 0 },
+    { id: "sp-iracing", l: t("Collega iRacing"), ok: iracingCollegato },
+    { id: "sp-guido", l: t("Vetture e serie"), ok: vetture.length > 0 && serieCorse.length > 0 },
+    { id: "sp-obiettivi", l: t("Obiettivi"), ok: obiettivi.length > 0 },
+    { id: "sp-quando", l: t("Quando puoi"), ok: fasceOrarie.length > 0 },
+    { id: "sp-postazione", l: t("Postazione"), ok: !!(base.marca || pedali.marca) },
+    { id: "sp-nota", l: t("Nota per il coach"), ok: notaCoach.trim().length > 0 },
   ];
   const fatte = voci.filter((v) => v.ok).length;
 
   if (anteprima)
     return (
       <div className="w">
-        <div className="paginaTesta"><h1 className="paginaTitolo">Anteprima della tua scheda</h1></div>
+        <div className="paginaTesta"><h1 className="paginaTitolo">{t("Anteprima della tua scheda")}</h1></div>
         <div style={{ margin: "16px 0" }}>
-          <button className="b b-ghost" onClick={() => setAnteprima(false)}>← Torna a modificare</button>
+          <button className="b b-ghost" onClick={() => setAnteprima(false)}>{t("← Torna a modificare")}</button>
         </div>
         <AnteprimaScheda
           iracingCollegato={iracingCollegato} vetture={vetture} obiettivi={obiettivi} irTarget={irTarget}
@@ -3525,88 +3425,76 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato, iden
   return (
     <div className="w colonna">
       <div className="paginaTesta">
-        <h1 className="paginaTitolo">Scheda Pilota</h1>
-        <span className="paginaConta">{PILOTA_DEMO.nome}</span>
+        <h1 className="paginaTitolo">{t("Scheda Pilota")}</h1>
+        <span className="paginaConta">{tr(PILOTA_DEMO.nome)}</span>
       </div>
-      <p className="nota" style={{ marginTop: 0 }}>
-        Chi sei, cosa guidi e cosa vuoi dal coaching: è quello che il coach vede quando siete
-        abbinati. Le modifiche si salvano da sole.
-      </p>
+      <p className="nota" style={{ marginTop: 0 }}>{t("Chi sei, cosa guidi e cosa vuoi dal coaching: è quello che il coach vede quando siete abbinati. Le modifiche si salvano da sole.")}</p>
 
       <div className="completa" data-piena={fatte === voci.length ? "1" : "0"}>
         <div className="completaTesta">
-          <b>{fatte === voci.length ? "Scheda completa" : `Scheda completa al ${Math.round((fatte / voci.length) * 100)}%`}</b>
-          <button className="b b-ghost" onClick={() => setAnteprima(true)}>Vedi come la vede il coach</button>
+          <b>{fatte === voci.length ? t("Scheda completa") : t("Scheda completa al {0}%", Math.round((fatte / voci.length) * 100))}</b>
+          <button className="b b-ghost" onClick={() => setAnteprima(true)}>{t("Vedi come la vede il coach")}</button>
         </div>
         <div className="completaBarra" aria-hidden="true"><span style={{ width: `${(fatte / voci.length) * 100}%` }} /></div>
         {fatte < voci.length && (
-          <p className="nn completaManca">
-            Manca: {voci.filter((v) => !v.ok).map((v, i) => (
-              <React.Fragment key={v.id}>{i > 0 && " · "}<a href={`#${v.id}`}>{v.l}</a></React.Fragment>
+          <p className="nn completaManca">{t("Manca:")}{" "}{voci.filter((v) => !v.ok).map((v, i) => (
+              <React.Fragment key={v.id}>{i > 0 && " · "}<a href={`#${v.id}`}>{tr(v.l)}</a></React.Fragment>
             ))}
           </p>
         )}
       </div>
 
-      <div className="stit"><span>Come compari</span></div>
+      <div className="stit"><span>{t("Come compari")}</span></div>
       <EditorIdentita numero={numero} setNumero={setNumero} foto={foto} setFoto={setFoto} nome={PILOTA_DEMO.nome}
                       banda={banda} setBanda={setBanda} />
 
       {/* 1. identità verificata — strato 2 */}
-      <div className="stit" id="sp-iracing"><span>Identità verificata</span></div>
+      <div className="stit" id="sp-iracing"><span>{t("Identità verificata")}</span></div>
       {iracingCollegato ? (
         <div className="blocco">
-          <div className="riga"><span>Account iRacing</span><b className="mn" style={{ color: "var(--verde)" }}>Collegato</b></div>
-          <div className="riga"><span>iRating</span><b className="mn" style={{ color: "var(--verde)" }}>{PILOTA_DEMO.ir}</b></div>
-          <div className="riga"><span>Licenza</span><b className="mn">{PILOTA_DEMO.licenza}</b></div>
-          <div className="riga"><span>Su CORDA da</span><b className="mn">{PILOTA_DEMO.anniPiattaforma} anni</b></div>
+          <div className="riga"><span>{t("Account iRacing")}</span><b className="mn" style={{ color: "var(--verde)" }}>{t("Collegato")}</b></div>
+          <div className="riga"><span>{t("iRating")}</span><b className="mn" style={{ color: "var(--verde)" }}>{tr(PILOTA_DEMO.ir)}</b></div>
+          <div className="riga"><span>{t("Licenza")}</span><b className="mn">{tr(PILOTA_DEMO.licenza)}</b></div>
+          <div className="riga"><span>{t("Su CORDA da")}</span><b className="mn">{tr(PILOTA_DEMO.anniPiattaforma)}{" "}{t("anni")}</b></div>
         </div>
       ) : (
         <div className="lockbox">
-          <div className="eyebrow">Da collegare</div>
-          <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6 }}>
-            Collega il tuo account iRacing per verificare identità, iRating, licenza e Safety
-            Rating: è quello che il coach vede quando siete abbinati, ed è quello che fa
-            funzionare il matching con Consigliato/Neutro/Avviso.
-          </p>
-          <button className="b b-blu" style={{ marginTop: 14 }} onClick={() => setIracingCollegato?.(true)}>
-            Collega il tuo account iRacing
-          </button>
+          <div className="eyebrow">{t("Da collegare")}</div>
+          <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6 }}>{t("Collega il tuo account iRacing per verificare identità, iRating, licenza e Safety Rating: è quello che il coach vede quando siete abbinati, ed è quello che fa funzionare il matching con Consigliato/Neutro/Avviso.")}</p>
+          <button className="b b-blu" style={{ marginTop: 14 }} onClick={() => setIracingCollegato?.(true)}>{t("Collega il tuo account iRacing")}</button>
         </div>
       )}
 
       {/* 2. cosa guido — strato 1, in parte dichiarato */}
-      <div className="stit" id="sp-guido"><span>Cosa guidi</span></div>
+      <div className="stit" id="sp-guido"><span>{t("Cosa guidi")}</span></div>
       <div className="campo">
-        <label>Aggiungi una vettura</label>
+        <label>{t("Aggiungi una vettura")}</label>
         <div style={{ display: "flex", gap: 8 }}>
           <select value={vetturaDaAggiungere} onChange={(e) => setVetturaDaAggiungere(e.target.value)}>
-            <option>{TUTTE}</option>
+            <option value={TUTTE}>{tr(TUTTE)}</option>
             {gruppiDi("tutte").map(([nome, auto], i) => (
               <optgroup label={nome} key={`${nome}-${i}`}>
-                {auto.map((a) => <option key={a}>{a}</option>)}
+                {auto.map((a) => <option value={a} key={a}>{tr(a)}</option>)}
               </optgroup>
             ))}
           </select>
-          <button className="b b-ghost" type="button" onClick={aggiungiVettura} style={{ flex: "none" }}>
-            Aggiungi
-          </button>
+          <button className="b b-ghost" type="button" onClick={aggiungiVettura} style={{ flex: "none" }}>{t("Aggiungi")}</button>
         </div>
       </div>
       {vetture.length > 0 && (
         <div className="chips" style={{ marginBottom: 6 }}>
           {vetture.map((v) => (
             <span className="chip" key={v} style={{ cursor: "pointer" }} onClick={() => rimuoviVettura(v)}
-                  title="Tocca per togliere">{v} ×</span>
+                  title={t("Tocca per togliere")}>{tr(v)} ×</span>
           ))}
         </div>
       )}
-      <p className="aiuto">Serve a mostrarti i coach che conoscono le tue vetture.</p>
+      <p className="aiuto">{t("Serve a mostrarti i coach che conoscono le tue vetture.")}</p>
 
       <div className="campo" style={{ marginTop: 16 }}>
-        <label htmlFor="spSerie">Serie che corri · {stagione.nome}</label>
+        <label htmlFor="spSerie">{t("Serie che corri ·")}{" "}{tr(stagione.nome)}</label>
         <SelectSerie id="spSerie" stagione={stagione} value="" onChange={aggiungiSerie}
-                     vuota="Aggiungi una serie" escludi={serieCorse} />
+                     vuota={t("Aggiungi una serie")} escludi={serieCorse} />
       </div>
       {serieCorse.length > 0 ? (
         <div className="serieCorse">
@@ -3617,111 +3505,106 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato, iden
             return (
               <div className="serieRiga" key={id}>
                 <div>
-                  <b>{sr.nome}</b>
+                  <b>{tr(sr.nome)}</b>
                   <span className="aiuto">
-                    {ora >= 0 ? `Settimana ${sr.sett[ora][0]}: ${sr.sett[ora][2]}` : `Parte il ${dataBreve(sr.sett[0][1])}: ${sr.sett[0][2]}`}
+                    {ora >= 0 ? t("Settimana {0}: {1}", sr.sett[ora][0], sr.sett[ora][2]) : t("Parte il {0}: {1}", dataBreve(sr.sett[0][1]), sr.sett[0][2])}
                   </span>
                 </div>
-                <button className="apri" onClick={() => rimuoviSerie(id)} aria-label={`Togli ${sr.nome}`}>Togli</button>
+                <button className="apri" onClick={() => rimuoviSerie(id)} aria-label={t("Togli {0}", sr.nome)}>{t("Togli")}</button>
               </div>
             );
           })}
         </div>
-      ) : <p className="aiuto">Nessuna serie. Indicale: il coach saprà su che piste prepararti.</p>}
+      ) : <p className="aiuto">{t("Nessuna serie. Indicale: il coach saprà su che piste prepararti.")}</p>}
 
       {/* 3. obiettivi — strato 1 */}
-      <div className="stit" id="sp-obiettivi"><span>Obiettivi</span></div>
+      <div className="stit" id="sp-obiettivi"><span>{t("Obiettivi")}</span></div>
       <div className="campo">
-        <label>Cosa vuoi dal coaching · fino a {MAX_OBIETTIVI}</label>
+        <label>{t("Cosa vuoi dal coaching · fino a")}{" "}{tr(MAX_OBIETTIVI)}</label>
         <div className="checkgrid">
           {OBIETTIVI.map((o) => {
             const on = obiettivi.includes(o.k);
             return (
               <OpzioneCheck key={o.k} checked={on} disabled={!on && obiettivi.length >= MAX_OBIETTIVI}
                             onChange={() => toggleObiettivo(o.k)}>
-                {o.l}
+                {tr(o.l)}
               </OpzioneCheck>
             );
           })}
         </div>
         <p className="nn" style={{ marginTop: 8 }}>
-          {obiettivi.length === 0 ? `Nessuno selezionato · fino a ${MAX_OBIETTIVI}` : `${obiettivi.length}/${MAX_OBIETTIVI} selezionati`}
+          {obiettivi.length === 0 ? t("Nessuno selezionato · fino a {0}", MAX_OBIETTIVI) : t("{0}/{1} selezionati", obiettivi.length, MAX_OBIETTIVI)}
         </p>
       </div>
       <div className="campo">
-        <label>iRating obiettivo · opzionale</label>
+        <label>{t("iRating obiettivo · opzionale")}</label>
         <input type="number" min="0" inputMode="numeric" value={irTarget}
-               onChange={(e) => setIrTarget(e.target.value)} placeholder="es. 3000" />
+               onChange={(e) => setIrTarget(e.target.value)} placeholder={t("es. 3000")} />
       </div>
 
       {/* 4. logistica — strato 1, critica per l'abbinamento */}
-      <div className="stit" id="sp-quando"><span>Quando puoi allenarti</span></div>
+      <div className="stit" id="sp-quando"><span>{t("Quando puoi allenarti")}</span></div>
       <div className="campo">
-        <label>Fasce orarie</label>
+        <label>{t("Fasce orarie")}</label>
         <div className="checkgrid">
           {FASCE_ORARIE.map((v) => (
             <OpzioneCheck key={v} checked={fasceOrarie.includes(v)} onChange={() => toggleFasciaOraria(v)}>
-              {v}
+              {tr(v)}
             </OpzioneCheck>
           ))}
         </div>
       </div>
       <div className="campo">
-        <label>Lingua preferita</label>
+        <label>{t("Lingua preferita")}</label>
         <select value={lingua} onChange={(e) => setLingua(e.target.value)}>
-          {LINGUE.map((l) => <option key={l.k} value={l.k}>{l.l}</option>)}
+          {LINGUE.map((l) => <option key={l.k} value={l.k}>{tr(l.l)}</option>)}
         </select>
       </div>
       <div className="campo">
-        <label>Fuso orario</label>
+        <label>{t("Fuso orario")}</label>
         <select value={fuso} onChange={(e) => setFuso(e.target.value)}>
-          {FUSI.map((f) => <option key={f} value={f}>{f}</option>)}
+          {FUSI.map((f) => <option key={f} value={f}>{tr(f)}</option>)}
         </select>
       </div>
 
       {/* 5. postazione — strato 1, opzionale */}
-      <div className="stit" id="sp-postazione"><span>Postazione <span className="nn">· opzionale</span></span></div>
-      <SceltaPeriferica id="spBase" etichetta="Base volante" catalogo={BASI} valore={base} setValore={setBase} />
-      <SceltaPeriferica id="spPedali" etichetta="Pedaliera" catalogo={PEDALIERE} valore={pedali} setValore={setPedali} />
+      <div className="stit" id="sp-postazione"><span>{t("Postazione")}{" "}<span className="nn">{t("· opzionale")}</span></span></div>
+      <SceltaPeriferica id="spBase" etichetta={t("Base volante")} catalogo={BASI} valore={base} setValore={setBase} />
+      <SceltaPeriferica id="spPedali" etichetta={t("Pedaliera")} catalogo={PEDALIERE} valore={pedali} setValore={setPedali} />
       <div className="campo">
-        <label htmlFor="spPostazione">Dove guidi</label>
+        <label htmlFor="spPostazione">{t("Dove guidi")}</label>
         <select id="spPostazione" value={postazione} onChange={(e) => setPostazione(e.target.value)}>
-          <option value="">Preferisco non dirlo</option>
-          {POSTAZIONI.map((x) => <option key={x}>{x}</option>)}
-          <option>{ALTRO}</option>
+          <option value="">{t("Preferisco non dirlo")}</option>
+          {POSTAZIONI.map((x) => <option value={x} key={x}>{tr(x)}</option>)}
+          <option value={ALTRO}>{tr(ALTRO)}</option>
         </select>
       </div>
 
       {/* 6. nota per il coach — strato 1 */}
-      <div className="stit" id="sp-nota"><span>Nota per il coach</span></div>
+      <div className="stit" id="sp-nota"><span>{t("Nota per il coach")}</span></div>
       <div className="campo">
-        <label>Cosa vuoi migliorare</label>
+        <label>{t("Cosa vuoi migliorare")}</label>
         <textarea value={notaCoach} onChange={(e) => setNotaCoach(e.target.value)}
-                  placeholder="Es. Vorrei lavorare soprattutto sulla gestione gomme in gara lunga." />
+                  placeholder={t("Es. Vorrei lavorare soprattutto sulla gestione gomme in gara lunga.")} />
       </div>
 
       {/* 7. mini-riepilogo percorso — rimanda, non duplica */}
-      <div className="stit"><span>Il tuo percorso</span></div>
+      <div className="stit"><span>{t("Il tuo percorso")}</span></div>
       <div className="metric" style={{ marginBottom: 20 }}>
         <div style={{ display: "flex", gap: 32, flexWrap: "wrap", alignItems: "baseline" }}>
           <div>
-            <div className="kval" style={{ fontSize: 34 }}>{PERCORSO.sessioniTotali}</div>
-            <div className="ccsm">sessioni</div>
+            <div className="kval" style={{ fontSize: 34 }}>{tr(PERCORSO.sessioniTotali)}</div>
+            <div className="ccsm">{t("sessioni")}</div>
           </div>
           <div>
             <div className="kval" style={{ fontSize: 20 }}>{coachAttuale ? coachAttuale.nome : "—"}</div>
-            <div className="ccsm">coach attuale</div>
+            <div className="ccsm">{t("coach attuale")}</div>
           </div>
         </div>
-        <button className="b b-ghost" style={{ marginTop: 16 }} onClick={vaiPercorso}>
-          Vai al tuo percorso completo
-        </button>
+        <button className="b b-ghost" style={{ marginTop: 16 }} onClick={vaiPercorso}>{t("Vai al tuo percorso completo")}</button>
       </div>
 
-      <p className="nota" style={{ marginBottom: 40 }}>
-        Il coach abbinato può vedere identità verificata, vetture, obiettivi, logistica,
-        postazione e nota. Email e dati di fatturazione restano privati.
-      </p>
+      <p className="nota" style={{ marginBottom: 40 }}>{t("Il coach abbinato può vedere identità verificata, vetture, obiettivi, logistica, postazione e nota. Email e dati di fatturazione restano privati.")}</p>
     </div>
   );
 }
@@ -3805,13 +3688,13 @@ function Percorso({
 
   return (
     <div className="w">
-      <div className="paginaTesta"><h1 className="paginaTitolo">Il mio percorso</h1></div>
+      <div className="paginaTesta"><h1 className="paginaTitolo">{t("Il mio percorso")}</h1></div>
       <div className="percorsoGrid">
       <div className="percorsoMain">
       {/* 5. calendario — sessioni di coaching e gare pianificate, due liste separate */}
-      <div className="stit"><span>Prossime sessioni di coaching</span></div>
+      <div className="stit"><span>{t("Prossime sessioni di coaching")}</span></div>
       <div className="blocco">
-        {prossimeSessioni.length === 0 && <p className="nota" style={{ marginTop: 0 }}>Nessuna sessione in calendario.</p>}
+        {prossimeSessioni.length === 0 && <p className="nota" style={{ marginTop: 0 }}>{t("Nessuna sessione in calendario.")}</p>}
         {prossimeSessioni.map((p) => {
           const co = COACHES.find((c) => c.id === p.coachId);
           const dataOrario = p.orario.includes("·") ? p.orario : `${fmtData(p.data)} · ${p.orario}`;
@@ -3821,38 +3704,30 @@ function Percorso({
             <div key={p.id}>
               <div className="riga" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span><span className="dot" style={{ background: "var(--verde)" }} />{dataOrario}</span>
-                  <span className="nn">{co?.nome}</span>
+                  <span><span className="dot" style={{ background: "var(--verde)" }} />{tr(dataOrario)}</span>
+                  <span className="nn">{tr(co?.nome)}</span>
                 </div>
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <button className="azsess avvia" onClick={() => setSessioneAttiva(anyOf(p))}>
-                    Avvia sessione
-                  </button>
+                  <button className="azsess avvia" onClick={() => setSessioneAttiva(anyOf(p))}>{t("Avvia sessione")}</button>
                   <button className="azsess sposta"
-                          onClick={() => (spostaAperto === p.id ? chiudiSposta() : (setSpostaAperto(p.id), setSpostaScelto("")))}>
-                    Sposta
-                  </button>
-                  <button className="azsess cancella" onClick={() => chiediCancella(p.id)}>
-                    Cancella
-                  </button>
+                          onClick={() => (spostaAperto === p.id ? chiudiSposta() : (setSpostaAperto(p.id), setSpostaScelto("")))}>{t("Sposta")}</button>
+                  <button className="azsess cancella" onClick={() => chiediCancella(p.id)}>{t("Cancella")}</button>
                 </div>
                 <button className="apri" style={{ alignSelf: "flex-start", minHeight: 44, display: "flex", alignItems: "center" }}
-                        onClick={() => setSegnalaAperto(segnalaAperto === p.id ? "" : p.id)}>
-                  Il coach non si è presentato?
-                </button>
+                        onClick={() => setSegnalaAperto(segnalaAperto === p.id ? "" : p.id)}>{t("Il coach non si è presentato?")}</button>
               </div>
 
               {cancellaConferma === p.id && (
                 <div className="notaBox distr" style={{ marginTop: 0, marginBottom: 14 }}>
-                  <p><b>Cancellare la sessione di {dataOrario}?</b></p>
+                  <p><b>{t("Cancellare la sessione di")}{" "}{tr(dataOrario)}?</b></p>
                   <p>
                     {rimborsabile
-                      ? `Mancano più di ${FINESTRA_CANCELLAZIONE_ORE} ore: l'ora torna nel tuo portafoglio e il coach non viene pagato per questo slot.`
-                      : `Mancano meno di ${FINESTRA_CANCELLAZIONE_ORE} ore: l'ora resta scalata e il coach viene comunque pagato per lo slot bloccato.`}
+                      ? t("Mancano più di {0} ore: l'ora torna nel tuo portafoglio e il coach non viene pagato per questo slot.", FINESTRA_CANCELLAZIONE_ORE)
+                      : t("Mancano meno di {0} ore: l'ora resta scalata e il coach viene comunque pagato per lo slot bloccato.", FINESTRA_CANCELLAZIONE_ORE)}
                   </p>
                   <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-                    <button className="b b-distr" onClick={() => confermaCancella(p.id)}>Conferma cancellazione</button>
-                    <button className="b b-ghost" onClick={annullaCancella}>Annulla</button>
+                    <button className="b b-distr" onClick={() => confermaCancella(p.id)}>{t("Conferma cancellazione")}</button>
+                    <button className="b b-ghost" onClick={annullaCancella}>{t("Annulla")}</button>
                   </div>
                 </div>
               )}
@@ -3860,15 +3735,10 @@ function Percorso({
               {segnalaAperto === p.id && (
                 <div className="notaBox ambra" style={{ marginTop: 0, marginBottom: 14 }}>
                   <p>
-                    <b>Segnalare che {co?.nome} non si è presentato?</b> L'ora resta congelata — né
-                    persa né restituita — finché non verifichiamo cosa è successo. Quando la stanza
-                    sessione traccerà le presenze in automatico, questo passaggio sparirà.
-                  </p>
+                    <b>{t("Segnalare che")}{" "}{tr(co?.nome)}{" "}{t("non si è presentato?")}</b>{" "}{t("L'ora resta congelata — né persa né restituita — finché non verifichiamo cosa è successo. Quando la stanza sessione traccerà le presenze in automatico, questo passaggio sparirà.")}</p>
                   <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-                    <button className="b b-blu" onClick={() => { segnalaNoShow(p.id); setSegnalaAperto(""); }}>
-                      Conferma segnalazione
-                    </button>
-                    <button className="b b-ghost" onClick={() => setSegnalaAperto("")}>Annulla</button>
+                    <button className="b b-blu" onClick={() => { segnalaNoShow(p.id); setSegnalaAperto(""); }}>{t("Conferma segnalazione")}</button>
+                    <button className="b b-ghost" onClick={() => setSegnalaAperto("")}>{t("Annulla")}</button>
                   </div>
                 </div>
               )}
@@ -3876,17 +3746,17 @@ function Percorso({
               {spostaAperto === p.id && co && !spostaScelto && (
                 <div className="slotgrid" style={{ marginTop: 0, marginBottom: 14 }}>
                   {co.slots.map((s) => (
-                    <button key={s} className="slotchip" onClick={() => setSpostaScelto(s)}>{s}</button>
+                    <button key={s} className="slotchip" onClick={() => setSpostaScelto(s)}>{tr(s)}</button>
                   ))}
                 </div>
               )}
 
               {spostaAperto === p.id && spostaScelto && (
                 <div className="notaBox ambra" style={{ marginTop: 0, marginBottom: 14 }}>
-                  <p><b>Spostare la sessione a {spostaScelto}?</b> Era fissata per {dataOrario}. Lo spostamento non tocca il tuo portafoglio.</p>
+                  <p><b>{t("Spostare la sessione a")}{" "}{tr(spostaScelto)}?</b>{" "}{t("Era fissata per")}{" "}{tr(dataOrario)}{t(". Lo spostamento non tocca il tuo portafoglio.")}</p>
                   <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-                    <button className="b b-blu" onClick={() => confermaSposta(p.id, spostaScelto)}>Conferma spostamento</button>
-                    <button className="b b-ghost" onClick={chiudiSposta}>Annulla</button>
+                    <button className="b b-blu" onClick={() => confermaSposta(p.id, spostaScelto)}>{t("Conferma spostamento")}</button>
+                    <button className="b b-ghost" onClick={chiudiSposta}>{t("Annulla")}</button>
                   </div>
                 </div>
               )}
@@ -3897,12 +3767,9 @@ function Percorso({
 
       {sessioniInSospeso.length > 0 && (
         <>
-          <div className="stit"><span>Sessioni in sospeso</span></div>
+          <div className="stit"><span>{t("Sessioni in sospeso")}</span></div>
           <div className="blocco">
-            <p className="nota" style={{ marginTop: 0 }}>
-              Ore congelate o addebitate che restano visibili finché non sono chiuse — nulla qui si
-              perde in silenzio.
-            </p>
+            <p className="nota" style={{ marginTop: 0 }}>{t("Ore congelate o addebitate che restano visibili finché non sono chiuse — nulla qui si perde in silenzio.")}</p>
             {sessioniInSospeso.map((p) => {
               const co = COACHES.find((c) => c.id === p.coachId);
               const dataOrario = p.orario.includes("·") ? p.orario : `${fmtData(p.data)} · ${p.orario}`;
@@ -3910,21 +3777,17 @@ function Percorso({
               return (
                 <div className="riga" key={p.id} style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-                    <span>{dataOrario} · {co?.nome}</span>
+                    <span>{tr(dataOrario)} · {tr(co?.nome)}</span>
                     <span className={`stato stato-${inContestazione ? "avviso" : "neutro"}`}>
-                      {inContestazione ? "In contestazione" : "Cancellata · ora addebitata"}
+                      {inContestazione ? t("In contestazione") : t("Cancellata · ora addebitata")}
                     </span>
                   </div>
                   {inContestazione && (
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       <button className="b b-ghost" style={{ fontSize: 12.5 }}
-                              onClick={() => risolviContestazione(p.id, "no-show")}>
-                        (demo) Conferma no-show: restituisce l'ora
-                      </button>
+                              onClick={() => risolviContestazione(p.id, "no-show")}>{t("(demo) Conferma no-show: restituisce l'ora")}</button>
                       <button className="b b-ghost" style={{ fontSize: 12.5 }}
-                              onClick={() => risolviContestazione(p.id, "regolare")}>
-                        (demo) Risolvi: sessione regolare
-                      </button>
+                              onClick={() => risolviContestazione(p.id, "regolare")}>{t("(demo) Risolvi: sessione regolare")}</button>
                     </div>
                   )}
                 </div>
@@ -3937,19 +3800,19 @@ function Percorso({
       {/* 6a. compiti assegnati dal coach — spuntabili, non un archivio.
          Sono le STESSE voci che il coach vede nella sua area (tipo:
          "compito"): quando le spunti qui, di là risultano svolte. */}
-      <div className="stit"><span>Compiti dal coach</span><span>{compiti.filter((c) => !c.fatto).length} da fare</span></div>
+      <div className="stit"><span>{t("Compiti dal coach")}</span><span>{tr(compiti.filter((c) => !c.fatto).length)}{" "}{t("da fare")}</span></div>
       <div className="blocco">
-        {compiti.length === 0 && <p className="nota" style={{ marginTop: 0 }}>Nessun compito assegnato.</p>}
+        {compiti.length === 0 && <p className="nota" style={{ marginTop: 0 }}>{t("Nessun compito assegnato.")}</p>}
         {compiti.map((c) => {
           const co = COACHES.find((x) => x.id === c.coachId);
           return (
             <div key={c.id} style={{ padding: "6px 0" }}>
               <OpzioneCheck checked={!!c.fatto}
                             onChange={() => setNote((prev) => prev.map((x) => (x.id === c.id ? { ...x, fatto: !x.fatto } : x)))}>
-                <span>{c.testo}</span>
+                <span>{tr(c.testo)}</span>
               </OpzioneCheck>
               <div className="recmeta" style={{ marginTop: 4 }}>
-                <span>{co?.nome}</span><span>{fmtData(c.data)}</span>{c.pista && <span>· {c.pista}</span>}
+                <span>{tr(co?.nome)}</span><span>{tr(fmtData(c.data))}</span>{c.pista && <span>· {tr(c.pista)}</span>}
               </div>
             </div>
           );
@@ -3957,20 +3820,20 @@ function Percorso({
       </div>
 
       {/* 6b. note & consigli del coach — archivio in lettura */}
-      <div className="stit"><span>Note & consigli del coach</span></div>
+      <div className="stit"><span>{t("Note & consigli del coach")}</span></div>
       <div className="blocco" style={{ marginBottom: 40 }}>
-        {archivio.length === 0 && <p className="nota" style={{ marginTop: 0 }}>Ancora nessuna nota.</p>}
+        {archivio.length === 0 && <p className="nota" style={{ marginTop: 0 }}>{t("Ancora nessuna nota.")}</p>}
         {archivio.map((n) => {
           const co = COACHES.find((c) => c.id === n.coachId);
           return (
             <div className="recens" key={n.id}>
               <div className="recmeta">
-                <span>{co?.nome}</span><span>{fmtData(n.data)}</span>{n.pista && <span>· {n.pista}</span>}
+                <span>{tr(co?.nome)}</span><span>{tr(fmtData(n.data))}</span>{n.pista && <span>· {tr(n.pista)}</span>}
                 <span className={`origineTag ${n.origine === "coach" ? "coach" : ""}`}>
-                  {n.origine === "coach" ? "Dal coach" : "Da chat"}
+                  {n.origine === "coach" ? t("Dal coach") : t("Da chat")}
                 </span>
               </div>
-              <p>{n.testo}</p>
+              <p>{tr(n.testo)}</p>
             </div>
           );
         })}
@@ -3978,101 +3841,87 @@ function Percorso({
       </div>
       <aside className="percorsoLato">
       {/* 1. riga-titolo: sintesi del percorso — solo dati CORDA finché non c'è iRacing */}
-      <div className="stit"><span>Il tuo percorso</span></div>
+      <div className="stit"><span>{t("Il tuo percorso")}</span></div>
       <div className="metric">
-        <div className="eyebrow">Da quando fai coaching</div>
+        <div className="eyebrow">{t("Da quando fai coaching")}</div>
         <div style={{ display: "flex", gap: 32, flexWrap: "wrap", marginTop: 12, alignItems: "baseline" }}>
           <div>
-            <div className="kval" style={{ fontSize: 34 }}>{sessioniTotali}</div>
-            <div className="ccsm">sessioni</div>
+            <div className="kval" style={{ fontSize: 34 }}>{tr(sessioniTotali)}</div>
+            <div className="ccsm">{t("sessioni")}</div>
           </div>
           <div>
-            <div className="kval" style={{ fontSize: 34 }}>{oreUsate}</div>
-            <div className="ccsm">ore di coaching</div>
+            <div className="kval" style={{ fontSize: 34 }}>{tr(oreUsate)}</div>
+            <div className="ccsm">{t("ore di coaching")}</div>
           </div>
         </div>
-        <p className="nota">
-          Il guadagno di iRating comparirà qui appena colleghi il tuo account iRacing.
-        </p>
+        <p className="nota">{t("Il guadagno di iRating comparirà qui appena colleghi il tuo account iRacing.")}</p>
       </div>
 
       {/* 2. coach attuale + storico — il tuo percorso, non una classifica */}
-      <div className="stit"><span>Il tuo coach</span></div>
+      <div className="stit"><span>{t("Il tuo coach")}</span></div>
       <div className="blocco">
         {coachAttuale ? (
           <>
             <div className="cctop">
               <Identita numero={coachAttuale.numero} foto={coachAttuale.foto} cat={coachAttuale.cat[0]} nome={coachAttuale.nome} taglia="lg" />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="ccnome">{coachAttuale.nome}</div>
-                <div className="ccsub">
-                  Dal {fmtData(PERCORSO.dalCoachAttuale)} · {PERCORSO.sessioniConAttuale} sessioni insieme
-                </div>
+                <div className="ccnome">{tr(coachAttuale.nome)}</div>
+                <div className="ccsub">{t("Dal")}{" "}{tr(fmtData(PERCORSO.dalCoachAttuale))} · {tr(PERCORSO.sessioniConAttuale)}{" "}{t("sessioni insieme")}</div>
               </div>
             </div>
             <p className="nota">
               <b className="mn" style={{ color: walletDi(coachAttuale.id).disponibili > 0 ? "var(--verde)" : "var(--distr2)" }}>
-                {walletDi(coachAttuale.id).disponibili} ore disponibili
-              </b>{" "}
-              con {coachAttuale.nome}.
-              {oreAllocateDi(coachAttuale.id) > 0 && ` ${oreAllocateDi(coachAttuale.id)} già allocate su sessioni prenotate.`}
+                {tr(walletDi(coachAttuale.id).disponibili)}{" "}{t("ore disponibili")}</b>{" "}{t("con")}{" "}{tr(coachAttuale.nome)}.
+              {oreAllocateDi(coachAttuale.id) > 0 && t(" {0} già allocate su sessioni prenotate.", oreAllocateDi(coachAttuale.id))}
             </p>
             <div style={{ marginTop: 16, display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <button className="b b-blu" onClick={() => vaiScheda?.(coachAttuale)}>Vai al suo profilo</button>
-              <button className="b b-ghost" onClick={() => apriChat?.(coachAttuale.id)}>
-                Messaggia
-                {nonLettiDi?.(coachAttuale.id) > 0 && <span className="badge">{nonLettiDi(coachAttuale.id)}</span>}
+              <button className="b b-blu" onClick={() => vaiScheda?.(coachAttuale)}>{t("Vai al suo profilo")}</button>
+              <button className="b b-ghost" onClick={() => apriChat?.(coachAttuale.id)}>{t("Messaggia")}{nonLettiDi?.(coachAttuale.id) > 0 && <span className="badge">{tr(nonLettiDi(coachAttuale.id))}</span>}
               </button>
-              <button className="b b-ghost" onClick={() => setSospendiAperto(true)}>Sospendi</button>
+              <button className="b b-ghost" onClick={() => setSospendiAperto(true)}>{t("Sospendi")}</button>
             </div>
 
             {sospendiAperto && (
               <div className="notaBox distr" style={{ marginTop: 14 }}>
                 <p>
-                  <b>Sospendere il coaching con {coachAttuale.nome}?</b> Tutte le sessioni prenotate
-                  con lui verranno cancellate. Il vostro storico resta comunque visibile.
-                </p>
+                  <b>{t("Sospendere il coaching con")}{" "}{tr(coachAttuale.nome)}?</b>{" "}{t("Tutte le sessioni prenotate con lui verranno cancellate. Il vostro storico resta comunque visibile.")}</p>
                 <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-                  <button className="b b-distr" onClick={sospendiTutto}>Conferma sospensione</button>
-                  <button className="b b-ghost" onClick={() => setSospendiAperto(false)}>Annulla</button>
+                  <button className="b b-distr" onClick={sospendiTutto}>{t("Conferma sospensione")}</button>
+                  <button className="b b-ghost" onClick={() => setSospendiAperto(false)}>{t("Annulla")}</button>
                 </div>
               </div>
             )}
             {sospesoMsg && (
-              <p className="nota">
-                Tutte le sessioni prenotate con {coachAttuale.nome} sono state cancellate.
-              </p>
+              <p className="nota">{t("Tutte le sessioni prenotate con")}{" "}{tr(coachAttuale.nome)}{" "}{t("sono state cancellate.")}</p>
             )}
             <p className="nota">
               <button className="msgAzione" style={{ fontSize: 11.5 }}
-                      onClick={() => simulaMessaggioCoach?.(coachAttuale.id, "Ti andrebbe di anticipare la sessione a domani?")}>
-                ↻ Simula un messaggio in arrivo dal coach (demo)
-              </button>
+                      onClick={() => simulaMessaggioCoach?.(coachAttuale.id, t("Ti andrebbe di anticipare la sessione a domani?"))}>{t("↻ Simula un messaggio in arrivo dal coach (demo)")}</button>
             </p>
           </>
         ) : (
-          <p className="nota" style={{ marginTop: 0 }}>Non hai ancora un coach attivo.</p>
+          <p className="nota" style={{ marginTop: 0 }}>{t("Non hai ancora un coach attivo.")}</p>
         )}
       </div>
 
       {PERCORSO.storicoCoach.length > 0 && (
         <>
-          <div className="stit"><span>Con chi hai lavorato prima</span></div>
+          <div className="stit"><span>{t("Con chi hai lavorato prima")}</span></div>
           <div className="blocco">
             {PERCORSO.storicoCoach.map((s, i) => {
               const co = COACHES.find((c) => c.id === s.coachId);
               if (!co) return null;
               return (
                 <div className="storicoRiga" key={i}>
-                  <span>{co.nome} <span className="nn">· {s.periodo}</span></span>
+                  <span>{tr(co.nome)} <span className="nn">· {tr(s.periodo)}</span></span>
                   <span>
-                    <b className="mn" style={{ color: "var(--verde)" }}>+{s.irGuadagnato} iR</b>{" "}
-                    <span className="nn">· {s.sessioni} sessioni · {s.auto.join(", ")}</span>
+                    <b className="mn" style={{ color: "var(--verde)" }}>+{tr(s.irGuadagnato)}{" "}{t("iR")}</b>{" "}
+                    <span className="nn">· {tr(s.sessioni)}{" "}{t("sessioni ·")}{" "}{s.auto.map(tr).join(", ")}</span>
                   </span>
                 </div>
               );
             })}
-            <p className="nota">È il tuo percorso, non una classifica: questi numeri restano tuoi.</p>
+            <p className="nota">{t("È il tuo percorso, non una classifica: questi numeri restano tuoi.")}</p>
           </div>
         </>
       )}
@@ -4080,22 +3929,16 @@ function Percorso({
       {/* 4. ore acquistate — un portafoglio per coach, un'ora vale solo con
          chi l'ha venduta. Il totale qui sotto è solo un riepilogo a colpo
          d'occhio: quello che si spende resta sempre il saldo di un coach */}
-      <div className="stit"><span>Le tue ore per coach</span></div>
+      <div className="stit"><span>{t("Le tue ore per coach")}</span></div>
       {coachConWallet.length === 0 ? (
         <div className="blocco">
-          <p className="nota" style={{ marginTop: 0 }}>
-            Non hai ancora comprato ore da nessun coach. Vai sul profilo di un coach e scegli un
-            pacchetto per iniziare.
-          </p>
+          <p className="nota" style={{ marginTop: 0 }}>{t("Non hai ancora comprato ore da nessun coach. Vai sul profilo di un coach e scegli un pacchetto per iniziare.")}</p>
         </div>
       ) : (
         <>
           <p className="nota" style={{ marginTop: 0 }}>
-            <b className="mn">{oreDisponibiliTotali}</b> ore disponibili in totale su {coachConWallet.length}
-            {coachConWallet.length === 1 ? " coach" : " coach diversi"} · riepilogo, non un saldo unico:
-            ogni ora vale solo con il coach da cui è stata comprata. Tetto: {TETTO_ORE_MENSILI} ore al
-            mese in tutto.
-          </p>
+            <b className="mn">{tr(oreDisponibiliTotali)}</b>{" "}{t("ore disponibili in totale su")}{" "}{tr(coachConWallet.length)}
+            {coachConWallet.length === 1 ? t(" coach") : t(" coach diversi")}{" "}{t("· riepilogo, non un saldo unico: ogni ora vale solo con il coach da cui è stata comprata. Tetto:")}{" "}{tr(TETTO_ORE_MENSILI)}{" "}{t("ore al mese in tutto.")}</p>
           {coachConWallet.map((c) => {
             const w = walletDi(c.id);
             const allocate = oreAllocateDi(c.id);
@@ -4103,40 +3946,36 @@ function Percorso({
               <div className="blocco" key={c.id} style={{ marginBottom: 14 }}>
                 <div style={{ display: "flex", gap: 32, flexWrap: "wrap", alignItems: "baseline" }}>
                   <div>
-                    <div className="ccbig oreSaldo mn">{w.disponibili} ore disponibili</div>
-                    <div className="ccsm">con {c.nome}, {w.acquistateTotali} acquistate in totale</div>
+                    <div className="ccbig oreSaldo mn">{tr(w.disponibili)}{" "}{t("ore disponibili")}</div>
+                    <div className="ccsm">{t("con")}{" "}{tr(c.nome)}, {tr(w.acquistateTotali)}{" "}{t("acquistate in totale")}</div>
                   </div>
                   {allocate > 0 && (
                     <div>
-                      <div className="kval" style={{ fontSize: 22 }}>{allocate}</div>
-                      <div className="ccsm">allocate su sessioni prenotate</div>
+                      <div className="kval" style={{ fontSize: 22 }}>{tr(allocate)}</div>
+                      <div className="ccsm">{t("allocate su sessioni prenotate")}</div>
                     </div>
                   )}
                 </div>
                 <div className="orebar"><div className="orebarfill" style={{ width: `${Math.min(100, (w.disponibili / TETTO_ORE_MENSILI) * 100)}%` }} /></div>
                 {w.disponibili === 0 && (
-                  <p className="nota">Nessuna ora disponibile con {c.nome}: ricarica per prenotare la prossima sessione.</p>
+                  <p className="nota">{t("Nessuna ora disponibile con")}{" "}{tr(c.nome)}{t(": ricarica per prenotare la prossima sessione.")}</p>
                 )}
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
                   <button className="b b-ghost"
                           onClick={() => setRicaricaApertaPer((v) => (v === c.id ? 0 : c.id))}>
-                    {ricaricaApertaPer === c.id ? "Chiudi" : "Ricarica ore"}
+                    {ricaricaApertaPer === c.id ? t("Chiudi") : t("Ricarica ore")}
                   </button>
                   <button className="b b-blu" disabled={w.disponibili === 0}
-                          onClick={() => apriCalendario?.(c)}>
-                    Alloca ore
-                  </button>
+                          onClick={() => apriCalendario?.(c)}>{t("Alloca ore")}</button>
                 </div>
                 {ricaricaApertaPer === c.id && (
                   <div className="offerteGrid">
                     {c.offerte.map((o, i) => (
                       <div className="offertaCard" key={i}>
-                        <div className="kval" style={{ fontSize: 22 }}>{o.ore} ore</div>
-                        <div className="ccsm">{o.prezzo.toFixed(2)} € totali</div>
+                        <div className="kval" style={{ fontSize: 22 }}>{tr(o.ore)}{" "}{t("ore")}</div>
+                        <div className="ccsm">{tr(o.prezzo.toFixed(2))}{" "}{t("€ totali")}</div>
                         <button className="b b-blu" style={{ marginTop: 10, width: "100%" }}
-                                onClick={() => apriAcquistoOre(c, o)}>
-                          Compra
-                        </button>
+                                onClick={() => apriAcquistoOre(c, o)}>{t("Compra")}</button>
                       </div>
                     ))}
                   </div>
@@ -4148,26 +3987,17 @@ function Percorso({
       )}
 
       {/* 3. dati iRacing — strato 2 */}
-      <div className="stit"><span>I tuoi dati iRacing</span></div>
+      <div className="stit"><span>{t("I tuoi dati iRacing")}</span></div>
       {iracingCollegato ? (
         <div className="blocco">
-          <div className="riga"><span>Account iRacing</span><b className="mn" style={{ color: "var(--verde)" }}>Collegato</b></div>
-          <p className="nota">
-            Il tuo iR in alto ora è verificato via API. Curva iRating, ultime gare con overlay
-            coaching e licenza/Safety Rating arriveranno qui appena l'integrazione è pronta.
-          </p>
+          <div className="riga"><span>{t("Account iRacing")}</span><b className="mn" style={{ color: "var(--verde)" }}>{t("Collegato")}</b></div>
+          <p className="nota">{t("Il tuo iR in alto ora è verificato via API. Curva iRating, ultime gare con overlay coaching e licenza/Safety Rating arriveranno qui appena l'integrazione è pronta.")}</p>
         </div>
       ) : (
         <div className="lockbox">
-          <div className="eyebrow">Da collegare</div>
-          <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6 }}>
-            Collega il tuo account iRacing per sbloccare qui la tua curva iRating, le ultime gare —
-            con il confronto prima/dopo ogni sessione di coaching — e la tua licenza e Safety Rating.
-            Il tuo iR qui sopra è per ora autodichiarato: appena colleghi l'account diventa verificato.
-          </p>
-          <button className="b b-blu" style={{ marginTop: 14 }} onClick={() => setIracingCollegato?.(true)}>
-            Collega il tuo account iRacing
-          </button>
+          <div className="eyebrow">{t("Da collegare")}</div>
+          <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6 }}>{t("Collega il tuo account iRacing per sbloccare qui la tua curva iRating, le ultime gare — con il confronto prima/dopo ogni sessione di coaching — e la tua licenza e Safety Rating. Il tuo iR qui sopra è per ora autodichiarato: appena colleghi l'account diventa verificato.")}</p>
+          <button className="b b-blu" style={{ marginTop: 14 }} onClick={() => setIracingCollegato?.(true)}>{t("Collega il tuo account iRacing")}</button>
         </div>
       )}
 
@@ -4218,7 +4048,7 @@ const PIANO_COACH_DEMO = "free"; // il piano con cui il coach della demo sta gua
 const PIANI = [
   {
     id: "free", nome: "Free", prezzo: 0,
-    riga: `Fino a ${LIMITE_ALLIEVI_FREE} allievi attivi`,
+    riga: "Fino a {0} allievi attivi",
     funzioni: ["Profilo e pagina pubblica", "Disponibilità e slot", "Offerte di ore",
       "Chat con gli allievi", "Stanza sessione", "Elenco allievi e note libere",
       "Riscossione, ricevute e contatore fiscale", "Promemoria automatici agli allievi",
@@ -4430,7 +4260,7 @@ function slotApertoDaRegole(disp, giornoJs, ora) {
   return disp.regole.some((r) => r.attiva && r.giorni.indexOf(g) !== -1 && ora >= r.da && ora < r.a);
 }
 
-const eur = (n) => `${n.toLocaleString("it-IT", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`;
+const eur = (n) => `${n.toLocaleString(locale(), { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`;
 const nettoCoach = (lordo, piano) => lordo * (1 - COMMISSIONI_PIANO[piano]);
 const settimaneDa = (iso) => Math.floor((Date.now() - new Date(iso + "T00:00:00").getTime()) / (7 * 864e5));
 
@@ -4441,21 +4271,21 @@ const settimaneDa = (iso) => Math.floor((Date.now() - new Date(iso + "T00:00:00"
    TagPiano: segno discreto di quale piano coprirebbe quella funzione. Non
    blocca niente: nella demo si prova tutto, altrimenti non si può giudicare. */
 function TagAnteprima({ titolo = "" }) {
-  return <span className="tagAnt" title={titolo || "Funzione non ancora operativa: in questa demo è solo mostrata"}>Anteprima</span>;
+  return <span className="tagAnt" title={titolo || t("Funzione non ancora operativa: in questa demo è solo mostrata")}>{t("Anteprima")}</span>;
 }
 
 function TagPiano({ f }) {
   const p = PIANO_DI[f];
   if (!p || p === PIANO_COACH_DEMO) return null;
-  return <span className="tagPiano" data-p={p} title={`Funzione del piano ${p === "pro" ? "Pro" : "Ultra"} — nella demo è sbloccata`}>{p === "pro" ? "Pro" : "Ultra"}</span>;
+  return <span className="tagPiano" data-p={p} title={t("Funzione del piano {0} — nella demo è sbloccata", p === "pro" ? "Pro" : "Ultra")}>{p === "pro" ? t("Pro") : t("Ultra")}</span>;
 }
 
 // dato verificato (arriva da iRacing/CORDA) vs dichiarazione del coach: due
 // cose diverse, e devono restare visibilmente diverse ovunque
 function Fonte({ tipo }) {
   return tipo === "verificato"
-    ? <span className="irTag ok">Verificato</span>
-    : <span className="irTag neutro">Dichiarato</span>;
+    ? <span className="irTag ok">{t("Verificato")}</span>
+    : <span className="irTag neutro">{t("Dichiarato")}</span>;
 }
 
 function VuotoEsplicito({ children }) {
@@ -4490,12 +4320,12 @@ function AreaCoach({
   const [riepiloghi, setRiepiloghi] = useState(anyOf({})); // { [sessioneId]: { fatto, migliorare, compito } }
   const [obiettiviSessione, setObiettiviSessione] = useState(anyOf({})); // { [sessioneId]: testo }
   const [profilo, setProfilo] = useState({
-    nome: coach.nome, numero: coach.numero, foto: anyOf(coach.foto), banda: "", bio: coach.bio, auto: coach.auto.join(", "),
-    lingue: "Italiano, Inglese", fuso: coach.fuso, fasciaDichiarata: coach.fasciaDichiarata,
+    nome: coach.nome, numero: coach.numero, foto: anyOf(coach.foto), banda: "", bio: tr(coach.bio), auto: coach.auto.join(", "),
+    lingue: t("Italiano, Inglese"), fuso: coach.fuso, fasciaDichiarata: coach.fasciaDichiarata,
   });
   const [offerte, setOfferte] = useState(() =>
     coach.offerte.map((o, i) => ({
-      id: `o${i + 1}`, nome: ["Pacchetto prova", "Pacchetto stagione", "Percorso completo"][i] || `Pacchetto ${o.ore} ore`,
+      id: `o${i + 1}`, nome: [t("Pacchetto prova"), t("Pacchetto stagione"), t("Percorso completo")][i] || t("Pacchetto {0} ore", o.ore),
       ore: o.ore, prezzo: o.prezzo, attiva: true,
     })));
   const [promo, setPromo] = useState(anyOf(null)); // { tipo, valore, fino, allievoId }
@@ -4573,12 +4403,12 @@ function AreaCoach({
   if (allievo)
     return <CoachAllievo a={allievo} {...comune} chiudi={() => setAllievoId("")} />;
 
-  const TITOLI_VISTA = { allievi: "Allievi", agenda: "Agenda", offerte: "Offerte", messaggi: "Messaggi",
-    compensi: "Compensi", risultati: "Risultati", piani: "Piani" };
+  const TITOLI_VISTA = { allievi: t("Allievi"), agenda: t("Agenda"), offerte: t("Offerte"), messaggi: t("Messaggi"),
+    compensi: t("Compensi"), risultati: t("Risultati"), piani: t("Piani") };
   return (
     <>
       {TITOLI_VISTA[vista] && (
-        <div className="w"><div className="paginaTesta" style={{ marginBottom: 0 }}><h1 className="paginaTitolo">{TITOLI_VISTA[vista]}</h1></div></div>
+        <div className="w"><div className="paginaTesta" style={{ marginBottom: 0 }}><h1 className="paginaTitolo">{tr(TITOLI_VISTA[vista])}</h1></div></div>
       )}
       {vista === "oggi" && <CoachOggi {...comune} />}
       {vista === "allievi" && <CoachAllievi {...comune} />}
@@ -4606,11 +4436,11 @@ function CoachOggi({
   return (
     <div className="w">
       <div className="paginaTesta">
-        <h1 className="paginaTitolo">Oggi</h1>
-        <span className="paginaConta">{prossime.length} sessioni in programma</span>
+        <h1 className="paginaTitolo">{t("Oggi")}</h1>
+        <span className="paginaConta">{tr(prossime.length)}{" "}{t("sessioni in programma")}</span>
       </div>
       {prossime.length === 0 && (
-        <div className="blocco"><VuotoEsplicito>Nessuna sessione prenotata. Gli allievi prenotano dagli slot che apri in Agenda.</VuotoEsplicito></div>
+        <div className="blocco"><VuotoEsplicito>{t("Nessuna sessione prenotata. Gli allievi prenotano dagli slot che apri in Agenda.")}</VuotoEsplicito></div>
       )}
       {prossime.length > 0 && (
         <div className="torre sessLista">
@@ -4620,15 +4450,14 @@ function CoachOggi({
               <div className="sessRiga" key={s.id} data-primo={i === 0 ? "1" : "0"}>
                 <Identita nome={nomeAllievo(s.allievoId)} numero={anyOf(al).pilotaDemo ? PILOTA_DEMO.numero : undefined} />
                 <div className="sessInfo">
-                  <b>{nomeAllievo(s.allievoId)}</b>
-                  <span className="ccsm mn">{fmtData(s.data)} · {s.orario} · {anyOf(al).auto} · 1 ora</span>
+                  <b>{tr(nomeAllievo(s.allievoId))}</b>
+                  <span className="ccsm mn">{tr(fmtData(s.data))} · {tr(s.orario)} · {tr(anyOf(al).auto)}{" "}{t("· 1 ora")}</span>
                 </div>
                 <div className="azioni">
-                  <button className={i === 0 ? "b b-blu" : "b b-ghost"} onClick={() => apriStanza(s)}>Apri la stanza</button>
-                  <button className="b b-ghost" onClick={() => setPreparazione(s)}>
-                    Preparazione <TagPiano f="preparazione" />
+                  <button className={i === 0 ? "b b-blu" : "b b-ghost"} onClick={() => apriStanza(s)}>{t("Apri la stanza")}</button>
+                  <button className="b b-ghost" onClick={() => setPreparazione(s)}>{t("Preparazione")}{" "}<TagPiano f="preparazione" />
                   </button>
-                  <button className="b b-ghost" onClick={() => apriAllievo(s.allievoId)}>Allievo</button>
+                  <button className="b b-ghost" onClick={() => apriAllievo(s.allievoId)}>{t("Allievo")}</button>
                 </div>
               </div>
             );
@@ -4636,103 +4465,95 @@ function CoachOggi({
         </div>
       )}
 
-      <div className="stit"><span>Da fare</span></div>
+      <div className="stit"><span>{t("Da fare")}</span></div>
       <div className="blocco">
         <div className="riga">
-          <span>Sessioni senza riepilogo</span>
-          <b className="mn" style={{ color: senzaRiepilogo.length ? "var(--ambra)" : "var(--grigio2)" }}>{senzaRiepilogo.length}</b>
+          <span>{t("Sessioni senza riepilogo")}</span>
+          <b className="mn" style={{ color: senzaRiepilogo.length ? "var(--ambra)" : "var(--grigio2)" }}>{tr(senzaRiepilogo.length)}</b>
         </div>
         {senzaRiepilogo.map((s) => (
           <div className="riga" key={s.id}>
-            <span className="nn">{nomeAllievo(s.allievoId)} · {fmtData(s.data)}</span>
-            <button className="apri" onClick={() => setRiepilogo(s)}>Scrivi il riepilogo →</button>
+            <span className="nn">{tr(nomeAllievo(s.allievoId))} · {tr(fmtData(s.data))}</span>
+            <button className="apri" onClick={() => setRiepilogo(s)}>{t("Scrivi il riepilogo →")}</button>
           </div>
         ))}
         <div className="riga">
-          <span>Richieste in attesa <span className="nn">· lista d'attesa</span></span>
-          <b className="mn">{LISTA_ATTESA.length}</b>
+          <span>{t("Richieste in attesa")}{" "}<span className="nn">{t("· lista d'attesa")}</span></span>
+          <b className="mn">{tr(LISTA_ATTESA.length)}</b>
         </div>
         <div className="riga">
-          <span>Compiti non ancora verificati</span>
-          <b className="mn">{compitiNonVerificati}</b>
+          <span>{t("Compiti non ancora verificati")}</span>
+          <b className="mn">{tr(compitiNonVerificati)}</b>
         </div>
       </div>
 
-      <div className="stit"><span>Allievi attivi</span><span>{allieviAttivi.length} allievi</span></div>
+      <div className="stit"><span>{t("Allievi attivi")}</span><span>{tr(allieviAttivi.length)}{" "}{t("allievi")}</span></div>
       <div className="tab tab4">
         <div className="tabTesta">
-          <span>Allievo</span><span>Ore residue</span><span>Ultima sessione</span><span>Prossima</span>
+          <span>{t("Allievo")}</span><span>{t("Ore residue")}</span><span>{t("Ultima sessione")}</span><span>{t("Prossima")}</span>
         </div>
         {allieviAttivi.map((a) => {
           const p = prossime.find((s) => s.allievoId === a.id);
           return (
             <button className="tabRiga cliccabile" key={a.id} onClick={() => apriAllievo(a.id)}>
-              <span><b>{a.nome}</b> <span className="nn">· {a.ir} iR</span></span>
-              <span><i className="et">Ore residue</i>{oreDi(a)} {oreDi(a) === 1 ? "ora" : "ore"}</span>
-              <span><i className="et">Ultima sessione</i>{fmtData(a.ultimaSessione)}</span>
-              <span><i className="et">Prossima</i>{p ? `${fmtData(p.data)} · ${p.orario}` : "—"}</span>
+              <span><b>{tr(a.nome)}</b> <span className="nn">· {tr(a.ir)}{" "}{t("iR")}</span></span>
+              <span><i className="et">{t("Ore residue")}</i>{tr(oreDi(a))} {oreDi(a) === 1 ? t("ora") : t("ore")}</span>
+              <span><i className="et">{t("Ultima sessione")}</i>{tr(fmtData(a.ultimaSessione))}</span>
+              <span><i className="et">{t("Prossima")}</i>{p ? `${fmtData(p.data)} · ${p.orario}` : "—"}</span>
             </button>
           );
         })}
       </div>
 
-      <div className="stit"><span>Compensi</span><span>agosto {ANNO_DEMO}</span></div>
+      <div className="stit"><span>{t("Compensi")}</span><span>{t("agosto")}{" "}{tr(ANNO_DEMO)}</span></div>
       <div className="kpigrid">
         <div className="kbox">
-          <div className="klab">Maturato nel mese</div>
-          <div className="kval">{eur(maturatoMese)}</div>
-          <div className="ccsm" style={{ marginTop: 6 }}>
-            lordo · netto stimato {eur(nettoCoach(maturatoMese, PIANO_COACH_DEMO))} con commissione {Math.round(COMMISSIONI_PIANO[PIANO_COACH_DEMO] * 100)}%
+          <div className="klab">{t("Maturato nel mese")}</div>
+          <div className="kval">{tr(eur(maturatoMese))}</div>
+          <div className="ccsm" style={{ marginTop: 6 }}>{t("lordo · netto stimato")}{" "}{tr(eur(nettoCoach(maturatoMese, PIANO_COACH_DEMO)))}{" "}{t("con commissione")}{" "}{tr(Math.round(COMMISSIONI_PIANO[PIANO_COACH_DEMO] * 100))}%
           </div>
         </div>
         <div className="kbox">
-          <div className="klab">In attesa di liquidazione</div>
-          <div className="kval">{eur(inAttesa)}</div>
-          <div className="ccsm" style={{ marginTop: 6 }}>di cui {eur(inAttesaMese)} maturati questo mese</div>
+          <div className="klab">{t("In attesa di liquidazione")}</div>
+          <div className="kval">{tr(eur(inAttesa))}</div>
+          <div className="ccsm" style={{ marginTop: 6 }}>{t("di cui")}{" "}{tr(eur(inAttesaMese))}{" "}{t("maturati questo mese")}</div>
         </div>
         <div className="kbox">
-          <div className="klab">Totale {ANNO_DEMO}</div>
-          <div className="kval">{eur(totaleAnno)}</div>
-          <div className="ccsm" style={{ marginTop: 6 }}>netto stimato {eur(nettoAnno)}</div>
+          <div className="klab">{t("Totale")}{" "}{tr(ANNO_DEMO)}</div>
+          <div className="kval">{tr(eur(totaleAnno))}</div>
+          <div className="ccsm" style={{ marginTop: 6 }}>{t("netto stimato")}{" "}{tr(eur(nettoAnno))}</div>
         </div>
         <div className="kbox">
-          <div className="klab">Soglia fiscale</div>
+          <div className="klab">{t("Soglia fiscale")}</div>
           <div className="kval" style={{ color: vicinoSoglia ? "var(--ambra)" : "var(--bianco)" }}>
-            {Math.round((totaleAnno / SOGLIA_FISCALE_EUR) * 100)}%
+            {tr(Math.round((totaleAnno / SOGLIA_FISCALE_EUR) * 100))}%
           </div>
-          <div className="ccsm" style={{ marginTop: 6 }}>di {eur(SOGLIA_FISCALE_EUR)} — valore da confermare</div>
+          <div className="ccsm" style={{ marginTop: 6 }}>{t("di")}{" "}{tr(eur(SOGLIA_FISCALE_EUR))}{" "}{t("— valore da confermare")}</div>
         </div>
       </div>
 
       {(aRischio.length > 0 || vicinoSoglia || oltreLimiteFree) && (
         <>
-          <div className="stit"><span>Avvisi</span></div>
+          <div className="stit"><span>{t("Avvisi")}</span></div>
           {aRischio.map((a) => (
             <div className="notaBox ambra" key={a.id}>
               <p>
-                <b>{a.nome} non prenota da {settimaneDa(a.ultimaSessione)} settimane.</b>{" "}
-                Ultima sessione il {fmtData(a.ultimaSessione)}, gli restano {oreDi(a)} {oreDi(a) === 1 ? "ora" : "ore"}.
-                Un messaggio ora costa meno che riconquistarlo dopo. <TagPiano f="abbandono" />
+                <b>{tr(a.nome)}{" "}{t("non prenota da")}{" "}{tr(settimaneDa(a.ultimaSessione))}{" "}{t("settimane.")}</b>{" "}{t("Ultima sessione il")}{" "}{tr(fmtData(a.ultimaSessione))}{t(", gli restano")}{" "}{tr(oreDi(a))} {oreDi(a) === 1 ? t("ora") : t("ore")}{t(". Un messaggio ora costa meno che riconquistarlo dopo.")}{" "}<TagPiano f="abbandono" />
               </p>
               <div className="azioni">
-                <button className="b b-ghost" onClick={() => apriAllievo(a.id)}>Apri la scheda</button>
+                <button className="b b-ghost" onClick={() => apriAllievo(a.id)}>{t("Apri la scheda")}</button>
               </div>
             </div>
           ))}
           {vicinoSoglia && (
             <div className="notaBox ambra">
               <p>
-                <b>Hai superato il {Math.round(AVVISO_SOGLIA_PCT * 100)}% della soglia di {eur(SOGLIA_FISCALE_EUR)}.</b>{" "}
-                Promemoria informativo, non consulenza fiscale: oltre quella cifra la prestazione occasionale
-                non basta più e serve la partita IVA. Il valore esatto va confermato con il tuo commercialista.
-              </p>
+                <b>{t("Hai superato il")}{" "}{tr(Math.round(AVVISO_SOGLIA_PCT * 100))}{t("% della soglia di")}{" "}{tr(eur(SOGLIA_FISCALE_EUR))}.</b>{" "}{t("Promemoria informativo, non consulenza fiscale: oltre quella cifra la prestazione occasionale non basta più e serve la partita IVA. Il valore esatto va confermato con il tuo commercialista.")}</p>
             </div>
           )}
           {oltreLimiteFree && (
             <div className="notaBox">
-              <p>
-                Hai {allieviAttivi.length} allievi attivi: il piano Free ne prevede {LIMITE_ALLIEVI_FREE}.
-                In questa demo non è bloccato nulla. <TagPiano f="pianoLavoro" />
+              <p>{t("Hai")}{" "}{tr(allieviAttivi.length)}{" "}{t("allievi attivi: il piano Free ne prevede")}{" "}{tr(LIMITE_ALLIEVI_FREE)}{t(". In questa demo non è bloccato nulla.")}{" "}<TagPiano f="pianoLavoro" />
               </p>
             </div>
           )}
@@ -4755,14 +4576,14 @@ function CoachAllievi({ allievi, oreDi, prossime, compitiDi, apriAllievo, nomeAl
   return (
     <div className="w">
       <div className="stit" style={{ marginTop: 26 }}>
-        <span>I tuoi allievi</span><span>{allievi.length} in totale</span>
+        <span>{t("I tuoi allievi")}</span><span>{tr(allievi.length)}{" "}{t("in totale")}</span>
       </div>
       <div className="campo">
-        <label htmlFor="cercaAllievo">Cerca per nome, vettura o obiettivo</label>
-        <input id="cercaAllievo" value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="es. Moretti, Ferrari, frenata" />
+        <label htmlFor="cercaAllievo">{t("Cerca per nome, vettura o obiettivo")}</label>
+        <input id="cercaAllievo" value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder={t("es. Moretti, Ferrari, frenata")} />
       </div>
 
-      {lista.length === 0 && <div className="blocco"><VuotoEsplicito>Nessun allievo corrisponde alla ricerca.</VuotoEsplicito></div>}
+      {lista.length === 0 && <div className="blocco"><VuotoEsplicito>{t("Nessun allievo corrisponde alla ricerca.")}</VuotoEsplicito></div>}
 
       <div className="lista">
         {lista.map((a) => {
@@ -4775,26 +4596,24 @@ function CoachAllievi({ allievi, oreDi, prossime, compitiDi, apriAllievo, nomeAl
               <div className="cctop">
                 <Identita nome={a.nome} numero={a.pilotaDemo ? PILOTA_DEMO.numero : undefined} />
                 <div style={{ minWidth: 0 }}>
-                  <div className="ccnome">{a.nome}</div>
-                  <div className="ccsub">{a.ir} iR · {a.auto}</div>
+                  <div className="ccnome">{tr(a.nome)}</div>
+                  <div className="ccsub">{tr(a.ir)}{" "}{t("iR ·")}{" "}{tr(a.auto)}</div>
                 </div>
               </div>
               <div className="ccmetr">
                 <div>
-                  <div className="ccbig">{oreDi(a)}</div>
-                  <div className="ccsm">ore residue con te</div>
+                  <div className="ccbig">{tr(oreDi(a))}</div>
+                  <div className="ccsm">{t("ore residue con te")}</div>
                 </div>
-                <div className="ccsm" style={{ marginLeft: "auto", textAlign: "right" }}>
-                  Ultima: {fmtData(a.ultimaSessione)}<br />
-                  Prossima: {p ? `${fmtData(p.data)} · ${p.orario}` : "non prenotata"}
+                <div className="ccsm" style={{ marginLeft: "auto", textAlign: "right" }}>{t("Ultima:")}{" "}{tr(fmtData(a.ultimaSessione))}<br />{t("Prossima:")}{" "}{p ? `${fmtData(p.data)} · ${p.orario}` : t("non prenotata")}
                 </div>
               </div>
               <div className="chips">
-                <span className="chip">{a.obiettivo}</span>
+                <span className="chip">{tr(a.obiettivo)}</span>
                 {compiti.filter((c) => !c.fatto).length > 0 && (
-                  <span className="chip">{compiti.filter((c) => !c.fatto).length} compiti aperti</span>
+                  <span className="chip">{tr(compiti.filter((c) => !c.fatto).length)}{" "}{t("compiti aperti")}</span>
                 )}
-                {rischio && <span className="chip avv">fermo da {sett} settimane</span>}
+                {rischio && <span className="chip avv">{t("fermo da")}{" "}{tr(sett)}{" "}{t("settimane")}</span>}
               </div>
             </button>
           );
@@ -4861,68 +4680,62 @@ function CoachAllievo({
 
   return (
     <div className="w">
-      <button className="indietro" onClick={chiudi}>← Torna agli allievi</button>
+      <button className="indietro" onClick={chiudi}>{t("← Torna agli allievi")}</button>
 
       <div className="rigaTop" style={{ marginTop: 6 }}>
         <Identita nome={a.nome} numero={a.pilotaDemo ? PILOTA_DEMO.numero : undefined} taglia="lg" />
         <div style={{ minWidth: 0, flex: 1 }}>
-          <h1 className="paginaTitolo">{a.nome}</h1>
+          <h1 className="paginaTitolo">{tr(a.nome)}</h1>
           <div className="ccsm" style={{ marginTop: 6 }}>
-            {a.ir} iR <Fonte tipo="verificato" /> · licenza {a.licenza} · dal {fmtData(a.dal)}
+            {tr(a.ir)}{" "}{t("iR")}{" "}<Fonte tipo="verificato" />{" "}{t("· licenza")}{" "}{tr(a.licenza)}{" "}{t("· dal")}{" "}{tr(fmtData(a.dal))}
           </div>
         </div>
         <div style={{ textAlign: "right", flex: "none" }}>
-          <div className="ccbig">{oreDi(a)}</div>
-          <div className="ccsm">ore residue con te</div>
+          <div className="ccbig">{tr(oreDi(a))}</div>
+          <div className="ccsm">{t("ore residue con te")}</div>
         </div>
       </div>
 
       <div className="azioni" style={{ marginTop: 14 }}>
-        {prossima && <button className="b b-blu" onClick={() => setPreparazione(prossima)}>Scheda di preparazione <TagPiano f="preparazione" /></button>}
-        {prossima && <button className="b b-ghost" onClick={() => apriStanza(prossima)}>Apri la stanza</button>}
-        <button className="b b-ghost" onClick={() => setRiepilogo({ id: `libero-${a.id}`, allievoId: a.id, data: dataIso(new Date()), orario: "—" })}>
-          Scrivi un riepilogo
-        </button>
+        {prossima && <button className="b b-blu" onClick={() => setPreparazione(prossima)}>{t("Scheda di preparazione")}{" "}<TagPiano f="preparazione" /></button>}
+        {prossima && <button className="b b-ghost" onClick={() => apriStanza(prossima)}>{t("Apri la stanza")}</button>}
+        <button className="b b-ghost" onClick={() => setRiepilogo({ id: `libero-${a.id}`, allievoId: a.id, data: dataIso(new Date()), orario: "—" })}>{t("Scrivi un riepilogo")}</button>
       </div>
 
       <div className="subnav">
-        {[["percorso", "Percorso"], ["note", "Note"], ["piano", "Piano e compiti"], ["andamento", "Andamento"]].map(([k, l]) => (
-          <button key={k} data-on={sezione === k ? "1" : "0"} onClick={() => setSezione(k)}>{l}</button>
+        {[["percorso", t("Percorso")], ["note", t("Note")], ["piano", t("Piano e compiti")], ["andamento", t("Andamento")]].map(([k, l]) => (
+          <button key={k} data-on={sezione === k ? "1" : "0"} onClick={() => setSezione(k)}>{tr(l)}</button>
         ))}
       </div>
 
       {sezione === "percorso" && (
         <>
-          <div className="stit"><span>Chi è</span><span>dalla Scheda Pilota</span></div>
+          <div className="stit"><span>{t("Chi è")}</span><span>{t("dalla Scheda Pilota")}</span></div>
           <div className="blocco">
-            <div className="riga"><span>Obiettivo dichiarato</span><span>{a.obiettivo} <Fonte tipo="dichiarato" /></span></div>
-            <div className="riga"><span>Vettura e categoria</span><span>{a.auto} · {a.categoria}</span></div>
-            <div className="riga"><span>iRating</span><span>{a.ir} iR <Fonte tipo="verificato" /></span></div>
-            <div className="riga"><span>Licenza</span><span>{a.licenza} <Fonte tipo="verificato" /></span></div>
-            <div className="riga"><span>Lingua e fuso</span><span>{a.lingua} · {a.fuso}</span></div>
-            <div className="riga"><span>Quando può</span><span>{a.orari} <Fonte tipo="dichiarato" /></span></div>
-            <p className="nota">
-              Questi dati non li scrivi tu: arrivano dalla Scheda Pilota che l'allievo compila una
-              volta sola. Quello che aggiungi tu è tutto il resto di questa pagina.
-            </p>
+            <div className="riga"><span>{t("Obiettivo dichiarato")}</span><span>{tr(a.obiettivo)} <Fonte tipo="dichiarato" /></span></div>
+            <div className="riga"><span>{t("Vettura e categoria")}</span><span>{tr(a.auto)} · {tr(a.categoria)}</span></div>
+            <div className="riga"><span>{t("iRating")}</span><span>{tr(a.ir)}{" "}{t("iR")}{" "}<Fonte tipo="verificato" /></span></div>
+            <div className="riga"><span>{t("Licenza")}</span><span>{tr(a.licenza)} <Fonte tipo="verificato" /></span></div>
+            <div className="riga"><span>{t("Lingua e fuso")}</span><span>{tr(a.lingua)} · {tr(a.fuso)}</span></div>
+            <div className="riga"><span>{t("Quando può")}</span><span>{tr(a.orari)} <Fonte tipo="dichiarato" /></span></div>
+            <p className="nota">{t("Questi dati non li scrivi tu: arrivano dalla Scheda Pilota che l'allievo compila una volta sola. Quello che aggiungi tu è tutto il resto di questa pagina.")}</p>
           </div>
 
-          <div className="stit"><span>Storico sessioni</span><span>{a.sessioni} svolte</span></div>
+          <div className="stit"><span>{t("Storico sessioni")}</span><span>{tr(a.sessioni)}{" "}{t("svolte")}</span></div>
           <div className="tab tab3">
-            <div className="tabTesta"><span>Data</span><span>Argomento</span><span>Nota</span></div>
-            {noteA.length === 0 && <VuotoEsplicito>Nessuna sessione registrata con nota.</VuotoEsplicito>}
+            <div className="tabTesta"><span>{t("Data")}</span><span>{t("Argomento")}</span><span>{t("Nota")}</span></div>
+            {noteA.length === 0 && <VuotoEsplicito>{t("Nessuna sessione registrata con nota.")}</VuotoEsplicito>}
             {noteA.slice(0, 6).map((n) => (
               <div className="tabRiga" key={n.id}>
-                <span><i className="et">Data</i>{fmtData(n.data)}</span>
-                <span><i className="et">Argomento</i>{n.argomento}{n.circuito ? ` · ${n.circuito}` : ""}</span>
-                <span><i className="et">Nota</i>{n.testo}</span>
+                <span><i className="et">{t("Data")}</i>{tr(fmtData(n.data))}</span>
+                <span><i className="et">{t("Argomento")}</i>{tr(n.argomento)}{n.circuito ? ` · ${n.circuito}` : ""}</span>
+                <span><i className="et">{t("Nota")}</i>{tr(n.testo)}</span>
               </div>
             ))}
           </div>
           {sessioniPagate.length > 0 && (
             <p className="nota">
-              {sessioniPagate.length} sessioni pagate quest'anno da questo allievo, per {eur(sessioniPagate.reduce((s, k) => s + k.lordo, 0))} lordi.
-            </p>
+              {tr(sessioniPagate.length)}{" "}{t("sessioni pagate quest'anno da questo allievo, per")}{" "}{tr(eur(sessioniPagate.reduce((s, k) => s + k.lordo, 0)))}{" "}{t("lordi.")}</p>
           )}
         </>
       )}
@@ -4930,67 +4743,67 @@ function CoachAllievo({
       {sezione === "note" && (
         <>
           <div className="stit">
-            <span>Note indicizzate <TagPiano f="noteIndicizzate" /></span><span>{noteA.length} note</span>
+            <span>{t("Note indicizzate")}{" "}<TagPiano f="noteIndicizzate" /></span><span>{tr(noteA.length)}{" "}{t("note")}</span>
           </div>
           <div className="campo">
-            <label htmlFor="cercaNote">Cerca dentro le note</label>
-            <input id="cercaNote" value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder='es. "gomme", "Spa", "staccata"' />
+            <label htmlFor="cercaNote">{t("Cerca dentro le note")}</label>
+            <input id="cercaNote" value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder={t("es. \"gomme\", \"Spa\", \"staccata\"")} />
           </div>
           <div className="filtriNote">
-            <button data-on={filtroArg === "" ? "1" : "0"} onClick={() => setFiltroArg("")}>Tutti gli argomenti</button>
+            <button data-on={filtroArg === "" ? "1" : "0"} onClick={() => setFiltroArg("")}>{t("Tutti gli argomenti")}</button>
             {ARGOMENTI_NOTA.filter((x) => noteA.some((n) => n.argomento === x)).map((x) => (
-              <button key={x} data-on={filtroArg === x ? "1" : "0"} onClick={() => setFiltroArg(filtroArg === x ? "" : x)}>{x}</button>
+              <button key={x} data-on={filtroArg === x ? "1" : "0"} onClick={() => setFiltroArg(filtroArg === x ? "" : x)}>{tr(x)}</button>
             ))}
           </div>
           {piste.length > 0 && (
             <div className="filtriNote">
-              <button data-on={filtroPista === "" ? "1" : "0"} onClick={() => setFiltroPista("")}>Tutti i circuiti</button>
+              <button data-on={filtroPista === "" ? "1" : "0"} onClick={() => setFiltroPista("")}>{t("Tutti i circuiti")}</button>
               {piste.map((p) => (
-                <button key={p} data-on={filtroPista === p ? "1" : "0"} onClick={() => setFiltroPista(filtroPista === p ? "" : p)}>{p}</button>
+                <button key={p} data-on={filtroPista === p ? "1" : "0"} onClick={() => setFiltroPista(filtroPista === p ? "" : p)}>{tr(p)}</button>
               ))}
             </div>
           )}
 
           <div className="blocco" style={{ marginTop: 14 }}>
-            {noteFiltrate.length === 0 && <VuotoEsplicito>Nessuna nota con questi filtri.</VuotoEsplicito>}
+            {noteFiltrate.length === 0 && <VuotoEsplicito>{t("Nessuna nota con questi filtri.")}</VuotoEsplicito>}
             {noteFiltrate.map((n) => (
               <div className="recens" key={n.id}>
                 <div className="recmeta">
-                  <span>{fmtData(n.data)}</span>
-                  <span className="origineTag coach">{n.argomento}</span>
-                  {n.circuito && <span className="origineTag">{n.circuito}</span>}
+                  <span>{tr(fmtData(n.data))}</span>
+                  <span className="origineTag coach">{tr(n.argomento)}</span>
+                  {n.circuito && <span className="origineTag">{tr(n.circuito)}</span>}
                 </div>
-                <p>{n.testo}</p>
+                <p>{tr(n.testo)}</p>
               </div>
             ))}
           </div>
 
-          <div className="stit"><span>Aggiungi una nota</span></div>
+          <div className="stit"><span>{t("Aggiungi una nota")}</span></div>
           <div className="blocco">
             <div className="campo">
-              <label htmlFor="argNota">Argomento</label>
+              <label htmlFor="argNota">{t("Argomento")}</label>
               <select id="argNota" value={bozzaNota.argomento} onChange={(e) => setBozzaNota({ ...bozzaNota, argomento: e.target.value })}>
-                {ARGOMENTI_NOTA.map((x) => <option key={x} value={x}>{x}</option>)}
+                {ARGOMENTI_NOTA.map((x) => <option key={x} value={x}>{tr(x)}</option>)}
               </select>
             </div>
             <div className="campo">
-              <label htmlFor="pistaNota">Circuito (facoltativo)</label>
-              <input id="pistaNota" value={bozzaNota.circuito} onChange={(e) => setBozzaNota({ ...bozzaNota, circuito: e.target.value })} placeholder="es. Monza" />
+              <label htmlFor="pistaNota">{t("Circuito (facoltativo)")}</label>
+              <input id="pistaNota" value={bozzaNota.circuito} onChange={(e) => setBozzaNota({ ...bozzaNota, circuito: e.target.value })} placeholder={t("es. Monza")} />
             </div>
             <div className="campo">
-              <label htmlFor="testoNota">Nota</label>
-              <textarea id="testoNota" value={bozzaNota.testo} onChange={(e) => setBozzaNota({ ...bozzaNota, testo: e.target.value })} placeholder="Cosa hai visto, cosa deve provare." />
+              <label htmlFor="testoNota">{t("Nota")}</label>
+              <textarea id="testoNota" value={bozzaNota.testo} onChange={(e) => setBozzaNota({ ...bozzaNota, testo: e.target.value })} placeholder={t("Cosa hai visto, cosa deve provare.")} />
             </div>
-            <div className="stit" style={{ marginTop: 0 }}><span>Modelli riutilizzabili <TagPiano f="modelli" /></span></div>
+            <div className="stit" style={{ marginTop: 0 }}><span>{t("Modelli riutilizzabili")}{" "}<TagPiano f="modelli" /></span></div>
             <div className="filtriNote">
               {MODELLI_NOTA.map((m) => (
                 <button key={m.id} onClick={() => setBozzaNota({ argomento: m.argomento, circuito: bozzaNota.circuito, testo: m.testo })}>
-                  {m.titolo}
+                  {tr(m.titolo)}
                 </button>
               ))}
             </div>
             <div className="azioni">
-              <button className="b b-blu" onClick={salvaNota} disabled={!bozzaNota.testo.trim()}>Salva la nota</button>
+              <button className="b b-blu" onClick={salvaNota} disabled={!bozzaNota.testo.trim()}>{t("Salva la nota")}</button>
             </div>
           </div>
         </>
@@ -4998,49 +4811,46 @@ function CoachAllievo({
 
       {sezione === "piano" && (
         <>
-          <div className="stit"><span>Piano di lavoro <TagPiano f="pianoLavoro" /></span><span>scadenza {fmtData(piano.scadenza)}</span></div>
+          <div className="stit"><span>{t("Piano di lavoro")}{" "}<TagPiano f="pianoLavoro" /></span><span>{t("scadenza")}{" "}{tr(fmtData(piano.scadenza))}</span></div>
           <div className="blocco">
-            <p style={{ fontSize: 15, lineHeight: 1.6 }}><b>{piano.obiettivo}</b></p>
+            <p style={{ fontSize: 15, lineHeight: 1.6 }}><b>{tr(piano.obiettivo)}</b></p>
             <div style={{ marginTop: 12 }}>
               {piano.tappe.map((t) => (
                 <OpzioneCheck key={t.id} checked={t.fatta} onChange={() => togglaTappa(t.id)}>
-                  <span>{t.testo}</span>
+                  <span>{tr(t.testo)}</span>
                 </OpzioneCheck>
               ))}
             </div>
           </div>
 
           <div className="stit">
-            <span>Compiti fra una sessione e l'altra</span>
-            <span>{compiti.filter((c) => !c.fatto).length} aperti</span>
+            <span>{t("Compiti fra una sessione e l'altra")}</span>
+            <span>{tr(compiti.filter((c) => !c.fatto).length)}{" "}{t("aperti")}</span>
           </div>
           <div className="blocco">
-            {compiti.length === 0 && <VuotoEsplicito>Nessun compito assegnato.</VuotoEsplicito>}
+            {compiti.length === 0 && <VuotoEsplicito>{t("Nessun compito assegnato.")}</VuotoEsplicito>}
             {compiti.map((c) => (
               <div className="riga" key={c.id}>
-                <span style={{ minWidth: 0 }}>{c.testo}</span>
+                <span style={{ minWidth: 0 }}>{tr(c.testo)}</span>
                 {a.pilotaDemo ? (
                   <button className="apri" style={{ whiteSpace: "nowrap" }} onClick={() => verificaCompito(c)}>
-                    {c.fatto ? "✓ svolto" : "non ancora svolto"}
+                    {c.fatto ? t("✓ svolto") : t("non ancora svolto")}
                   </button>
                 ) : (
-                  <span className="nn" style={{ whiteSpace: "nowrap" }}>{c.fatto ? "svolto" : "in attesa"}</span>
+                  <span className="nn" style={{ whiteSpace: "nowrap" }}>{c.fatto ? "svolto" : t("in attesa")}</span>
                 )}
               </div>
             ))}
             <div className="campo" style={{ marginTop: 14 }}>
-              <label htmlFor="nuovoCompito">Assegna un compito</label>
+              <label htmlFor="nuovoCompito">{t("Assegna un compito")}</label>
               <input id="nuovoCompito" value={bozzaCompito} onChange={(e) => setBozzaCompito(e.target.value)}
-                     placeholder="es. Dieci giri a Monza concentrandoti solo sul rilascio del freno" />
+                     placeholder={t("es. Dieci giri a Monza concentrandoti solo sul rilascio del freno")} />
             </div>
             <div className="azioni">
-              <button className="b b-blu" onClick={salvaCompito} disabled={!bozzaCompito.trim()}>Assegna</button>
+              <button className="b b-blu" onClick={salvaCompito} disabled={!bozzaCompito.trim()}>{t("Assegna")}</button>
             </div>
             {a.pilotaDemo && (
-              <p className="nota">
-                Questo compito compare davvero nel percorso di {a.nome}, come voce spuntabile: è lo
-                stesso elenco, non una copia. Quando lo spunta, qui lo vedi segnato.
-              </p>
+              <p className="nota">{t("Questo compito compare davvero nel percorso di")}{" "}{tr(a.nome)}{t(", come voce spuntabile: è lo stesso elenco, non una copia. Quando lo spunta, qui lo vedi segnato.")}</p>
             )}
           </div>
         </>
@@ -5048,27 +4858,20 @@ function CoachAllievo({
 
       {sezione === "andamento" && (
         <>
-          <div className="stit"><span>Andamento iRating <TagAnteprima /></span></div>
+          <div className="stit"><span>{t("Andamento iRating")}{" "}<TagAnteprima /></span></div>
           <div className="blocco">
             <div className="rigaTop">
               <div>
-                <div className="klab">Curva iRating</div>
-                <div className="ccsm" style={{ marginTop: 4 }}>marcatore sulla prima sessione con te</div>
+                <div className="klab">{t("Curva iRating")}</div>
+                <div className="ccsm" style={{ marginTop: 4 }}>{t("marcatore sulla prima sessione con te")}</div>
               </div>
               <Spark curva={a.curva} start={a.curvaStart} />
             </div>
-            <p className="nota">
-              Segnaposto: la curva vera arriva dall'account iRacing dell'allievo, e l'integrazione
-              non c'è ancora. Finché non c'è, questo grafico non è un risultato: è un esempio di
-              come sarà. Non usarlo per dire a nessuno quanto è migliorato.
-            </p>
+            <p className="nota">{t("Segnaposto: la curva vera arriva dall'account iRacing dell'allievo, e l'integrazione non c'è ancora. Finché non c'è, questo grafico non è un risultato: è un esempio di come sarà. Non usarlo per dire a nessuno quanto è migliorato.")}</p>
           </div>
-          <div className="stit"><span>Gare corse dall'ultima sessione <TagAnteprima /></span></div>
+          <div className="stit"><span>{t("Gare corse dall'ultima sessione")}{" "}<TagAnteprima /></span></div>
           <div className="blocco" style={{ marginBottom: 40 }}>
-            <VuotoEsplicito>
-              Nessun dato: serve l'integrazione con iRacing. Quando ci sarà, qui vedrai cosa ha
-              corso fra una sessione e l'altra, senza doverglielo chiedere.
-            </VuotoEsplicito>
+            <VuotoEsplicito>{t("Nessun dato: serve l'integrazione con iRacing. Quando ci sarà, qui vedrai cosa ha corso fra una sessione e l'altra, senza doverglielo chiedere.")}</VuotoEsplicito>
           </div>
         </>
       )}
@@ -5093,78 +4896,73 @@ function CoachPreparazione({
   const ultima = noteA[0];
   const obiettivo = obiettiviSessione[s.id] !== undefined
     ? obiettiviSessione[s.id]
-    : (ultima ? `Riprendere: ${ultima.testo}` : "");
+    : (ultima ? t("Riprendere: {0}", ultima.testo) : "");
   const [condivisa, setCondivisa] = useState(false);
 
   return (
     <div className="w">
-      <button className="indietro" onClick={chiudi}>← Torna indietro</button>
+      <button className="indietro" onClick={chiudi}>{t("← Torna indietro")}</button>
       <div className="stit" style={{ marginTop: 6 }}>
-        <span>Scheda di preparazione <TagPiano f="preparazione" /></span>
-        <span>{fmtData(s.data)} · {s.orario}</span>
+        <span>{t("Scheda di preparazione")}{" "}<TagPiano f="preparazione" /></span>
+        <span>{tr(fmtData(s.data))} · {tr(s.orario)}</span>
       </div>
 
       <div className="blocco">
-        <div className="riga"><span>Allievo</span><span><b>{a.nome}</b> · {a.ir} iR <Fonte tipo="verificato" /></span></div>
-        <div className="riga"><span>Vettura</span><span>{a.auto}</span></div>
-        <div className="riga"><span>A che punto è</span><span style={{ textAlign: "right" }}>{piano.obiettivo}</span></div>
-        <div className="riga"><span>Sessioni insieme</span><span>{a.sessioni}</span></div>
+        <div className="riga"><span>{t("Allievo")}</span><span><b>{tr(a.nome)}</b> · {tr(a.ir)}{" "}{t("iR")}{" "}<Fonte tipo="verificato" /></span></div>
+        <div className="riga"><span>{t("Vettura")}</span><span>{tr(a.auto)}</span></div>
+        <div className="riga"><span>{t("A che punto è")}</span><span style={{ textAlign: "right" }}>{tr(piano.obiettivo)}</span></div>
+        <div className="riga"><span>{t("Sessioni insieme")}</span><span>{tr(a.sessioni)}</span></div>
       </div>
 
-      <div className="stit"><span>Cosa si era deciso l'ultima volta</span></div>
+      <div className="stit"><span>{t("Cosa si era deciso l'ultima volta")}</span></div>
       <div className="blocco">
-        {!ultima && <VuotoEsplicito>Prima sessione insieme: non c'è ancora niente da riprendere.</VuotoEsplicito>}
+        {!ultima && <VuotoEsplicito>{t("Prima sessione insieme: non c'è ancora niente da riprendere.")}</VuotoEsplicito>}
         {noteA.slice(0, 3).map((n) => (
           <div className="recens" key={n.id}>
             <div className="recmeta">
-              <span>{fmtData(n.data)}</span>
-              <span className="origineTag coach">{n.argomento}</span>
-              {n.circuito && <span className="origineTag">{n.circuito}</span>}
+              <span>{tr(fmtData(n.data))}</span>
+              <span className="origineTag coach">{tr(n.argomento)}</span>
+              {n.circuito && <span className="origineTag">{tr(n.circuito)}</span>}
             </div>
-            <p>{n.testo}</p>
+            <p>{tr(n.testo)}</p>
           </div>
         ))}
       </div>
 
-      <div className="stit"><span>Compiti assegnati</span><span>{compiti.filter((c) => c.fatto).length} su {compiti.length} svolti</span></div>
+      <div className="stit"><span>{t("Compiti assegnati")}</span><span>{tr(compiti.filter((c) => c.fatto).length)}{" "}{t("su")}{" "}{tr(compiti.length)}{" "}{t("svolti")}</span></div>
       <div className="blocco">
-        {compiti.length === 0 && <VuotoEsplicito>Nessun compito assegnato dopo l'ultima sessione.</VuotoEsplicito>}
+        {compiti.length === 0 && <VuotoEsplicito>{t("Nessun compito assegnato dopo l'ultima sessione.")}</VuotoEsplicito>}
         {compiti.map((c) => (
           <div className="riga" key={c.id}>
-            <span style={{ minWidth: 0 }}>{c.testo}</span>
+            <span style={{ minWidth: 0 }}>{tr(c.testo)}</span>
             <span className="mn" style={{ color: c.fatto ? "var(--verde)" : "var(--ambra)", whiteSpace: "nowrap" }}>
-              {c.fatto ? "svolto" : "non svolto"}
+              {c.fatto ? "svolto" : t("non svolto")}
             </span>
           </div>
         ))}
       </div>
 
-      <div className="stit"><span>Cosa è successo nel frattempo <TagAnteprima /></span></div>
+      <div className="stit"><span>{t("Cosa è successo nel frattempo")}{" "}<TagAnteprima /></span></div>
       <div className="blocco">
-        <VuotoEsplicito>
-          Gare corse fra le due sessioni: servirà l'integrazione con iRacing. Oggi, se vuoi saperlo,
-          devi ancora chiederglielo.
-        </VuotoEsplicito>
+        <VuotoEsplicito>{t("Gare corse fra le due sessioni: servirà l'integrazione con iRacing. Oggi, se vuoi saperlo, devi ancora chiederglielo.")}</VuotoEsplicito>
       </div>
 
-      <div className="stit"><span>Obiettivo di oggi</span></div>
+      <div className="stit"><span>{t("Obiettivo di oggi")}</span></div>
       <div className="blocco">
         <div className="campo">
-          <label htmlFor="obiettivoOggi">Lo decidi tu, la scheda propone</label>
+          <label htmlFor="obiettivoOggi">{t("Lo decidi tu, la scheda propone")}</label>
           <textarea id="obiettivoOggi" value={obiettivo}
                     onChange={(e) => setObiettiviSessione((prev) => ({ ...prev, [s.id]: e.target.value }))}
-                    placeholder="Su cosa lavorate oggi." />
+                    placeholder={t("Su cosa lavorate oggi.")} />
         </div>
         <div className="azioni">
-          <button className="b b-blu" onClick={() => setCondivisa(true)}>Condividi con l'allievo</button>
-          <button className="b b-ghost" onClick={() => apriStanza(s)}>Apri la stanza</button>
+          <button className="b b-blu" onClick={() => setCondivisa(true)}>{t("Condividi con l'allievo")}</button>
+          <button className="b b-ghost" onClick={() => apriStanza(s)}>{t("Apri la stanza")}</button>
         </div>
         {condivisa && (
           <div className="notaBox" style={{ marginTop: 12 }}>
             <p>
-              <b>Scheda condivisa con {a.nome}.</b> La vede nel suo percorso: arrivate in due
-              sapendo cosa si fa, che è il punto di tutta questa pagina.
-            </p>
+              <b>{t("Scheda condivisa con")}{" "}{tr(a.nome)}.</b>{" "}{t("La vede nel suo percorso: arrivate in due sapendo cosa si fa, che è il punto di tutta questa pagina.")}</p>
           </div>
         )}
       </div>
@@ -5200,73 +4998,65 @@ function CoachRiepilogo({
     return (
       <div className="w">
         <div className="ok" style={{ marginTop: 26 }}>
-          <h2 style={{ fontSize: 22, color: "var(--verde)" }}>Riepilogo inviato a {a.nome}</h2>
-          <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>
-            Le note sono finite nell'archivio dell'allievo, il compito nel suo percorso, e la
-            prossima scheda di preparazione parte già da qui. Niente da ricopiare.
-          </p>
+          <h2 style={{ fontSize: 22, color: "var(--verde)" }}>{t("Riepilogo inviato a")}{" "}{tr(a.nome)}</h2>
+          <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>{t("Le note sono finite nell'archivio dell'allievo, il compito nel suo percorso, e la prossima scheda di preparazione parte già da qui. Niente da ricopiare.")}</p>
         </div>
         <div className="blocco">
-          <div className="riga"><span>Note aggiunte all'archivio</span><b className="mn" style={{ color: "var(--verde)" }}>{(salvato.fatto ? 1 : 0) + (salvato.migliorare ? 1 : 0)}</b></div>
-          <div className="riga"><span>Compito assegnato</span><b className="mn" style={{ color: "var(--verde)" }}>{salvato.compito ? "sì" : "no"}</b></div>
+          <div className="riga"><span>{t("Note aggiunte all'archivio")}</span><b className="mn" style={{ color: "var(--verde)" }}>{(salvato.fatto ? 1 : 0) + (salvato.migliorare ? 1 : 0)}</b></div>
+          <div className="riga"><span>{t("Compito assegnato")}</span><b className="mn" style={{ color: "var(--verde)" }}>{salvato.compito ? t("sì") : "no"}</b></div>
         </div>
         <div className="azioni" style={{ margin: "20px 0 40px" }}>
-          <button className="b b-ghost" onClick={chiudi}>Torna indietro</button>
+          <button className="b b-ghost" onClick={chiudi}>{t("Torna indietro")}</button>
         </div>
       </div>
     );
 
   return (
     <div className="w">
-      <button className="indietro" onClick={chiudi}>← Torna indietro</button>
+      <button className="indietro" onClick={chiudi}>{t("← Torna indietro")}</button>
       <div className="stit" style={{ marginTop: 6 }}>
-        <span>Riepilogo della sessione <TagPiano f="riepilogo" /></span>
-        <span>{a.nome} · {fmtData(s.data)}</span>
+        <span>{t("Riepilogo della sessione")}{" "}<TagPiano f="riepilogo" /></span>
+        <span>{tr(a.nome)} · {tr(fmtData(s.data))}</span>
       </div>
 
       <div className="blocco">
-        <p className="nota" style={{ marginTop: 0 }}>
-          Precompilato dall'obiettivo che avevi messo nella scheda di preparazione. Correggi e invia:
-          tre righe, non un tema.
-        </p>
+        <p className="nota" style={{ marginTop: 0 }}>{t("Precompilato dall'obiettivo che avevi messo nella scheda di preparazione. Correggi e invia: tre righe, non un tema.")}</p>
         <div className="campo" style={{ marginTop: 14 }}>
-          <label htmlFor="rFatto">Cosa avete fatto</label>
+          <label htmlFor="rFatto">{t("Cosa avete fatto")}</label>
           <textarea id="rFatto" value={fatto} onChange={(e) => setFatto(e.target.value)} />
         </div>
         <div className="campo">
-          <label htmlFor="rMigliorare">Cosa deve migliorare</label>
+          <label htmlFor="rMigliorare">{t("Cosa deve migliorare")}</label>
           <textarea id="rMigliorare" value={migliorare} onChange={(e) => setMigliorare(e.target.value)} />
         </div>
         <div className="campo">
-          <label htmlFor="rCompito">Compito per la prossima volta</label>
+          <label htmlFor="rCompito">{t("Compito per la prossima volta")}</label>
           <input id="rCompito" value={compito} onChange={(e) => setCompito(e.target.value)}
-                 placeholder="es. Venti giri a Monza guardando solo il rilascio del freno" />
+                 placeholder={t("es. Venti giri a Monza guardando solo il rilascio del freno")} />
         </div>
 
-        <div className="stit" style={{ marginTop: 6 }}><span>Modelli <TagPiano f="modelli" /></span></div>
+        <div className="stit" style={{ marginTop: 6 }}><span>{t("Modelli")}{" "}<TagPiano f="modelli" /></span></div>
         <div className="filtriNote">
           {MODELLI_NOTA.map((m) => (
-            <button key={m.id} onClick={() => { setMigliorare(m.testo); setArgomento(m.argomento); }}>{m.titolo}</button>
+            <button key={m.id} onClick={() => { setMigliorare(m.testo); setArgomento(m.argomento); }}>{tr(m.titolo)}</button>
           ))}
         </div>
 
         <div className="campiAffiancati">
           <div className="campo">
-            <label htmlFor="rArg">Argomento (per l'indice delle note)</label>
+            <label htmlFor="rArg">{t("Argomento (per l'indice delle note)")}</label>
             <select id="rArg" value={argomento} onChange={(e) => setArgomento(e.target.value)}>
-              {ARGOMENTI_NOTA.map((x) => <option key={x} value={x}>{x}</option>)}
+              {ARGOMENTI_NOTA.map((x) => <option key={x} value={x}>{tr(x)}</option>)}
             </select>
           </div>
           <div className="campo">
-            <label htmlFor="rPista">Circuito</label>
-            <input id="rPista" value={circuito} onChange={(e) => setCircuito(e.target.value)} placeholder="es. Monza" />
+            <label htmlFor="rPista">{t("Circuito")}</label>
+            <input id="rPista" value={circuito} onChange={(e) => setCircuito(e.target.value)} placeholder={t("es. Monza")} />
           </div>
         </div>
 
         <div className="azioni">
-          <button className="b b-blu b-lg" onClick={invia} disabled={!fatto.trim() && !migliorare.trim()}>
-            Invia il riepilogo
-          </button>
+          <button className="b b-blu b-lg" onClick={invia} disabled={!fatto.trim() && !migliorare.trim()}>{t("Invia il riepilogo")}</button>
         </div>
       </div>
       <div style={{ height: 40 }} />
@@ -5330,74 +5120,68 @@ function CoachAgenda({ disponibilita, setDisponibilita, prossime, nomeAllievo })
   return (
     <div className="w">
       <div className="stit" style={{ marginTop: 26 }}>
-        <span>Regole ricorrenti <TagPiano f="regoleRicorrenti" /></span>
-        <span>ogni slot vale 1 ora</span>
+        <span>{t("Regole ricorrenti")}{" "}<TagPiano f="regoleRicorrenti" /></span>
+        <span>{t("ogni slot vale 1 ora")}</span>
       </div>
       <div className="blocco">
-        {disponibilita.regole.length === 0 && <VuotoEsplicito>Nessuna regola: nessuno slot prenotabile.</VuotoEsplicito>}
+        {disponibilita.regole.length === 0 && <VuotoEsplicito>{t("Nessuna regola: nessuno slot prenotabile.")}</VuotoEsplicito>}
         {disponibilita.regole.map((r) => (
           <div className="riga" key={r.id}>
             <span style={{ minWidth: 0 }}>
-              {r.giorni.join(", ")} · {String(r.da).padStart(2, "0")}:00–{String(r.a).padStart(2, "0")}:00
-              {!r.attiva && <span className="nn"> · sospesa</span>}
+              {r.giorni.map(tr).join(", ")} · {tr(String(r.da).padStart(2, "0"))}:00–{tr(String(r.a).padStart(2, "0"))}:00
+              {!r.attiva && <span className="nn">{" "}{t("· sospesa")}</span>}
             </span>
             <span style={{ display: "flex", gap: 12, flex: "none" }}>
-              <button className="apri" onClick={() => togglaRegola(r.id)}>{r.attiva ? "Sospendi" : "Riattiva"}</button>
-              <button className="apri apriDistr" onClick={() => eliminaRegola(r.id)}>Elimina</button>
+              <button className="apri" onClick={() => togglaRegola(r.id)}>{r.attiva ? t("Sospendi") : t("Riattiva")}</button>
+              <button className="apri apriDistr" onClick={() => eliminaRegola(r.id)}>{t("Elimina")}</button>
             </span>
           </div>
         ))}
 
-        <div className="stit" style={{ marginTop: 18 }}><span>Aggiungi una regola</span></div>
+        <div className="stit" style={{ marginTop: 18 }}><span>{t("Aggiungi una regola")}</span></div>
         <div className="campo">
-          <label>Giorni</label>
+          <label>{t("Giorni")}</label>
           <div className="checkgrid">
             {GIORNI_SETTIMANA.map((g) => (
               <OpzioneCheck key={g} checked={nuovaRegola.giorni.indexOf(g) !== -1} onChange={() => togglaGiornoRegola(g)}>
-                <span>{g}</span>
+                <span>{tr(g)}</span>
               </OpzioneCheck>
             ))}
           </div>
         </div>
         <div className="campiAffiancati">
           <div className="campo">
-            <label htmlFor="regolaDa">Dalle</label>
+            <label htmlFor="regolaDa">{t("Dalle")}</label>
             <select id="regolaDa" value={nuovaRegola.da} onChange={(e) => setNuovaRegola({ ...nuovaRegola, da: Number(e.target.value) })}>
-              {ORE.map((o) => <option key={o} value={o}>{String(o).padStart(2, "0")}:00</option>)}
+              {ORE.map((o) => <option key={o} value={o}>{tr(String(o).padStart(2, "0"))}:00</option>)}
             </select>
           </div>
           <div className="campo">
-            <label htmlFor="regolaA">Alle</label>
+            <label htmlFor="regolaA">{t("Alle")}</label>
             <select id="regolaA" value={nuovaRegola.a} onChange={(e) => setNuovaRegola({ ...nuovaRegola, a: Number(e.target.value) })}>
-              {ORE.concat([ORA_CALENDARIO_FINE]).map((o) => <option key={o} value={o}>{String(o).padStart(2, "0")}:00</option>)}
+              {ORE.concat([ORA_CALENDARIO_FINE]).map((o) => <option key={o} value={o}>{tr(String(o).padStart(2, "0"))}:00</option>)}
             </select>
           </div>
         </div>
         <div className="azioni">
-          <button className="b b-blu" onClick={aggiungiRegola} disabled={nuovaRegola.giorni.length === 0 || nuovaRegola.a <= nuovaRegola.da}>
-            Aggiungi la regola
-          </button>
+          <button className="b b-blu" onClick={aggiungiRegola} disabled={nuovaRegola.giorni.length === 0 || nuovaRegola.a <= nuovaRegola.da}>{t("Aggiungi la regola")}</button>
         </div>
       </div>
 
       <div className="stit">
-        <span>Slot della settimana</span>
-        <span>{slotAperti} aperti</span>
+        <span>{t("Slot della settimana")}</span>
+        <span>{tr(slotAperti)}{" "}{t("aperti")}</span>
       </div>
       <div className="azioni" style={{ marginBottom: 12 }}>
-        <button className="b b-ghost" onClick={() => setSettimana(addGiorni(settimana, -7))}>← Settimana precedente</button>
-        <button className="b b-ghost" onClick={() => setSettimana(addGiorni(settimana, 7))}>Settimana successiva →</button>
+        <button className="b b-ghost" onClick={() => setSettimana(addGiorni(settimana, -7))}>{t("← Settimana precedente")}</button>
+        <button className="b b-ghost" onClick={() => setSettimana(addGiorni(settimana, 7))}>{t("Settimana successiva →")}</button>
       </div>
-      <p className="nota" style={{ marginTop: 0 }}>
-        Tocca uno slot per aprirlo o chiuderlo a mano, oltre alle regole. Quello che vedi qui è
-        esattamente quello che l'allievo trova nel suo calendario di allocazione: non sono due
-        calendari, è lo stesso.
-      </p>
+      <p className="nota" style={{ marginTop: 0 }}>{t("Tocca uno slot per aprirlo o chiuderlo a mano, oltre alle regole. Quello che vedi qui è esattamente quello che l'allievo trova nel suo calendario di allocazione: non sono due calendari, è lo stesso.")}</p>
       <div className="agendaCoach">
         {giorni.map((g) => (
           <div className="agendaCol" key={dataIso(g)}>
             <div className="agendaTesta">
-              {GIORNI_SETTIMANA[(g.getDay() + 6) % 7]} <span className="nn">{g.getDate()}</span>
+              {tr(GIORNI_SETTIMANA[(g.getDay() + 6) % 7])} <span className="nn">{tr(g.getDate())}</span>
             </div>
             {ORE.map((o) => {
               const aperto = slotApertoDaRegole(disponibilita, g, o);
@@ -5407,8 +5191,8 @@ function CoachAgenda({ disponibilita, setDisponibilita, prossime, nomeAllievo })
                 <button key={o} className="agendaSlot" disabled={passato}
                         data-stato={passato ? "passato" : occupato ? "occupato" : aperto ? "aperto" : "chiuso"}
                         onClick={() => clickSlot(g, o)}
-                        aria-label={`${String(o).padStart(2, "0")}:00 del ${dataIso(g)}`}>
-                  {String(o).padStart(2, "0")}
+                        aria-label={t("{0}:00 del {1}", String(o).padStart(2, "0"), dataIso(g))}>
+                  {tr(String(o).padStart(2, "0"))}
                 </button>
               );
             })}
@@ -5416,71 +5200,61 @@ function CoachAgenda({ disponibilita, setDisponibilita, prossime, nomeAllievo })
         ))}
       </div>
       <div className="legenda">
-        <span><i data-stato="aperto" /> aperto</span>
-        <span><i data-stato="occupato" /> prenotato</span>
-        <span><i data-stato="chiuso" /> chiuso</span>
-        <span><i data-stato="passato" /> passato</span>
+        <span><i data-stato="aperto" />{" "}{t("aperto")}</span>
+        <span><i data-stato="occupato" />{" "}{t("prenotato")}</span>
+        <span><i data-stato="chiuso" />{" "}{t("chiuso")}</span>
+        <span><i data-stato="passato" />{" "}{t("passato")}</span>
       </div>
 
-      <div className="stit"><span>Periodo di indisponibilità</span><span>ferie, pausa</span></div>
+      <div className="stit"><span>{t("Periodo di indisponibilità")}</span><span>{t("ferie, pausa")}</span></div>
       <div className="blocco">
         {disponibilita.stop ? (
           <>
             <div className="riga">
-              <span>Prenotazioni sospese</span>
-              <span className="mn" style={{ color: "var(--ambra)" }}>
-                dal {fmtData(disponibilita.stop.da)} al {fmtData(disponibilita.stop.a)}
+              <span>{t("Prenotazioni sospese")}</span>
+              <span className="mn" style={{ color: "var(--ambra)" }}>{t("dal")}{" "}{tr(fmtData(disponibilita.stop.da))}{" "}{t("al")}{" "}{tr(fmtData(disponibilita.stop.a))}
               </span>
             </div>
-            <p className="nota">
-              Le sessioni già prenotate restano: un periodo di stop blocca le nuove prenotazioni,
-              non cancella gli impegni presi.
-            </p>
+            <p className="nota">{t("Le sessioni già prenotate restano: un periodo di stop blocca le nuove prenotazioni, non cancella gli impegni presi.")}</p>
             <div className="azioni">
-              <button className="b b-ghost" onClick={() => setDisponibilita((prev) => ({ ...prev, stop: null }))}>Rimuovi</button>
+              <button className="b b-ghost" onClick={() => setDisponibilita((prev) => ({ ...prev, stop: null }))}>{t("Rimuovi")}</button>
             </div>
           </>
         ) : (
           <>
             <div className="campiAffiancati">
               <div className="campo">
-                <label htmlFor="stopDa">Dal</label>
+                <label htmlFor="stopDa">{t("Dal")}</label>
                 <input id="stopDa" type="date" value={stopDa} onChange={(e) => setStopDa(e.target.value)} />
               </div>
               <div className="campo">
-                <label htmlFor="stopA">Al</label>
+                <label htmlFor="stopA">{t("Al")}</label>
                 <input id="stopA" type="date" value={stopA} onChange={(e) => setStopA(e.target.value)} />
               </div>
             </div>
             <div className="azioni">
-              <button className="b b-blu" onClick={impostaStop} disabled={!stopDa || !stopA || stopA < stopDa}>Sospendi le prenotazioni</button>
+              <button className="b b-blu" onClick={impostaStop} disabled={!stopDa || !stopA || stopA < stopDa}>{t("Sospendi le prenotazioni")}</button>
             </div>
           </>
         )}
       </div>
 
-      <div className="stit"><span>Calendario personale <TagAnteprima /> <TagPiano f="sincroCalendario" /></span></div>
+      <div className="stit"><span>{t("Calendario personale")}{" "}<TagAnteprima /> <TagPiano f="sincroCalendario" /></span></div>
       <div className="blocco" style={{ marginBottom: 40 }}>
         {!sincro ? (
           <>
-            <p style={{ fontSize: 14.5, lineHeight: 1.6 }}>
-              Collegando Google Calendar o Outlook, gli impegni che hai già chiudono da soli gli
-              slot qui dentro: niente doppia prenotazione perché avevi dimenticato una cena.
-            </p>
+            <p style={{ fontSize: 14.5, lineHeight: 1.6 }}>{t("Collegando Google Calendar o Outlook, gli impegni che hai già chiudono da soli gli slot qui dentro: niente doppia prenotazione perché avevi dimenticato una cena.")}</p>
             <div className="azioni">
-              <button className="b b-ghost" onClick={() => setSincro(true)}>Collega Google Calendar</button>
-              <button className="b b-ghost" onClick={() => setSincro(true)}>Collega Outlook</button>
+              <button className="b b-ghost" onClick={() => setSincro(true)}>{t("Collega Google Calendar")}</button>
+              <button className="b b-ghost" onClick={() => setSincro(true)}>{t("Collega Outlook")}</button>
             </div>
           </>
         ) : (
           <div className="notaBox ambra">
             <p>
-              <b>Non è ancora attivo.</b> Il flusso di collegamento è quello che vedi, ma la
-              sincronizzazione vera non è realizzata: preferiamo dirtelo qui piuttosto che
-              fartelo scoprire con una sessione doppia in calendario.
-            </p>
+              <b>{t("Non è ancora attivo.")}</b>{" "}{t("Il flusso di collegamento è quello che vedi, ma la sincronizzazione vera non è realizzata: preferiamo dirtelo qui piuttosto che fartelo scoprire con una sessione doppia in calendario.")}</p>
             <div className="azioni">
-              <button className="b b-ghost" onClick={() => setSincro(false)}>Ho capito</button>
+              <button className="b b-ghost" onClick={() => setSincro(false)}>{t("Ho capito")}</button>
             </div>
           </div>
         )}
@@ -5506,7 +5280,7 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
       return n;
     });
   const duplica = (o) =>
-    setOfferte((prev) => [...prev, { ...o, id: `o-${Date.now()}`, nome: `${o.nome} (copia)`, attiva: false }]);
+    setOfferte((prev) => [...prev, { ...o, id: `o-${Date.now()}`, nome: t("{0} (copia)", o.nome), attiva: false }]);
   const crea = () => {
     if (!bozza.nome.trim() || bozza.ore < 1 || bozza.prezzo <= 0) return;
     setOfferte((prev) => [...prev, { id: `o-${Date.now()}`, nome: bozza.nome.trim(), ore: Number(bozza.ore), prezzo: Number(bozza.prezzo), attiva: true }]);
@@ -5518,12 +5292,9 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
   return (
     <div className="w">
       <div className="stit" style={{ marginTop: 26 }}>
-        <span>Pacchetti di ore</span><span>quello che vendi è il pacchetto</span>
+        <span>{t("Pacchetti di ore")}</span><span>{t("quello che vendi è il pacchetto")}</span>
       </div>
-      <p className="nota" style={{ marginTop: 0 }}>
-        Il prezzo orario è un'informazione, non il prodotto: l'allievo compra un pacchetto, e le ore
-        valgono solo con te. Ogni ora prenotata scala 1 ora dal suo portafoglio.
-      </p>
+      <p className="nota" style={{ marginTop: 0 }}>{t("Il prezzo orario è un'informazione, non il prodotto: l'allievo compra un pacchetto, e le ore valgono solo con te. Ogni ora prenotata scala 1 ora dal suo portafoglio.")}</p>
 
       {offerte.map((o, i) => {
         const orario = o.prezzo / o.ore;
@@ -5532,120 +5303,115 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
           <div className="blocco" key={o.id} style={{ marginBottom: 12, opacity: o.attiva ? 1 : 0.62 }}>
             <div className="campiAffiancati">
               <div className="campo">
-                <label htmlFor={`nome-${o.id}`}>Nome</label>
+                <label htmlFor={`nome-${o.id}`}>{t("Nome")}</label>
                 <input id={`nome-${o.id}`} value={o.nome} onChange={(e) => aggiorna(o.id, "nome", e.target.value)} />
               </div>
               <div className="campo">
-                <label htmlFor={`ore-${o.id}`}>Ore</label>
+                <label htmlFor={`ore-${o.id}`}>{t("Ore")}</label>
                 <input id={`ore-${o.id}`} type="number" min="1" max={TETTO_ORE_MENSILI} value={o.ore}
                        onChange={(e) => aggiorna(o.id, "ore", Math.max(1, Number(e.target.value) || 1))} />
               </div>
               <div className="campo">
-                <label htmlFor={`prezzo-${o.id}`}>Prezzo totale (€)</label>
+                <label htmlFor={`prezzo-${o.id}`}>{t("Prezzo totale (€)")}</label>
                 <input id={`prezzo-${o.id}`} type="number" min="1" value={o.prezzo}
                        onChange={(e) => aggiorna(o.id, "prezzo", Math.max(1, Number(e.target.value) || 1))} />
               </div>
             </div>
-            <div className="riga"><span>Prezzo orario implicito</span><b className="mn">{eur(orario)} / ora</b></div>
-            <div className="riga"><span>Commissione CORDA ({Math.round(commissione * 100)}%)</span><span className="mn">− {eur(o.prezzo - netto)}</span></div>
-            <div className="riga"><span>Netto per te</span><b className="mn" style={{ color: "var(--verde)" }}>{eur(netto)}</b></div>
+            <div className="riga"><span>{t("Prezzo orario implicito")}</span><b className="mn">{tr(eur(orario))}{" "}{t("/ ora")}</b></div>
+            <div className="riga"><span>{t("Commissione CORDA (")}{tr(Math.round(commissione * 100))}%)</span><span className="mn">− {tr(eur(o.prezzo - netto))}</span></div>
+            <div className="riga"><span>{t("Netto per te")}</span><b className="mn" style={{ color: "var(--verde)" }}>{tr(eur(netto))}</b></div>
             <div className="azioni">
-              <button className="b b-ghost" onClick={() => aggiorna(o.id, "attiva", !o.attiva)}>{o.attiva ? "Disattiva" : "Attiva"}</button>
-              <button className="b b-ghost" onClick={() => duplica(o)}>Duplica</button>
-              <button className="b b-ghost" onClick={() => sposta(i, -1)} disabled={i === 0}>↑ Su</button>
-              <button className="b b-ghost" onClick={() => sposta(i, 1)} disabled={i === offerte.length - 1}>↓ Giù</button>
+              <button className="b b-ghost" onClick={() => aggiorna(o.id, "attiva", !o.attiva)}>{o.attiva ? t("Disattiva") : t("Attiva")}</button>
+              <button className="b b-ghost" onClick={() => duplica(o)}>{t("Duplica")}</button>
+              <button className="b b-ghost" onClick={() => sposta(i, -1)} disabled={i === 0}>{t("↑ Su")}</button>
+              <button className="b b-ghost" onClick={() => sposta(i, 1)} disabled={i === offerte.length - 1}>{t("↓ Giù")}</button>
             </div>
           </div>
         );
       })}
 
-      <div className="stit"><span>Nuovo pacchetto</span></div>
+      <div className="stit"><span>{t("Nuovo pacchetto")}</span></div>
       <div className="blocco">
         <div className="campiAffiancati">
           <div className="campo">
-            <label htmlFor="nuovoNome">Nome descrittivo</label>
-            <input id="nuovoNome" value={bozza.nome} onChange={(e) => setBozza({ ...bozza, nome: e.target.value })} placeholder="es. Preparazione gara" />
+            <label htmlFor="nuovoNome">{t("Nome descrittivo")}</label>
+            <input id="nuovoNome" value={bozza.nome} onChange={(e) => setBozza({ ...bozza, nome: e.target.value })} placeholder={t("es. Preparazione gara")} />
           </div>
           <div className="campo">
-            <label htmlFor="nuovoOre">Ore</label>
+            <label htmlFor="nuovoOre">{t("Ore")}</label>
             <input id="nuovoOre" type="number" min="1" value={bozza.ore} onChange={(e) => setBozza({ ...bozza, ore: Number(e.target.value) || 1 })} />
           </div>
           <div className="campo">
-            <label htmlFor="nuovoPrezzo">Prezzo totale (€)</label>
+            <label htmlFor="nuovoPrezzo">{t("Prezzo totale (€)")}</label>
             <input id="nuovoPrezzo" type="number" min="1" value={bozza.prezzo} onChange={(e) => setBozza({ ...bozza, prezzo: Number(e.target.value) || 1 })} />
           </div>
         </div>
         <div className="azioni">
-          <button className="b b-blu" onClick={crea} disabled={!bozza.nome.trim()}>Crea il pacchetto</button>
+          <button className="b b-blu" onClick={crea} disabled={!bozza.nome.trim()}>{t("Crea il pacchetto")}</button>
         </div>
       </div>
 
-      <div className="stit"><span>Promozioni <TagPiano f="promozioni" /></span></div>
+      <div className="stit"><span>{t("Promozioni")}{" "}<TagPiano f="promozioni" /></span></div>
       <div className="blocco">
         {promo ? (
           <>
             <div className="riga">
-              <span>Attiva</span>
+              <span>{t("Attiva")}</span>
               <span className="mn" style={{ color: "var(--verde)" }}>
-                {promo.tipo === "sconto" ? `−${promo.valore}% fino al ${promo.fino ? fmtData(promo.fino) : "—"}` : `riservata a ${(allievi.find((a) => a.id === promo.allievoId) || {}).nome}`}
+                {promo.tipo === "sconto" ? t("−{0}% fino al {1}", promo.valore, promo.fino ? fmtData(promo.fino) : "—") : t("riservata a {0}", (allievi.find((a) => a.id === promo.allievoId) || {}).nome)}
               </span>
             </div>
-            <div className="azioni"><button className="b b-ghost" onClick={() => setPromo(null)}>Termina la promozione</button></div>
+            <div className="azioni"><button className="b b-ghost" onClick={() => setPromo(null)}>{t("Termina la promozione")}</button></div>
           </>
         ) : (
           <>
             <div className="campo">
-              <label htmlFor="tipoPromo">Tipo</label>
+              <label htmlFor="tipoPromo">{t("Tipo")}</label>
               <select id="tipoPromo" value={nuovaPromo.tipo} onChange={(e) => setNuovaPromo({ ...nuovaPromo, tipo: e.target.value })}>
-                <option value="sconto">Sconto a tempo su tutti i pacchetti</option>
-                <option value="riservata">Pacchetto riservato a un singolo allievo</option>
+                <option value="sconto">{t("Sconto a tempo su tutti i pacchetti")}</option>
+                <option value="riservata">{t("Pacchetto riservato a un singolo allievo")}</option>
               </select>
             </div>
             {nuovaPromo.tipo === "sconto" ? (
               <div className="campiAffiancati">
                 <div className="campo">
-                  <label htmlFor="valPromo">Sconto (%)</label>
+                  <label htmlFor="valPromo">{t("Sconto (%)")}</label>
                   <input id="valPromo" type="number" min="1" max="50" value={nuovaPromo.valore}
                          onChange={(e) => setNuovaPromo({ ...nuovaPromo, valore: Number(e.target.value) || 0 })} />
                 </div>
                 <div className="campo">
-                  <label htmlFor="finoPromo">Fino al</label>
+                  <label htmlFor="finoPromo">{t("Fino al")}</label>
                   <input id="finoPromo" type="date" value={nuovaPromo.fino} onChange={(e) => setNuovaPromo({ ...nuovaPromo, fino: e.target.value })} />
                 </div>
               </div>
             ) : (
               <div className="campo">
-                <label htmlFor="allievoPromo">Allievo</label>
+                <label htmlFor="allievoPromo">{t("Allievo")}</label>
                 <select id="allievoPromo" value={nuovaPromo.allievoId} onChange={(e) => setNuovaPromo({ ...nuovaPromo, allievoId: e.target.value })}>
-                  <option value="">Scegli…</option>
-                  {allievi.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
+                  <option value="">{t("Scegli…")}</option>
+                  {allievi.map((a) => <option key={a.id} value={a.id}>{tr(a.nome)}</option>)}
                 </select>
               </div>
             )}
             <div className="azioni">
               <button className="b b-blu" onClick={() => setPromo(nuovaPromo)}
-                      disabled={nuovaPromo.tipo === "riservata" ? !nuovaPromo.allievoId : !nuovaPromo.fino}>
-                Attiva la promozione
-              </button>
+                      disabled={nuovaPromo.tipo === "riservata" ? !nuovaPromo.allievoId : !nuovaPromo.fino}>{t("Attiva la promozione")}</button>
             </div>
           </>
         )}
       </div>
 
       <div className="stit">
-        <span>Lista d'attesa <TagPiano f="listaAttesa" /></span><span>{LISTA_ATTESA.length} in coda</span>
+        <span>{t("Lista d'attesa")}{" "}<TagPiano f="listaAttesa" /></span><span>{tr(LISTA_ATTESA.length)}{" "}{t("in coda")}</span>
       </div>
       <div className="blocco" style={{ marginBottom: 40 }}>
-        <p className="nota" style={{ marginTop: 0 }}>
-          Quando sei al completo, chi ti cerca non se ne va: si segnala qui e lo richiami tu quando
-          si libera un posto.
-        </p>
+        <p className="nota" style={{ marginTop: 0 }}>{t("Quando sei al completo, chi ti cerca non se ne va: si segnala qui e lo richiami tu quando si libera un posto.")}</p>
         {LISTA_ATTESA.map((w) => (
           <div className="recens" key={w.id}>
             <div className="recmeta">
-              <span><b>{w.nome}</b></span><span>{w.ir} iR</span><span>segnalato il {fmtData(w.quando)}</span>
+              <span><b>{tr(w.nome)}</b></span><span>{tr(w.ir)}{" "}{t("iR")}</span><span>{t("segnalato il")}{" "}{tr(fmtData(w.quando))}</span>
             </div>
-            <p>{w.nota}</p>
+            <p>{tr(w.nota)}</p>
           </div>
         ))}
       </div>
@@ -5658,54 +5424,51 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
 function CoachProfilo({ coach, profilo, setProfilo }) {
   const [anteprima, setAnteprima] = useState(false);
   const [copiato, setCopiato] = useState(false);
-  const link = `corda.gg/c/${coach.tag}`;
+  const link = t("corda.gg/c/{0}", coach.tag);
   const set = (k, v) => setProfilo((prev) => ({ ...prev, [k]: v }));
 
   if (anteprima)
     return (
       <div className="w">
-        <button className="indietro" onClick={() => setAnteprima(false)}>← Torna al profilo</button>
+        <button className="indietro" onClick={() => setAnteprima(false)}>{t("← Torna al profilo")}</button>
         <div className="notaBox" style={{ marginTop: 6 }}>
-          <p><b>Così ti vede un pilota.</b> Dati verificati e dichiarazioni restano separati: è la
-            regola su cui è costruita CORDA, e vale anche per te.</p>
+          <p><b>{t("Così ti vede un pilota.")}</b>{" "}{t("Dati verificati e dichiarazioni restano separati: è la regola su cui è costruita CORDA, e vale anche per te.")}</p>
         </div>
 
         <div className="acqTesta" style={{ marginTop: 20 }}>
           <Identita numero={profilo.numero} foto={profilo.foto} cat={coach.cat[0]} nome={profilo.nome} taglia="lg" banda={profilo.banda} />
-          <div><h2 style={{ fontSize: 26 }}>{profilo.nome}</h2><div className="nota" style={{ marginTop: 4 }}>{coach.ir} iR</div></div>
+          <div><h2 style={{ fontSize: 26 }}>{tr(profilo.nome)}</h2><div className="nota" style={{ marginTop: 4 }}>{tr(coach.ir)}{" "}{t("iR")}</div></div>
         </div>
         <div className="blocco">
-          <div className="riga"><span>Licenza</span><span>{coach.lic} <Fonte tipo="verificato" /></span></div>
-          <div className="riga"><span>Anni su iRacing</span><span>10 <Fonte tipo="verificato" /></span></div>
-          <div className="riga"><span>iRating</span><span>{coach.ir} <Fonte tipo="verificato" /></span></div>
-          <div className="riga"><span>Fascia di allievi</span><span>{FASCE_FRASE[profilo.fasciaDichiarata]} <Fonte tipo="dichiarato" /></span></div>
-          <div className="riga"><span>Vetture</span><span style={{ textAlign: "right" }}>{profilo.auto} <Fonte tipo="dichiarato" /></span></div>
+          <div className="riga"><span>{t("Licenza")}</span><span>{tr(coach.lic)} <Fonte tipo="verificato" /></span></div>
+          <div className="riga"><span>{t("Anni su iRacing")}</span><span>10 <Fonte tipo="verificato" /></span></div>
+          <div className="riga"><span>{t("iRating")}</span><span>{tr(coach.ir)} <Fonte tipo="verificato" /></span></div>
+          <div className="riga"><span>{t("Fascia di allievi")}</span><span>{tr(FASCE_FRASE[profilo.fasciaDichiarata])} <Fonte tipo="dichiarato" /></span></div>
+          <div className="riga"><span>{t("Vetture")}</span><span style={{ textAlign: "right" }}>{tr(profilo.auto)} <Fonte tipo="dichiarato" /></span></div>
         </div>
 
-        <div className="stit"><span>Risultati degli allievi</span><span>variazione iRating mediana</span></div>
+        <div className="stit"><span>{t("Risultati degli allievi")}</span><span>{t("variazione iRating mediana")}</span></div>
         <div className="blocco">
           {FASCE.map((f) => {
             const d = coach.fasce[f.k];
             return (
               <div className="riga" key={f.k}>
-                <span>{f.l}</span>
+                <span>{tr(f.l)}</span>
                 {d
-                  ? <b className="mn" style={{ color: "var(--verde)" }}>+{d[0]} iR · {d[1]} gg · {d[2]} allievi</b>
-                  : <span className="nn">nessun allievo tracciato in questa fascia</span>}
+                  ? <b className="mn" style={{ color: "var(--verde)" }}>+{tr(d[0])}{" "}{t("iR ·")}{" "}{tr(d[1])}{" "}{t("gg ·")}{" "}{tr(d[2])}{" "}{t("allievi")}</b>
+                  : <span className="nn">{t("nessun allievo tracciato in questa fascia")}</span>}
               </div>
             );
           })}
-          <p className="nota">
-            Dove non c'è storico non c'è un numero: meglio una riga vuota che una media costruita su
-            un allievo solo. <Fonte tipo="verificato" />
+          <p className="nota">{t("Dove non c'è storico non c'è un numero: meglio una riga vuota che una media costruita su un allievo solo.")}{" "}<Fonte tipo="verificato" />
           </p>
         </div>
 
-        <div className="stit"><span>Come lavora</span></div>
+        <div className="stit"><span>{t("Come lavora")}</span></div>
         <div className="blocco" style={{ marginBottom: 40 }}>
-          <p style={{ fontSize: 14.5, lineHeight: 1.65 }}>{profilo.bio}</p>
+          <p style={{ fontSize: 14.5, lineHeight: 1.65 }}>{tr(profilo.bio)}</p>
           <ul className="regole" style={{ marginTop: 14 }}>
-            {coach.metodo.map((m) => <li key={m}>{m}</li>)}
+            {coach.metodo.map((m) => <li key={m}>{tr(m)}</li>)}
           </ul>
         </div>
       </div>
@@ -5713,7 +5476,7 @@ function CoachProfilo({ coach, profilo, setProfilo }) {
 
   return (
     <div className="w">
-      <div className="paginaTesta"><h1 className="paginaTitolo">Profilo</h1><span className="paginaConta">quello che vede il pilota</span></div>
+      <div className="paginaTesta"><h1 className="paginaTitolo">{t("Profilo")}</h1><span className="paginaConta">{t("quello che vede il pilota")}</span></div>
       <div className="blocco" style={{ marginBottom: 14 }}>
         <EditorIdentita numero={profilo.numero} setNumero={(v) => set("numero", v)}
                         foto={profilo.foto} setFoto={(v) => set("foto", v)} cat={coach.cat[0]} nome={profilo.nome}
@@ -5721,65 +5484,58 @@ function CoachProfilo({ coach, profilo, setProfilo }) {
       </div>
       <div className="blocco">
         <div className="campo">
-          <label htmlFor="pNome">Nome</label>
+          <label htmlFor="pNome">{t("Nome")}</label>
           <input id="pNome" value={profilo.nome} onChange={(e) => set("nome", e.target.value)} />
         </div>
         <div className="campo">
-          <label htmlFor="pBio">Bio</label>
+          <label htmlFor="pBio">{t("Bio")}</label>
           <textarea id="pBio" value={profilo.bio} onChange={(e) => set("bio", e.target.value)} />
         </div>
         <div className="campo">
-          <label htmlFor="pAuto">Vetture e categorie</label>
+          <label htmlFor="pAuto">{t("Vetture e categorie")}</label>
           <input id="pAuto" value={profilo.auto} onChange={(e) => set("auto", e.target.value)} />
         </div>
         <div className="campiAffiancati">
           <div className="campo">
-            <label htmlFor="pLingue">Lingue</label>
+            <label htmlFor="pLingue">{t("Lingue")}</label>
             <input id="pLingue" value={profilo.lingue} onChange={(e) => set("lingue", e.target.value)} />
           </div>
           <div className="campo">
-            <label htmlFor="pFuso">Fuso orario</label>
+            <label htmlFor="pFuso">{t("Fuso orario")}</label>
             <select id="pFuso" value={profilo.fuso} onChange={(e) => set("fuso", e.target.value)}>
-              {FUSI.map((f) => <option key={f} value={f}>{f}</option>)}
+              {FUSI.map((f) => <option key={f} value={f}>{tr(f)}</option>)}
             </select>
           </div>
         </div>
         <div className="campo">
-          <label htmlFor="pFascia">Fascia di allievi a cui ti rivolgi</label>
+          <label htmlFor="pFascia">{t("Fascia di allievi a cui ti rivolgi")}</label>
           <select id="pFascia" value={profilo.fasciaDichiarata} onChange={(e) => set("fasciaDichiarata", e.target.value)}>
-            {FASCE.map((f) => <option key={f.k} value={f.k}>{f.l}</option>)}
+            {FASCE.map((f) => <option key={f.k} value={f.k}>{tr(f.l)}</option>)}
           </select>
         </div>
         <div className="campo">
-          <label>Foto</label>
+          <label>{t("Foto")}</label>
           <div className="lockbox" style={{ padding: 14 }}>
-            <span className="ccsm">Caricamento foto <TagAnteprima /> — serve lo storage, non ancora collegato.</span>
+            <span className="ccsm">{t("Caricamento foto")}{" "}<TagAnteprima />{" "}{t("— serve lo storage, non ancora collegato.")}</span>
           </div>
         </div>
-        <p className="nota">
-          Quello che scrivi qui è una <b>dichiarazione</b> e viene mostrato come tale. Licenza, anni
-          di account e iRating arrivano invece da iRacing e restano marcati come verificati: non
-          puoi modificarli, ed è esattamente il motivo per cui valgono qualcosa.
-        </p>
+        <p className="nota">{t("Quello che scrivi qui è una")}{" "}<b>{t("dichiarazione")}</b>{" "}{t("e viene mostrato come tale. Licenza, anni di account e iRating arrivano invece da iRacing e restano marcati come verificati: non puoi modificarli, ed è esattamente il motivo per cui valgono qualcosa.")}</p>
         <div className="azioni">
-          <button className="b b-blu" onClick={() => setAnteprima(true)}>Anteprima pagina pubblica</button>
+          <button className="b b-blu" onClick={() => setAnteprima(true)}>{t("Anteprima pagina pubblica")}</button>
         </div>
       </div>
 
-      <div className="stit"><span>Link pubblico</span></div>
+      <div className="stit"><span>{t("Link pubblico")}</span></div>
       <div className="blocco" style={{ marginBottom: 40 }}>
         <div className="riga">
-          <span style={{ minWidth: 0, wordBreak: "break-all" }}>{link}</span>
-          <button className="apri" style={{ flex: "none" }} onClick={() => setCopiato(true)}>{copiato ? "Copiato" : "Copia"}</button>
+          <span style={{ minWidth: 0, wordBreak: "break-all" }}>{tr(link)}</span>
+          <button className="apri" style={{ flex: "none" }} onClick={() => setCopiato(true)}>{copiato ? t("Copiato") : t("Copia")}</button>
         </div>
         <div className="riga">
-          <span>Visite negli ultimi 30 giorni <TagAnteprima /></span>
-          <span className="nn">nessun dato: il conteggio non è ancora attivo</span>
+          <span>{t("Visite negli ultimi 30 giorni")}{" "}<TagAnteprima /></span>
+          <span className="nn">{t("nessun dato: il conteggio non è ancora attivo")}</span>
         </div>
-        <p className="nota">
-          Mettilo nel tuo Discord o nella descrizione dei video: chi arriva da lì vede la tua pagina
-          con i dati verificati, non uno screenshot che potrebbe aver fatto chiunque.
-        </p>
+        <p className="nota">{t("Mettilo nel tuo Discord o nella descrizione dei video: chi arriva da lì vede la tua pagina con i dati verificati, non uno screenshot che potrebbe aver fatto chiunque.")}</p>
       </div>
     </div>
   );
@@ -5810,71 +5566,60 @@ function CoachMessaggi({ allievi, allieviAttivi, chatMessaggi, aggiornaMessaggi 
 
   return (
     <div className="w">
-      <div className="stit" style={{ marginTop: 26 }}><span>Conversazioni</span><span>{allieviAttivi.length} allievi attivi</span></div>
+      <div className="stit" style={{ marginTop: 26 }}><span>{t("Conversazioni")}</span><span>{tr(allieviAttivi.length)}{" "}{t("allievi attivi")}</span></div>
       <div className="filtriNote">
         {allievi.map((x) => (
-          <button key={x.id} data-on={aperto === x.id ? "1" : "0"} onClick={() => setAperto(x.id)}>{x.nome}</button>
+          <button key={x.id} data-on={aperto === x.id ? "1" : "0"} onClick={() => setAperto(x.id)}>{tr(x.nome)}</button>
         ))}
       </div>
 
       <div className="blocco" style={{ marginTop: 12 }}>
         {!collegato && (
-          <VuotoEsplicito>
-            In questa demo è collegato il thread reale con {ALLIEVI_COACH[0].nome} — lo stesso che
-            lui vede dal suo lato. Per gli altri allievi la conversazione è vuota: preferiamo una
-            schermata vuota a una finta.
-          </VuotoEsplicito>
+          <VuotoEsplicito>{t("In questa demo è collegato il thread reale con")}{" "}{tr(ALLIEVI_COACH[0].nome)}{" "}{t("— lo stesso che lui vede dal suo lato. Per gli altri allievi la conversazione è vuota: preferiamo una schermata vuota a una finta.")}</VuotoEsplicito>
         )}
         {collegato && messaggi.map((m) => (
           <div className="msgRiga" key={m.id} data-da={m.da}>
-            <div className="msgBolla">{m.testo}</div>
+            <div className="msgBolla">{tr(m.testo)}</div>
           </div>
         ))}
         {collegato && (
           <>
             <div className="campo" style={{ marginTop: 14 }}>
-              <label htmlFor="msgCoach">Scrivi a {a.nome}</label>
-              <textarea id="msgCoach" value={bozza} onChange={(e) => setBozza(e.target.value)} placeholder="Il messaggio arriva davvero nel suo percorso." />
+              <label htmlFor="msgCoach">{t("Scrivi a")}{" "}{tr(a.nome)}</label>
+              <textarea id="msgCoach" value={bozza} onChange={(e) => setBozza(e.target.value)} placeholder={t("Il messaggio arriva davvero nel suo percorso.")} />
             </div>
             <div className="azioni">
-              <button className="b b-blu" onClick={invia} disabled={!bozza.trim()}>Invia</button>
+              <button className="b b-blu" onClick={invia} disabled={!bozza.trim()}>{t("Invia")}</button>
             </div>
-            <p className="nota">
-              Dal suo lato ogni messaggio può essere salvato come nota: la logistica resta qui,
-              non su Discord dove si perde.
-            </p>
+            <p className="nota">{t("Dal suo lato ogni messaggio può essere salvato come nota: la logistica resta qui, non su Discord dove si perde.")}</p>
           </>
         )}
       </div>
 
-      <div className="stit"><span>Promemoria automatici <TagAnteprima /></span></div>
+      <div className="stit"><span>{t("Promemoria automatici")}{" "}<TagAnteprima /></span></div>
       <div className="blocco">
-        <p className="nota" style={{ marginTop: 0 }}>
-          Le impostazioni si salvano, l'invio no: il canale di notifica non è ancora collegato.
-          Quando lo sarà, questi sono gli orari con cui partirà.
-        </p>
+        <p className="nota" style={{ marginTop: 0 }}>{t("Le impostazioni si salvano, l'invio no: il canale di notifica non è ancora collegato. Quando lo sarà, questi sono gli orari con cui partirà.")}</p>
         {PROMEMORIA_ORE.map((h) => (
           <OpzioneCheck key={h} checked={h === 24 ? promemoria.h24 : promemoria.h1}
                         onChange={() => setPromemoria((p) => (h === 24 ? { ...p, h24: !p.h24 } : { ...p, h1: !p.h1 }))}>
-            <span>Avvisa l'allievo {h} {h === 1 ? "ora" : "ore"} prima della sessione</span>
+            <span>{t("Avvisa l'allievo")}{" "}{tr(h)} {h === 1 ? t("ora") : t("ore")}{" "}{t("prima della sessione")}</span>
           </OpzioneCheck>
         ))}
       </div>
 
-      <div className="stit"><span>Messaggio a tutti gli allievi attivi <TagAnteprima /></span></div>
+      <div className="stit"><span>{t("Messaggio a tutti gli allievi attivi")}{" "}<TagAnteprima /></span></div>
       <div className="blocco" style={{ marginBottom: 40 }}>
         <div className="campo">
-          <label htmlFor="msgGruppo">Un solo messaggio, {allieviAttivi.length} destinatari</label>
+          <label htmlFor="msgGruppo">{t("Un solo messaggio,")}{" "}{tr(allieviAttivi.length)}{" "}{t("destinatari")}</label>
           <textarea id="msgGruppo" value={gruppo} onChange={(e) => { setGruppo(e.target.value); setGruppoInviato(false); }}
-                    placeholder="es. Questa settimana sposto le sessioni del martedì al mercoledì." />
+                    placeholder={t("es. Questa settimana sposto le sessioni del martedì al mercoledì.")} />
         </div>
         <div className="azioni">
-          <button className="b b-ghost" onClick={() => setGruppoInviato(true)} disabled={!gruppo.trim()}>Invia a tutti</button>
+          <button className="b b-ghost" onClick={() => setGruppoInviato(true)} disabled={!gruppo.trim()}>{t("Invia a tutti")}</button>
         </div>
         {gruppoInviato && (
           <div className="notaBox ambra" style={{ marginTop: 12 }}>
-            <p><b>Non è partito niente.</b> L'invio di gruppo non è ancora realizzato: qui vedi
-              come sarà, ma nessuno dei tuoi allievi ha ricevuto questo messaggio.</p>
+            <p><b>{t("Non è partito niente.")}</b>{" "}{t("L'invio di gruppo non è ancora realizzato: qui vedi come sarà, ma nessuno dei tuoi allievi ha ricevuto questo messaggio.")}</p>
           </div>
         )}
       </div>
@@ -5886,7 +5631,7 @@ function CoachMessaggi({ allievi, allieviAttivi, chatMessaggi, aggiornaMessaggi 
 
 function CoachCompensi({ compensiAnno, totaleAnno, nettoAnno, maturatoMese, inAttesa, inAttesaMese, nomeAllievo }) {
   const [raggruppa, setRaggruppa] = useState("sessione"); // sessione | allievo | mese
-  const [dati, setDati] = useState({ cf: "BRTMRC88M01F205X", piva: "", indirizzo: "Via Roma 12, 20121 Milano" });
+  const [dati, setDati] = useState({ cf: t("BRTMRC88M01F205X"), piva: "", indirizzo: t("Via Roma 12, 20121 Milano") });
   const piano = PIANO_COACH_DEMO;
   const quota = totaleAnno / SOGLIA_FISCALE_EUR;
   const vicino = quota >= AVVISO_SOGLIA_PCT;
@@ -5901,56 +5646,51 @@ function CoachCompensi({ compensiAnno, totaleAnno, nettoAnno, maturatoMese, inAt
 
   return (
     <div className="w">
-      <div className="stit" style={{ marginTop: 26 }}><span>Compensi {ANNO_DEMO}</span><span>{compensiAnno.length} sessioni</span></div>
+      <div className="stit" style={{ marginTop: 26 }}><span>{t("Compensi")}{" "}{tr(ANNO_DEMO)}</span><span>{tr(compensiAnno.length)}{" "}{t("sessioni")}</span></div>
       <div className="kpigrid">
         <div className="kbox">
-          <div className="klab">Totale lordo</div>
-          <div className="kval">{eur(totaleAnno)}</div>
-          <div className="ccsm" style={{ marginTop: 6 }}>netto {eur(nettoAnno)} · commissione {Math.round(COMMISSIONI_PIANO[piano] * 100)}%</div>
+          <div className="klab">{t("Totale lordo")}</div>
+          <div className="kval">{tr(eur(totaleAnno))}</div>
+          <div className="ccsm" style={{ marginTop: 6 }}>{t("netto")}{" "}{tr(eur(nettoAnno))}{" "}{t("· commissione")}{" "}{tr(Math.round(COMMISSIONI_PIANO[piano] * 100))}%</div>
         </div>
         <div className="kbox">
-          <div className="klab">In attesa di liquidazione</div>
-          <div className="kval">{eur(inAttesa)}</div>
-          <div className="ccsm" style={{ marginTop: 6 }}>di cui {eur(inAttesaMese)} del mese in corso · {eur(maturatoMese)} maturati in tutto ad agosto</div>
+          <div className="klab">{t("In attesa di liquidazione")}</div>
+          <div className="kval">{tr(eur(inAttesa))}</div>
+          <div className="ccsm" style={{ marginTop: 6 }}>{t("di cui")}{" "}{tr(eur(inAttesaMese))}{" "}{t("del mese in corso ·")}{" "}{tr(eur(maturatoMese))}{" "}{t("maturati in tutto ad agosto")}</div>
         </div>
       </div>
 
-      <div className="stit"><span>Contatore soglia fiscale</span><span>promemoria, non consulenza</span></div>
+      <div className="stit"><span>{t("Contatore soglia fiscale")}</span><span>{t("promemoria, non consulenza")}</span></div>
       <div className={`blocco ${vicino ? "" : ""}`}>
         <div className="orebar" style={{ marginTop: 0 }}>
           <i className="orebarfill" style={{ width: `${Math.min(100, quota * 100)}%`, background: vicino ? "var(--ambra)" : "var(--verde)" }} />
         </div>
         <div className="riga" style={{ marginTop: 10 }}>
-          <span>Compensi {ANNO_DEMO}</span>
-          <b className="mn">{eur(totaleAnno)} su {eur(SOGLIA_FISCALE_EUR)}</b>
+          <span>{t("Compensi")}{" "}{tr(ANNO_DEMO)}</span>
+          <b className="mn">{tr(eur(totaleAnno))}{" "}{t("su")}{" "}{tr(eur(SOGLIA_FISCALE_EUR))}</b>
         </div>
         <div className="notaBox ambra" style={{ marginTop: 12 }}>
           <p>
-            <b>Avvertenza.</b> Questo contatore è un promemoria informativo, non consulenza fiscale.
-            La soglia di {eur(SOGLIA_FISCALE_EUR)} è impostata come variabile di configurazione e
-            <b> va confermata con un commercialista</b>: la tua situazione può essere diversa
-            (altri redditi, regime già aperto, contributi). CORDA non ti dice cosa fare, ti dice
-            solo a che punto sei.
-          </p>
+            <b>{t("Avvertenza.")}</b>{" "}{t("Questo contatore è un promemoria informativo, non consulenza fiscale. La soglia di")}{" "}{tr(eur(SOGLIA_FISCALE_EUR))}{" "}{t("è impostata come variabile di configurazione e")}<b>{" "}{t("va confermata con un commercialista")}</b>{t(": la tua situazione può essere diversa (altri redditi, regime già aperto, contributi). CORDA non ti dice cosa fare, ti dice solo a che punto sei.")}</p>
         </div>
       </div>
 
-      <div className="stit"><span>Estratto</span></div>
+      <div className="stit"><span>{t("Estratto")}</span></div>
       <div className="filtriNote">
-        {[["sessione", "Per sessione"], ["allievo", "Per allievo"], ["mese", "Per mese"]].map(([k, l]) => (
-          <button key={k} data-on={raggruppa === k ? "1" : "0"} onClick={() => setRaggruppa(k)}>{l}</button>
+        {[["sessione", t("Per sessione")], ["allievo", t("Per allievo")], ["mese", t("Per mese")]].map(([k, l]) => (
+          <button key={k} data-on={raggruppa === k ? "1" : "0"} onClick={() => setRaggruppa(k)}>{tr(l)}</button>
         ))}
       </div>
 
       {raggruppa === "sessione" && (
         <div className="tab tab4" style={{ marginTop: 12 }}>
-          <div className="tabTesta"><span>Data</span><span>Allievo</span><span>Lordo / netto</span><span>Stato</span></div>
+          <div className="tabTesta"><span>{t("Data")}</span><span>{t("Allievo")}</span><span>{t("Lordo / netto")}</span><span>{t("Stato")}</span></div>
           {compensiAnno.slice().reverse().map((k) => (
             <div className="tabRiga" key={k.id}>
-              <span><i className="et">Data</i>{fmtData(k.data)}</span>
-              <span><i className="et">Allievo</i>{nomeAllievo(k.allievoId)}</span>
-              <span><i className="et">Lordo / netto</i>{eur(k.lordo)} <span className="nn">/ {eur(nettoCoach(k.lordo, piano))}</span></span>
-              <span><i className="et">Stato</i><span className={`statoPag ${k.stato}`}>{STATO_COMPENSO[k.stato]}</span></span>
+              <span><i className="et">{t("Data")}</i>{tr(fmtData(k.data))}</span>
+              <span><i className="et">{t("Allievo")}</i>{tr(nomeAllievo(k.allievoId))}</span>
+              <span><i className="et">{t("Lordo / netto")}</i>{tr(eur(k.lordo))} <span className="nn">/ {tr(eur(nettoCoach(k.lordo, piano)))}</span></span>
+              <span><i className="et">{t("Stato")}</i><span className={`statoPag ${k.stato}`}>{tr(STATO_COMPENSO[k.stato])}</span></span>
             </div>
           ))}
         </div>
@@ -5958,12 +5698,12 @@ function CoachCompensi({ compensiAnno, totaleAnno, nettoAnno, maturatoMese, inAt
 
       {raggruppa === "allievo" && (
         <div className="tab tab3" style={{ marginTop: 12 }}>
-          <div className="tabTesta"><span>Allievo</span><span>Sessioni</span><span>Lordo</span></div>
+          <div className="tabTesta"><span>{t("Allievo")}</span><span>{t("Sessioni")}</span><span>{t("Lordo")}</span></div>
           {Object.keys(perAllievo).map((id) => (
             <div className="tabRiga" key={id}>
-              <span><i className="et">Allievo</i>{nomeAllievo(id)}</span>
-              <span><i className="et">Sessioni</i>{compensiAnno.filter((k) => k.allievoId === id).length}</span>
-              <span><i className="et">Lordo</i>{eur(perAllievo[id])}</span>
+              <span><i className="et">{t("Allievo")}</i>{tr(nomeAllievo(id))}</span>
+              <span><i className="et">{t("Sessioni")}</i>{tr(compensiAnno.filter((k) => k.allievoId === id).length)}</span>
+              <span><i className="et">{t("Lordo")}</i>{tr(eur(perAllievo[id]))}</span>
             </div>
           ))}
         </div>
@@ -5971,49 +5711,43 @@ function CoachCompensi({ compensiAnno, totaleAnno, nettoAnno, maturatoMese, inAt
 
       {raggruppa === "mese" && (
         <div className="tab tab3" style={{ marginTop: 12 }}>
-          <div className="tabTesta"><span>Mese</span><span>Sessioni</span><span>Lordo</span></div>
+          <div className="tabTesta"><span>{t("Mese")}</span><span>{t("Sessioni")}</span><span>{t("Lordo")}</span></div>
           {Object.keys(perMese).sort().reverse().map((m) => (
             <div className="tabRiga" key={m}>
-              <span><i className="et">Mese</i>{m}</span>
-              <span><i className="et">Sessioni</i>{compensiAnno.filter((k) => k.data.slice(0, 7) === m).length}</span>
-              <span><i className="et">Lordo</i>{eur(perMese[m])}</span>
+              <span><i className="et">{t("Mese")}</i>{tr(m)}</span>
+              <span><i className="et">{t("Sessioni")}</i>{tr(compensiAnno.filter((k) => k.data.slice(0, 7) === m).length)}</span>
+              <span><i className="et">{t("Lordo")}</i>{tr(eur(perMese[m]))}</span>
             </div>
           ))}
         </div>
       )}
 
-      <div className="stit"><span>Documenti</span></div>
+      <div className="stit"><span>{t("Documenti")}</span></div>
       <div className="blocco">
         <div className="riga">
-          <span>Ricevute e fatture generate dalla piattaforma <TagAnteprima /></span>
-          <span className="nn">non ancora attivo</span>
+          <span>{t("Ricevute e fatture generate dalla piattaforma")}{" "}<TagAnteprima /></span>
+          <span className="nn">{t("non ancora attivo")}</span>
         </div>
         <div className="riga">
-          <span>Export annuale per il commercialista (CSV/PDF) <TagAnteprima /> <TagPiano f="export" /></span>
-          <span className="nn">non ancora attivo</span>
+          <span>{t("Export annuale per il commercialista (CSV/PDF)")}{" "}<TagAnteprima /> <TagPiano f="export" /></span>
+          <span className="nn">{t("non ancora attivo")}</span>
         </div>
-        <p className="nota">
-          Generare documenti fiscali validi non è una schermata: è una responsabilità. Finché non è
-          fatta bene, qui non trovi un bottone che finge di funzionare.
-        </p>
+        <p className="nota">{t("Generare documenti fiscali validi non è una schermata: è una responsabilità. Finché non è fatta bene, qui non trovi un bottone che finge di funzionare.")}</p>
       </div>
 
-      <div className="stit"><span>I tuoi dati fiscali</span></div>
+      <div className="stit"><span>{t("I tuoi dati fiscali")}</span></div>
       <div className="blocco" style={{ marginBottom: 40 }}>
-        <p className="nota" style={{ marginTop: 0 }}>
-          Servono alla piattaforma per gli obblighi di comunicazione: senza questi, i compensi non
-          possono essere liquidati.
-        </p>
+        <p className="nota" style={{ marginTop: 0 }}>{t("Servono alla piattaforma per gli obblighi di comunicazione: senza questi, i compensi non possono essere liquidati.")}</p>
         <div className="campo">
-          <label htmlFor="fCf">Codice fiscale</label>
+          <label htmlFor="fCf">{t("Codice fiscale")}</label>
           <input id="fCf" value={dati.cf} onChange={(e) => setDati({ ...dati, cf: e.target.value })} />
         </div>
         <div className="campo">
-          <label htmlFor="fPiva">Partita IVA (se la hai)</label>
-          <input id="fPiva" value={dati.piva} onChange={(e) => setDati({ ...dati, piva: e.target.value })} placeholder="Nessuna: compenso occasionale" />
+          <label htmlFor="fPiva">{t("Partita IVA (se la hai)")}</label>
+          <input id="fPiva" value={dati.piva} onChange={(e) => setDati({ ...dati, piva: e.target.value })} placeholder={t("Nessuna: compenso occasionale")} />
         </div>
         <div className="campo">
-          <label htmlFor="fInd">Dati di fatturazione</label>
+          <label htmlFor="fInd">{t("Dati di fatturazione")}</label>
           <input id="fInd" value={dati.indirizzo} onChange={(e) => setDati({ ...dati, indirizzo: e.target.value })} />
         </div>
       </div>
@@ -6030,100 +5764,87 @@ function CoachRisultati({ coach, allievi, allieviAttivi, aRischio, compensiAnno,
 
   return (
     <div className="w">
-      <div className="stit" style={{ marginTop: 26 }}><span>Il tuo riepilogo</span><span>{ANNO_DEMO}</span></div>
+      <div className="stit" style={{ marginTop: 26 }}><span>{t("Il tuo riepilogo")}</span><span>{tr(ANNO_DEMO)}</span></div>
       <div className="kpigrid">
         <div className="kbox">
-          <div className="klab">Sessioni svolte</div>
-          <div className="kval">{sessioni}</div>
-          <div className="ccsm" style={{ marginTop: 6 }}>calcolate dalle sessioni pagate</div>
+          <div className="klab">{t("Sessioni svolte")}</div>
+          <div className="kval">{tr(sessioni)}</div>
+          <div className="ccsm" style={{ marginTop: 6 }}>{t("calcolate dalle sessioni pagate")}</div>
         </div>
         <div className="kbox">
-          <div className="klab">Allievi seguiti</div>
-          <div className="kval">{allievi.length}</div>
-          <div className="ccsm" style={{ marginTop: 6 }}>{allieviAttivi.length} attivi ora</div>
+          <div className="klab">{t("Allievi seguiti")}</div>
+          <div className="kval">{tr(allievi.length)}</div>
+          <div className="ccsm" style={{ marginTop: 6 }}>{tr(allieviAttivi.length)}{" "}{t("attivi ora")}</div>
         </div>
         <div className="kbox">
-          <div className="klab">Tasso di ritorno</div>
-          <div className="kval">{tassoRitorno}%</div>
-          <div className="ccsm" style={{ marginTop: 6 }}>allievi tornati dopo la prima sessione</div>
+          <div className="klab">{t("Tasso di ritorno")}</div>
+          <div className="kval">{tr(tassoRitorno)}%</div>
+          <div className="ccsm" style={{ marginTop: 6 }}>{t("allievi tornati dopo la prima sessione")}</div>
         </div>
         <div className="kbox">
-          <div className="klab">No-show</div>
+          <div className="klab">{t("No-show")}</div>
           <div className="kval">0</div>
-          <div className="ccsm" style={{ marginTop: 6 }}>nessuna contestazione aperta</div>
+          <div className="ccsm" style={{ marginTop: 6 }}>{t("nessuna contestazione aperta")}</div>
         </div>
       </div>
 
-      <div className="stit"><span>Dove sei forte</span><span>variazione iRating mediana <TagAnteprima /></span></div>
+      <div className="stit"><span>{t("Dove sei forte")}</span><span>{t("variazione iRating mediana")}{" "}<TagAnteprima /></span></div>
       <div className="blocco">
         {FASCE.map((f) => {
           const d = coach.fasce[f.k];
           return (
             <div className="riga" key={f.k}>
-              <span>{f.l}</span>
+              <span>{tr(f.l)}</span>
               {d
-                ? <b className="mn" style={{ color: "var(--verde)" }}>+{d[0]} iR · {d[1]} gg · {d[2]} allievi</b>
-                : <span className="nn">nessun allievo tracciato</span>}
+                ? <b className="mn" style={{ color: "var(--verde)" }}>+{tr(d[0])}{" "}{t("iR ·")}{" "}{tr(d[1])}{" "}{t("gg ·")}{" "}{tr(d[2])}{" "}{t("allievi")}</b>
+                : <span className="nn">{t("nessun allievo tracciato")}</span>}
             </div>
           );
         })}
-        <p className="nota">
-          Questi numeri dipendono dall'integrazione iRacing, che non c'è ancora: nella demo sono
-          dati di esempio. Quando l'integrazione ci sarà, saranno l'unica cosa che un pilota guarda
-          davvero prima di scegliere.
-        </p>
+        <p className="nota">{t("Questi numeri dipendono dall'integrazione iRacing, che non c'è ancora: nella demo sono dati di esempio. Quando l'integrazione ci sarà, saranno l'unica cosa che un pilota guarda davvero prima di scegliere.")}</p>
       </div>
 
-      <div className="stit"><span>Confronto fra i tuoi allievi <TagAnteprima /> <TagPiano f="confronto" /></span></div>
+      <div className="stit"><span>{t("Confronto fra i tuoi allievi")}{" "}<TagAnteprima /> <TagPiano f="confronto" /></span></div>
       <div className="tab tab4">
-        <div className="tabTesta"><span>Allievo</span><span>iRating</span><span>Sessioni</span><span>Andamento</span></div>
+        <div className="tabTesta"><span>{t("Allievo")}</span><span>{t("iRating")}</span><span>{t("Sessioni")}</span><span>{t("Andamento")}</span></div>
         {allievi.map((a) => (
           <button className="tabRiga cliccabile" key={a.id} onClick={() => apriAllievo(a.id)}>
-            <span><i className="et">Allievo</i><b>{a.nome}</b></span>
-            <span><i className="et">iRating</i>{a.ir} iR</span>
-            <span><i className="et">Sessioni</i>{a.sessioni}</span>
-            <span><i className="et">Andamento</i><Spark curva={a.curva} start={a.curvaStart} w={90} h={26} /></span>
+            <span><i className="et">{t("Allievo")}</i><b>{tr(a.nome)}</b></span>
+            <span><i className="et">{t("iRating")}</i>{tr(a.ir)}{" "}{t("iR")}</span>
+            <span><i className="et">{t("Sessioni")}</i>{tr(a.sessioni)}</span>
+            <span><i className="et">{t("Andamento")}</i><Spark curva={a.curva} start={a.curvaStart} w={90} h={26} /></span>
           </button>
         ))}
       </div>
 
-      <div className="stit"><span>A rischio abbandono <TagPiano f="abbandono" /></span></div>
+      <div className="stit"><span>{t("A rischio abbandono")}{" "}<TagPiano f="abbandono" /></span></div>
       <div className="blocco">
-        {aRischio.length === 0 && <VuotoEsplicito>Nessun allievo fermo da più di {SETTIMANE_RISCHIO_ABBANDONO} settimane.</VuotoEsplicito>}
+        {aRischio.length === 0 && <VuotoEsplicito>{t("Nessun allievo fermo da più di")}{" "}{tr(SETTIMANE_RISCHIO_ABBANDONO)}{" "}{t("settimane.")}</VuotoEsplicito>}
         {aRischio.map((a) => (
           <div className="riga" key={a.id}>
-            <span>{a.nome} <span className="nn">· ultima sessione {fmtData(a.ultimaSessione)}</span></span>
-            <button className="apri" style={{ flex: "none" }} onClick={() => apriAllievo(a.id)}>
-              fermo da {settimaneDa(a.ultimaSessione)} settimane →
-            </button>
+            <span>{tr(a.nome)} <span className="nn">{t("· ultima sessione")}{" "}{tr(fmtData(a.ultimaSessione))}</span></span>
+            <button className="apri" style={{ flex: "none" }} onClick={() => apriAllievo(a.id)}>{t("fermo da")}{" "}{tr(settimaneDa(a.ultimaSessione))}{" "}{t("settimane →")}</button>
           </div>
         ))}
       </div>
 
       {/* 12. telemetria: abbozzo visivo, non implementata */}
-      <div className="stit"><span>Telemetria <TagAnteprima /> <TagPiano f="telemetria" /></span></div>
+      <div className="stit"><span>{t("Telemetria")}{" "}<TagAnteprima /> <TagPiano f="telemetria" /></span></div>
       <div className="blocco" style={{ marginBottom: 40 }}>
-        <p style={{ fontSize: 14.5, lineHeight: 1.6 }}>
-          L'analisi telemetrica esiste già altrove e la sanno fare in tanti. Quello che non esiste
-          è vederla <b>insieme al percorso di coaching</b>: «da quando lavoriamo sulla frenata, il
-          degrado nel terzo stint è calato».
-        </p>
+        <p style={{ fontSize: 14.5, lineHeight: 1.6 }}>{t("L'analisi telemetrica esiste già altrove e la sanno fare in tanti. Quello che non esiste è vederla")}{" "}<b>{t("insieme al percorso di coaching")}</b>{t(": «da quando lavoriamo sulla frenata, il degrado nel terzo stint è calato».")}</p>
         <div className="telemetria">
-          {[["Consumo gomme", "−18% degrado nel 3° stint"], ["Carburante", "1.9 l/giro"],
-            ["Passo gara", "1:47.8 medio · Δ 0.3"], ["Confronto sessioni", "4 sessioni sovrapposte"],
-            ["Temperatura aria", "24 °C"], ["Temperatura asfalto", "31 °C"]].map(([t, v]) => (
+          {[[t("Consumo gomme"), t("−18% degrado nel 3° stint")], [t("Carburante"), t("1.9 l/giro")],
+            [t("Passo gara"), t("1:47.8 medio · Δ 0.3")], [t("Confronto sessioni"), t("4 sessioni sovrapposte")],
+            [t("Temperatura aria"), "24 °C"], [t("Temperatura asfalto"), "31 °C"]].map(([t, v]) => (
             <div className="telBox" key={t}>
               <div className="klab">{t}</div>
-              <div className="mn" style={{ marginTop: 6, fontSize: 15 }}>{v}</div>
+              <div className="mn" style={{ marginTop: 6, fontSize: 15 }}>{tr(v)}</div>
             </div>
           ))}
         </div>
         <div className="notaBox ambra" style={{ marginTop: 14 }}>
           <p>
-            <b>Vista statica, non implementata.</b> Serve la telemetria via SDK iRacing, che oggi
-            non abbiamo. I numeri qui sopra sono un esempio di come sarà la pagina, non misure
-            reali: non usarli con un allievo.
-          </p>
+            <b>{t("Vista statica, non implementata.")}</b>{" "}{t("Serve la telemetria via SDK iRacing, che oggi non abbiamo. I numeri qui sopra sono un esempio di come sarà la pagina, non misure reali: non usarli con un allievo.")}</p>
         </div>
       </div>
     </div>
@@ -6135,14 +5856,10 @@ function CoachRisultati({ coach, allievi, allieviAttivi, aRischio, compensiAnno,
 function CoachPiani() {
   return (
     <div className="w">
-      <div className="stit" style={{ marginTop: 26 }}><span>Scegli il piano</span><span>prezzi indicativi</span></div>
+      <div className="stit" style={{ marginTop: 26 }}><span>{t("Scegli il piano")}</span><span>{t("prezzi indicativi")}</span></div>
       <div className="notaBox ambra">
         <p>
-          <b>Niente di tutto questo è attivo.</b> I prezzi sono indicativi e servono a raccogliere
-          la tua reazione, non a venderti qualcosa: in questa demo non esiste alcun pagamento, e
-          tutte le funzioni dei piani superiori sono sbloccate perché tu possa provarle e dirci se
-          valgono la cifra.
-        </p>
+          <b>{t("Niente di tutto questo è attivo.")}</b>{" "}{t("I prezzi sono indicativi e servono a raccogliere la tua reazione, non a venderti qualcosa: in questa demo non esiste alcun pagamento, e tutte le funzioni dei piani superiori sono sbloccate perché tu possa provarle e dirci se valgono la cifra.")}</p>
       </div>
 
       <div className="pianiGrid">
@@ -6150,28 +5867,24 @@ function CoachPiani() {
           <div className="pianoCard" key={p.id} data-corrente={p.id === PIANO_COACH_DEMO ? "1" : "0"}>
             <div className="rigaTop">
               <div>
-                <div className="ccnome">{p.nome}</div>
-                <div className="ccsm">{p.riga}</div>
+                <div className="ccnome">{tr(p.nome)}</div>
+                <div className="ccsm">{t(p.riga, LIMITE_ALLIEVI_FREE)}</div>
               </div>
-              {p.id === PIANO_COACH_DEMO && <span className="irTag ok">Il tuo</span>}
+              {p.id === PIANO_COACH_DEMO && <span className="irTag ok">{t("Il tuo")}</span>}
             </div>
             <div className="prezzo lg" style={{ marginTop: 12 }}>
-              {p.prezzo === 0 ? "0 €" : `${p.prezzo} €`}<small> / mese</small>
+              {p.prezzo === 0 ? "0 €" : `${p.prezzo} €`}<small>{" "}{t("/ mese")}</small>
             </div>
-            <div className="ccsm">commissione {Math.round(COMMISSIONI_PIANO[p.id] * 100)}% sulle ore vendute</div>
+            <div className="ccsm">{t("commissione")}{" "}{tr(Math.round(COMMISSIONI_PIANO[p.id] * 100))}{t("% sulle ore vendute")}</div>
             <ul className="regole" style={{ marginTop: 14 }}>
-              {p.funzioni.map((f) => <li key={f}>{f}</li>)}
+              {p.funzioni.map((f) => <li key={f}>{tr(f)}</li>)}
             </ul>
-            {p.id !== "free" && <p className="nota">Comprende tutto il piano precedente.</p>}
+            {p.id !== "free" && <p className="nota">{t("Comprende tutto il piano precedente.")}</p>}
           </div>
         ))}
       </div>
 
-      <p className="nota" style={{ marginBottom: 40 }}>
-        Nel resto dell'area coach le funzioni dei piani superiori sono segnate con un'etichetta
-        discreta (<TagPiano f="preparazione" /> <TagPiano f="telemetria" />). Non bloccano niente:
-        se le proviamo insieme e non le usi, non devi pagarle.
-      </p>
+      <p className="nota" style={{ marginBottom: 40 }}>{t("Nel resto dell'area coach le funzioni dei piani superiori sono segnate con un'etichetta discreta (")}<TagPiano f="preparazione" /> <TagPiano f="telemetria" />{t("). Non bloccano niente: se le proviamo insieme e non le usi, non devi pagarle.")}</p>
     </div>
   );
 }
@@ -6211,24 +5924,18 @@ function Candidatura({ chiudi, vaiLoginCoach }) {
   if (step === 3)
     return (
       <div className="w colonna">
-        <button className="indietro" onClick={chiudi}>← Torna alla home</button>
-        <Settori attivo={3} etichette={["Requisiti", "Questionario", "Prova"]} />
+        <button className="indietro" onClick={chiudi}>{t("← Torna alla home")}</button>
+        <Settori attivo={3} etichette={[t("Requisiti"), t("Questionario"), t("Prova")]} />
         <div className="ok">
-          <h2 style={{ fontSize: 24, color: "var(--verde)" }}>Candidatura inviata</h2>
-          <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>
-            Requisiti verificati, questionario ricevuto. Le risposte aperte le leggiamo a mano: se il
-            profilo torna, ti scriviamo per fissare la prova.
-          </p>
+          <h2 style={{ fontSize: 24, color: "var(--verde)" }}>{t("Candidatura inviata")}</h2>
+          <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>{t("Requisiti verificati, questionario ricevuto. Le risposte aperte le leggiamo a mano: se il profilo torna, ti scriviamo per fissare la prova.")}</p>
         </div>
-        <div className="stit"><span>Stato candidatura</span></div>
+        <div className="stit"><span>{t("Stato candidatura")}</span></div>
         <div className="blocco" style={{ marginBottom: 40 }}>
-          <div className="riga"><span>Requisiti automatici</span><b className="mn" style={{ color: "var(--verde)" }}>superati</b></div>
-          <div className="riga"><span>Questionario</span><b className="mn" style={{ color: "var(--verde)" }}>in revisione</b></div>
-          <div className="riga"><span>Prova reale · 30 minuti</span><span className="nn">in attesa di approvazione del questionario</span></div>
-          <p className="nota">
-            Appena il questionario è approvato lo stato passa a "in attesa di prova": una sessione da
-            30 minuti in cui fai coaching a un pilota vero, non a noi.
-          </p>
+          <div className="riga"><span>{t("Requisiti automatici")}</span><b className="mn" style={{ color: "var(--verde)" }}>{t("superati")}</b></div>
+          <div className="riga"><span>{t("Questionario")}</span><b className="mn" style={{ color: "var(--verde)" }}>{t("in revisione")}</b></div>
+          <div className="riga"><span>{t("Prova reale · 30 minuti")}</span><span className="nn">{t("in attesa di approvazione del questionario")}</span></div>
+          <p className="nota">{t("Appena il questionario è approvato lo stato passa a \"in attesa di prova\": una sessione da 30 minuti in cui fai coaching a un pilota vero, non a noi.")}</p>
         </div>
       </div>
     );
@@ -6236,109 +5943,105 @@ function Candidatura({ chiudi, vaiLoginCoach }) {
   if (step === 2)
     return (
       <div className="w colonna">
-        <button className="indietro" onClick={() => setStep(1)}>← Torna ai requisiti</button>
-        <Settori attivo={2} etichette={["Requisiti", "Questionario", "Prova"]} />
-        <h2 className="h2" style={{ marginBottom: 6 }}>Questionario</h2>
-        <p className="p" style={{ marginTop: 0 }}>
-          12 domande. Le prime sono operative, le ultime aperte: al lancio le leggiamo di persona, non
-          c'è un punteggio automatico.
-        </p>
+        <button className="indietro" onClick={() => setStep(1)}>{t("← Torna ai requisiti")}</button>
+        <Settori attivo={2} etichette={[t("Requisiti"), t("Questionario"), t("Prova")]} />
+        <h2 className="h2" style={{ marginBottom: 6 }}>{t("Questionario")}</h2>
+        <p className="p" style={{ marginTop: 0 }}>{t("12 domande. Le prime sono operative, le ultime aperte: al lancio le leggiamo di persona, non c'è un punteggio automatico.")}</p>
 
         <div className="campo">
-          <label>1 · Categoria in cui vuoi fare coaching</label>
+          <label>{t("1 · Categoria in cui vuoi fare coaching")}</label>
           <select value={r.categoria} onChange={set("categoria")}>
-            <option value="">Seleziona…</option>
-            <option value="coperte">Ruote coperte</option>
-            <option value="scoperte">Ruote scoperte</option>
-            <option value="entrambe">Entrambe</option>
+            <option value="">{t("Seleziona…")}</option>
+            <option value="coperte">{t("Ruote coperte")}</option>
+            <option value="scoperte">{t("Ruote scoperte")}</option>
+            <option value="entrambe">{t("Entrambe")}</option>
           </select>
         </div>
         <div className="campo">
-          <label>2 · Fascia di iRating a cui ti rivolgi</label>
+          <label>{t("2 · Fascia di iRating a cui ti rivolgi")}</label>
           <select value={r.fascia} onChange={set("fascia")}>
-            <option value="">Seleziona…</option>
-            <option value="b1">Sotto 1.5k</option>
+            <option value="">{t("Seleziona…")}</option>
+            <option value="b1">{t("Sotto 1.5k")}</option>
             <option value="b2">1.5k – 2.5k</option>
             <option value="b3">2.5k – 4k</option>
-            <option value="b4">Sopra 4k</option>
-            <option value="piu">Più di una</option>
+            <option value="b4">{t("Sopra 4k")}</option>
+            <option value="piu">{t("Più di una")}</option>
           </select>
         </div>
         <div className="campo">
-          <label>3 · Ore a settimana che puoi dedicare</label>
+          <label>{t("3 · Ore a settimana che puoi dedicare")}</label>
           <select value={r.ore} onChange={set("ore")}>
-            <option value="">Seleziona…</option>
-            <option value="sotto3">Sotto 3</option>
+            <option value="">{t("Seleziona…")}</option>
+            <option value="sotto3">{t("Sotto 3")}</option>
             <option value="3-6">3 – 6</option>
             <option value="6-12">6 – 12</option>
-            <option value="oltre12">Oltre 12</option>
+            <option value="oltre12">{t("Oltre 12")}</option>
           </select>
         </div>
         <div className="campo">
-          <label>4 · Fasce orarie in cui sei disponibile</label>
+          <label>{t("4 · Fasce orarie in cui sei disponibile")}</label>
           <div className="checkgrid">
             {FASCE_ORARIE.map((v) => (
               <OpzioneCheck key={v} checked={r.fasceOrarie.includes(v)} onChange={() => toggleOraria(v)}>
-                {v}
+                {tr(v)}
               </OpzioneCheck>
             ))}
           </div>
         </div>
         <div className="campo">
-          <label>5 · Software che usi per la telemetria</label>
+          <label>{t("5 · Software che usi per la telemetria")}</label>
           <select value={r.software} onChange={set("software")}>
-            <option value="">Seleziona…</option>
-            <option value="motec">MoTeC</option>
-            <option value="atlas">Atlas</option>
-            <option value="ispeed">iSpeed</option>
-            <option value="altro">Altro</option>
-            <option value="nessuno">Nessuno</option>
+            <option value="">{t("Seleziona…")}</option>
+            <option value="motec">{t("MoTeC")}</option>
+            <option value="atlas">{t("Atlas")}</option>
+            <option value="ispeed">{t("iSpeed")}</option>
+            <option value="altro">{t("Altro")}</option>
+            <option value="nessuno">{t("Nessuno")}</option>
           </select>
         </div>
         <div className="campo">
-          <label>6 · Come conduci una sessione</label>
+          <label>{t("6 · Come conduci una sessione")}</label>
           <select value={r.conduzione} onChange={set("conduzione")}>
-            <option value="">Seleziona…</option>
-            <option value="live">Voce live in gara</option>
-            <option value="telemetria">Analisi telemetria registrata</option>
-            <option value="entrambi">Entrambi</option>
+            <option value="">{t("Seleziona…")}</option>
+            <option value="live">{t("Voce live in gara")}</option>
+            <option value="telemetria">{t("Analisi telemetria registrata")}</option>
+            <option value="entrambi">{t("Entrambi")}</option>
           </select>
         </div>
         <div className="campo">
-          <label>7 · Hai una postazione da cui condividere schermo e telemetria in tempo reale?</label>
+          <label>{t("7 · Hai una postazione da cui condividere schermo e telemetria in tempo reale?")}</label>
           <select value={r.postazione} onChange={set("postazione")}>
-            <option value="">Seleziona…</option>
-            <option value="si">Sì</option>
-            <option value="no">No</option>
+            <option value="">{t("Seleziona…")}</option>
+            <option value="si">{t("Sì")}</option>
+            <option value="no">{t("No")}</option>
           </select>
         </div>
 
         <div className="campo">
-          <label>8 · Descrivi come struttureresti la prima sessione con un pilota che non conosci.</label>
+          <label>{t("8 · Descrivi come struttureresti la prima sessione con un pilota che non conosci.")}</label>
           <textarea value={r.q8} onChange={set("q8")} />
         </div>
         <div className="campo">
-          <label>9 · Un allievo dopo tre sessioni non è migliorato. Cosa fai?</label>
+          <label>{t("9 · Un allievo dopo tre sessioni non è migliorato. Cosa fai?")}</label>
           <textarea value={r.q9} onChange={set("q9")} />
         </div>
         <div className="campo">
-          <label>10 · Un allievo vuole lavorare sulla velocità in curva, ma dai suoi dati vedi che perde
-            soprattutto in staccata. Come gestisci la differenza tra quello che chiede e quello che gli serve?</label>
+          <label>{t("10 · Un allievo vuole lavorare sulla velocità in curva, ma dai suoi dati vedi che perde soprattutto in staccata. Come gestisci la differenza tra quello che chiede e quello che gli serve?")}</label>
           <textarea value={r.q10} onChange={set("q10")} />
         </div>
         <div className="campo">
-          <label>11 · Raccontaci un tuo limite come pilota e come l'hai affrontato.</label>
+          <label>{t("11 · Raccontaci un tuo limite come pilota e come l'hai affrontato.")}</label>
           <textarea value={r.q11} onChange={set("q11")} />
         </div>
         <div className="campo">
-          <label>12 · Perché vuoi fare coaching su una piattaforma piccola e nuova invece che sul tuo Discord?</label>
+          <label>{t("12 · Perché vuoi fare coaching su una piattaforma piccola e nuova invece che sul tuo Discord?")}</label>
           <textarea value={r.q12} onChange={set("q12")} />
         </div>
 
         <div style={{ margin: "16px 0 40px" }}>
           <button className="b b-rosso b-lg" style={{ width: "100%" }} disabled={!questionarioCompleto}
                   onClick={() => setStep(3)}>
-            {questionarioCompleto ? "Invia candidatura" : "Rispondi a tutte le domande per continuare"}
+            {questionarioCompleto ? t("Invia candidatura") : t("Rispondi a tutte le domande per continuare")}
           </button>
         </div>
       </div>
@@ -6346,39 +6049,35 @@ function Candidatura({ chiudi, vaiLoginCoach }) {
 
   return (
     <div className="w colonna">
-      <button className="indietro" onClick={chiudi}>← Torna alla home</button>
-      <Settori attivo={1} etichette={["Requisiti", "Questionario", "Prova"]} />
-      <h2 className="h2" style={{ marginBottom: 6 }}>Candidati come coach</h2>
-      <p className="p" style={{ marginTop: 0 }}>
-        Tre condizioni verificate tramite il tuo account iRacing. Da sole determinano se puoi
-        candidarti: non bloccano una singola prenotazione, quello lo fa la forbice di livello con
-        ogni pilota.
-      </p>
+      <button className="indietro" onClick={chiudi}>{t("← Torna alla home")}</button>
+      <Settori attivo={1} etichette={[t("Requisiti"), t("Questionario"), t("Prova")]} />
+      <h2 className="h2" style={{ marginBottom: 6 }}>{t("Candidati come coach")}</h2>
+      <p className="p" style={{ marginTop: 0 }}>{t("Tre condizioni verificate tramite il tuo account iRacing. Da sole determinano se puoi candidarti: non bloccano una singola prenotazione, quello lo fa la forbice di livello con ogni pilota.")}</p>
 
       <div className="filtri">
-        <div className="fhead"><span>Requisiti</span><span>Verificati su iRacing</span></div>
+        <div className="fhead"><span>{t("Requisiti")}</span><span>{t("Verificati su iRacing")}</span></div>
         <div className="frow">
-          <label htmlFor="rl">Licenza</label>
+          <label htmlFor="rl">{t("Licenza")}</label>
           <select id="rl" value={licenza} onChange={(e) => setLicenza(e.target.value)}>
-            <option value="">Seleziona…</option>
-            <option value="A">Licenza A</option>
-            <option value="altra">Licenza B, C o D</option>
+            <option value="">{t("Seleziona…")}</option>
+            <option value="A">{t("Licenza A")}</option>
+            <option value="altra">{t("Licenza B, C o D")}</option>
           </select>
         </div>
         <div className="frow">
-          <label htmlFor="ra">Account ≥ 3 anni</label>
+          <label htmlFor="ra">{t("Account ≥ 3 anni")}</label>
           <select id="ra" value={anni} onChange={(e) => setAnni(e.target.value)}>
-            <option value="">Seleziona…</option>
-            <option value="si">Sì, da almeno 3 anni</option>
-            <option value="no">No, meno di 3 anni</option>
+            <option value="">{t("Seleziona…")}</option>
+            <option value="si">{t("Sì, da almeno 3 anni")}</option>
+            <option value="no">{t("No, meno di 3 anni")}</option>
           </select>
         </div>
         <div className="frow">
-          <label htmlFor="ri">iRating ≥ 3.000</label>
+          <label htmlFor="ri">{t("iRating ≥ 3.000")}</label>
           <select id="ri" value={irMin} onChange={(e) => setIrMin(e.target.value)}>
-            <option value="">Seleziona…</option>
-            <option value="si">Sì, 3.000 o più</option>
-            <option value="no">No, sotto i 3.000</option>
+            <option value="">{t("Seleziona…")}</option>
+            <option value="si">{t("Sì, 3.000 o più")}</option>
+            <option value="no">{t("No, sotto i 3.000")}</option>
           </select>
         </div>
       </div>
@@ -6386,24 +6085,18 @@ function Candidatura({ chiudi, vaiLoginCoach }) {
       {rispostoRequisiti && !requisitiOk && (
         <div className="notaBox rossa">
           <p>
-            <b>Non soddisfi ancora i requisiti minimi.</b> Servono licenza A, almeno 3 anni di account
-            iRacing e un iRating minimo di 3.000 per candidarsi come coach su CORDA. Puoi ricandidarti
-            appena li raggiungi.
-          </p>
+            <b>{t("Non soddisfi ancora i requisiti minimi.")}</b>{" "}{t("Servono licenza A, almeno 3 anni di account iRacing e un iRating minimo di 3.000 per candidarsi come coach su CORDA. Puoi ricandidarti appena li raggiungi.")}</p>
         </div>
       )}
 
       {requisitiOk && (
         <div style={{ margin: "20px 0 40px" }}>
-          <button className="b b-rosso b-lg" style={{ width: "100%" }} onClick={() => setStep(2)}>
-            Continua al questionario
-          </button>
+          <button className="b b-rosso b-lg" style={{ width: "100%" }} onClick={() => setStep(2)}>{t("Continua al questionario")}</button>
         </div>
       )}
 
-      <p className="nota">
-        Hai già un profilo attivo? <button className="apri" style={{ display: "inline", padding: 0 }}
-          onClick={vaiLoginCoach}>Accedi</button>
+      <p className="nota">{t("Hai già un profilo attivo?")}{" "}<button className="apri" style={{ display: "inline", padding: 0 }}
+          onClick={vaiLoginCoach}>{t("Accedi")}</button>
       </p>
     </div>
   );
@@ -6417,6 +6110,10 @@ export default function App() {
   const [tab, setTab] = useState("cerca");
   const [identitaPilota, setIdentitaPilota] = useState({ numero: PILOTA_DEMO.numero, foto: anyOf(PILOTA_DEMO.foto), banda: "" });
   const [tabCoach, setTabCoach] = useState("oggi");
+  // lingua del sito: i testi passano da t()/tr(), che leggono la lingua
+  // corrente; cambiare questo stato fa ridisegnare tutto nella nuova lingua
+  const [lingua, setLingua] = useState(linguaCorrente());
+  const cambiaLingua = (l) => { impostaLingua(l); setLingua(l); };
   /* La disponibilità del coach vive QUI, non dentro l'area coach: la
      modifica il coach, la legge il calendario di allocazione del pilota.
      Una sorgente sola — se stesse dentro AreaCoach sarebbe una seconda
@@ -6601,30 +6298,34 @@ export default function App() {
 
       <header className="nav">
         <div className="w navin">
-          <button className="brand" onClick={esci}><span className="targa" aria-hidden="true">C</span>CORDA</button>
+          <button className="brand" onClick={esci}><span className="targa" aria-hidden="true">C</span>{t("CORDA")}</button>
           {pagina === "app" && ruolo === "pilota" && (
             <button className="identita" onClick={() => { setTab("scheda"); setCoach(null); }}>
-              <b>{PILOTA_DEMO.nome}</b>{" "}
+              <b>{tr(PILOTA_DEMO.nome)}</b>{" "}
               {iracingCollegato
-                ? <>· {PILOTA_DEMO.ir} iR <span className="irTag ok">Verificato</span></>
-                : <span className="irTag">Collega iRacing</span>}
+                ? <>· {tr(PILOTA_DEMO.ir)}{" "}{t("iR")}{" "}<span className="irTag ok">{t("Verificato")}</span></>
+                : <span className="irTag">{t("Collega iRacing")}</span>}
             </button>
           )}
           {pagina === "home" && (
             <nav className="navlinks">
-              <button onClick={() => document.getElementById("come")?.scrollIntoView({ behavior: "smooth" })}>
-                Come funziona
-              </button>
-              <button onClick={vaiCandidatura}>Per i coach</button>
+              <button onClick={() => document.getElementById("come")?.scrollIntoView({ behavior: "smooth" })}>{t("Come funziona")}</button>
+              <button onClick={vaiCandidatura}>{t("Per i coach")}</button>
             </nav>
           )}
           <div className="navcta">
+            <div className="lingSel" role="group" aria-label={t("Lingua del sito")}>
+              {["it", "en"].map((l) => (
+                <button key={l} data-on={lingua === l ? "1" : "0"} aria-pressed={lingua === l}
+                        lang={l} onClick={() => cambiaLingua(l)}>{l.toUpperCase()}</button>
+              ))}
+            </div>
             {pagina === "app" ? (
-              <button className="b b-ghost" onClick={esci}>Esci</button>
+              <button className="b b-ghost" onClick={esci}>{t("Esci")}</button>
             ) : (
               <>
-                <button className="b b-ghost" onClick={() => vaiLogin("pilota")}>Accedi</button>
-                <button className="b b-rosso" onClick={() => vaiLogin("pilota")}>Inizia</button>
+                <button className="b b-ghost" onClick={() => vaiLogin("pilota")}>{t("Accedi")}</button>
+                <button className="b b-rosso" onClick={() => vaiLogin("pilota")}>{t("Inizia")}</button>
               </>
             )}
           </div>
@@ -6641,21 +6342,21 @@ export default function App() {
             <div className="w appbarin">
               {ruolo === "pilota" ? (
                 <>
-                  <button data-on={tab === "cerca" ? "1" : "0"} onClick={() => { setTab("cerca"); setCoach(null); }}>Cerca coach</button>
-                  <button data-on={tab === "percorso" ? "1" : "0"} onClick={() => { setTab("percorso"); setCoach(null); }}>Il mio percorso</button>
-                  <button data-on={tab === "risultati" ? "1" : "0"} onClick={() => { setTab("risultati"); setCoach(null); }}>I miei risultati</button>
+                  <button data-on={tab === "cerca" ? "1" : "0"} onClick={() => { setTab("cerca"); setCoach(null); }}>{t("Cerca coach")}</button>
+                  <button data-on={tab === "percorso" ? "1" : "0"} onClick={() => { setTab("percorso"); setCoach(null); }}>{t("Il mio percorso")}</button>
+                  <button data-on={tab === "risultati" ? "1" : "0"} onClick={() => { setTab("risultati"); setCoach(null); }}>{t("I miei risultati")}</button>
                   <button className="schedaTab" data-on={tab === "scheda" ? "1" : "0"}
-                          onClick={() => { setTab("scheda"); setCoach(null); }}>Scheda Pilota</button>
+                          onClick={() => { setTab("scheda"); setCoach(null); }}>{t("Scheda Pilota")}</button>
                 </>
               ) : (
                 <>
-                  {[["oggi", "Oggi"], ["allievi", "Allievi"], ["agenda", "Agenda"],
-                    ["offerte", "Offerte"], ["profilo", "Profilo"], ["messaggi", "Messaggi"],
-                    ["compensi", "Compensi"], ["risultati", "Risultati"], ["piani", "Piani"]].map(([k, l]) => (
+                  {[["oggi", t("Oggi")], ["allievi", t("Allievi")], ["agenda", t("Agenda")],
+                    ["offerte", t("Offerte")], ["profilo", t("Profilo")], ["messaggi", t("Messaggi")],
+                    ["compensi", t("Compensi")], ["risultati", t("Risultati")], ["piani", t("Piani")]].map(([k, l]) => (
                     <button key={k} data-on={tabCoach === k ? "1" : "0"}
-                            onClick={() => { setTabCoach(k); setStanzaCoach(null); }}>{l}</button>
+                            onClick={() => { setTabCoach(k); setStanzaCoach(null); }}>{tr(l)}</button>
                   ))}
-                  <span className="esci">{COACHES[0].nome}</span>
+                  <span className="esci">{tr(COACHES[0].nome)}</span>
                 </>
               )}
             </div>
@@ -6665,11 +6366,10 @@ export default function App() {
             <div className="emailBanner">
               <div className="w emailBannerin">
                 <span>
-                  📧 <b>(demo)</b> Email inviata: hai {nonLettiPer(coachDaNotificare.id)} nuov
-                  {nonLettiPer(coachDaNotificare.id) === 1 ? "o messaggio" : "i messaggi"} da {coachDaNotificare.nome}.
+                  📧 <b>{t("(demo)")}</b>{" "}{t("Email inviata: hai")}{" "}{tr(nonLettiPer(coachDaNotificare.id))}{" "}{t("nuov")}{nonLettiPer(coachDaNotificare.id) === 1 ? t("o messaggio") : t("i messaggi")}{" "}{t("da")}{" "}{tr(coachDaNotificare.nome)}.
                 </span>
-                <button className="apriBanner" onClick={() => { apriChat(coachDaNotificare.id); setTab("percorso"); }}>Apri</button>
-                <button className="chiudiBanner" onClick={() => chiudiBanner(coachDaNotificare.id)} aria-label="Chiudi">×</button>
+                <button className="apriBanner" onClick={() => { apriChat(coachDaNotificare.id); setTab("percorso"); }}>{t("Apri")}</button>
+                <button className="chiudiBanner" onClick={() => chiudiBanner(coachDaNotificare.id)} aria-label={t("Chiudi")}>×</button>
               </div>
             </div>
           )}
