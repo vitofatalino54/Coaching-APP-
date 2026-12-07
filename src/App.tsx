@@ -13,11 +13,9 @@ import React, { useState, useEffect } from "react";
    ================================================================== */
 
 const MEDIA = {
-  V01: null, // hero — onboard iRacing, loop 8-12s, senza audio
   V02: null, // come funziona, passo 1 — schermata di ricerca coach
   V03: null, // come funziona, passo 2 — sessione live vista dal coach
   V04: null, // come funziona, passo 3 — curva iRating che sale
-  I01: null, // ritratto/setup postazione di un coach
   V05: null, // chiusura — montaggio gare, loop lungo
 };
 
@@ -530,202 +528,103 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .media{overflow:hidden;background:var(--nero2);border:1px solid var(--bordo)}
 .media video,.media img{width:100%;height:100%;object-fit:cover;display:block}
 
-/* ---- home ---- */
-.hero{padding:64px 0 56px;border-bottom:1px solid var(--bordo)}
-@media(min-width:900px){.hero{padding:88px 0 76px}}
-/* ---- pista continua: un solo <svg> dietro hero + fascia numeri + "come
-   funziona" (vedi PistaContinua) --------------------------------------
-   overflow:hidden qui e' la rete di sicurezza: la curva e' pensata per
-   uscire visivamente dai bordi della zona, overflow:hidden la ritaglia
-   pulita senza MAI poter aprire uno scroll orizzontale — e vale anche
-   durante l'animazione di ingresso dei tre passaggi (translateX), non
-   solo a riposo, perche' il contenitore che clippa e' lo stesso per
-   tutta la zona. */
-/* z-index:0 qui non e' decorativo: senza un valore esplicito,
-   position:relative da solo NON crea un nuovo contesto di stacking, e lo
-   z-index:-1 dell'SVG sotto sarebbe "scappato" al contesto dell'antenato
-   piu' vicino che ne ha uno (probabilmente la radice della pagina) invece
-   di restare dietro solo al contenuto di questa zona — risultato: SVG
-   presente nel DOM, geometria corretta, ma dipinto altrove e invisibile */
-.pistaZona{position:relative;z-index:0;overflow:hidden}
-/* z-index NEGATIVO, non 0: hero/fascia numeri/"come funziona" sono div
-   statici (senza position/z-index propri) — in CSS, i discendenti statici
-   dipingono SOPRA ai discendenti posizionati con z-index:0, non sotto.
-   Con z-index negativo l'SVG dipinge nel livello sotto lo sfondo del
-   contenuto normale, che è esattamente il "dietro al testo" richiesto,
-   senza dover aggiungere z-index:1 a ogni sezione che ci sta sopra. */
-/* Stato di sicurezza: finche' la misura delle zone di rispetto non e'
-   avvenuta — senza JavaScript, o se l'effetto non parte — la traiettoria
-   resta smorzata invece di stendersi a piena intensita' sopra un paragrafo.
-   data-misurata="1" arriva dal componente solo dopo il primo calcolo. */
-.pistaSvg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;
-  opacity:calc(var(--pistaOpacita) * .45);transition:opacity .25s ease}
-.pistaSvg[data-misurata="1"]{opacity:var(--pistaOpacita)}
-@media(max-width:899.98px){
-  .pistaSvg{opacity:calc(var(--pistaOpacitaStretta) * .45)}
-  .pistaSvg[data-misurata="1"]{opacity:var(--pistaOpacitaStretta)}
-}
-@media(prefers-reduced-motion:reduce){.pistaSvg{transition:none}}
-/* Su colonna singola i blocchi occupano tutta la larghezza: non resta un
-   corridoio interno dove passare, e mascherarli tutti cancellerebbe oltre il
-   40% del percorso — la soglia oltre cui la maschera non e' piu' la
-   soluzione giusta. La traiettoria si sposta quindi nel margine della
-   pagina, dove non incontra testo. E' una trasformazione del gruppo, non un
-   secondo tracciato da tenere allineato a mano.
-   La soglia e' 900px e non un valore scelto a occhio: e' esattamente dove
-   .herogrid passa da una a due colonne. Sotto quella larghezza titolo,
-   paragrafo e fascia numeri occupano l'intera riga (misurato a 844px: 38%
-   del percorso finirebbe sotto maschera, al limite della soglia oltre cui
-   la maschera non regge piu'); sopra, si apre la colonna destra dove la
-   traiettoria passa davvero. */
-.pistaTrasf{transform-box:view-box;transform-origin:0 0}
-@media(max-width:899.98px){
-  .pistaTrasf{transform:translateX(0.4px) scaleX(0.02)}
-}
-/* bordo/asfalto: stesso <path> disegnato due volte, larghezze diverse —
-   il layer sotto (bianco, largo) resta visibile solo ai due bordi del
-   layer sopra (asfalto, piu' stretto): un margine "parallelo" per
-   costruzione lungo qualunque curva, senza calcolare un vero offset
-   geometrico (che richiederebbe una libreria dedicata) — sono i due
-   "track limits" bianchi ai bordi della fascia. vector-effect e'
-   necessario: il viewBox e' deformato apposta (preserveAspectRatio none)
-   per adattarsi a container di proporzioni diverse, e senza
-   non-scaling-stroke lo spessore del tratto si deformerebbe con lui —
-   con non-scaling-stroke resta in pixel reali, costante. --bordo (grigio
-   caldo, piu' chiaro del fondo --nero ma neutro, non colorato) e' la
-   fascia d'asfalto vera e propria, larga abbastanza da leggersi come
-   pista e non come un filo */
-.pistaLayer{stroke-linecap:round;vector-effect:non-scaling-stroke}
-.pistaBordo{stroke:var(--pistaLimite);stroke-width:var(--pistaLimiteW)}
-.pistaAsfalto{stroke:var(--pistaAsfalto);stroke-width:var(--pistaAsfaltoW)}
-@media(max-width:899.98px){
-  .pistaBordo{stroke-width:var(--pistaLimiteStrettaW)}
-  .pistaAsfalto{stroke-width:var(--pistaAsfaltoStrettaW)}
-}
-/* cordolo: tacche vere, perpendicolari alla direzione di marcia sullo
-   SCHERMO (calcolate in JS, vedi PistaContinua — il viewBox deformato
-   rende impossibile ottenerle con un angolo fisso nel markup), solo sul
-   tratto del tornante nell'hero — non su tutto il percorso. Rosso di
-   marca qui non confligge con la triade di stato (verde/oro/ambra restano
-   intatti) — e' l'unico secondo uso del marchio in tutta l'home, oltre al
-   logo */
-.pistaCordoloGruppo{transition:opacity .5s ease}
-.pistaTacca{stroke-width:var(--pistaTaccaW);vector-effect:non-scaling-stroke}
-@media(max-width:640px){.pistaTacca{stroke-width:var(--pistaTaccaStrettaW)}}
-.pistaTacca[data-tinta="a"]{stroke:var(--pistaCordoloA)}
-.pistaTacca[data-tinta="b"]{stroke:var(--pistaCordoloB)}
-/* nodo: marcatore discreto (non un disco) che "si accende" quando la
-   linea raggiunge l'aggancio di un passaggio — vedi il trigger nel
-   commento di PistaContinua. transform-origin al centro cosi' lo scale
-   rimane concentrico invece di spostare il punto */
-.pistaNodo{stroke:var(--pistaNodo);stroke-width:var(--pistaNodoW);stroke-linecap:round;
-  transform-origin:center;transform-box:fill-box;transition:opacity .3s ease,transform .3s ease}
-@media(max-width:640px){.pistaNodo{stroke-width:var(--pistaNodoStrettaW)}}
-@media(prefers-reduced-motion:reduce){
-  .pistaCordoloGruppo,.pistaNodo{transition:none}
-}
-.herogrid{display:grid;gap:38px;grid-template-columns:1fr;align-items:start;position:relative;z-index:1}
-@media(min-width:900px){.herogrid{grid-template-columns:1.28fr .72fr;gap:44px}}
-.heroMedia{width:100%}
-@media(min-width:900px){.heroMedia{margin-top:64px}}
-.h1{font-size:clamp(34px,6.4vw,58px);font-style:normal}
-.h1riga{display:block}
-@media(min-width:640px){
-  .h1riga:nth-child(2){margin-left:5%}
-  .h1riga:nth-child(3){margin-left:11%}
-}
-.h1 em{font-style:italic}
-.lead{color:var(--grigio);font-size:17px;line-height:1.6;margin:20px 0 28px;max-width:46ch}
+/* ---- home ----
+   Il momento forte e' uno solo: la torre dei tempi nell'hero, coach
+   ordinati per iR guadagnato dagli allievi, con un'unica entrata delle
+   righe al caricamento. Tutto il resto della pagina resta in grafite. */
+.hero{padding:56px 0 64px;border-bottom:1px solid var(--bordo)}
+@media(min-width:900px){.hero{padding:88px 0 96px}}
+.herogrid{display:grid;gap:44px;grid-template-columns:1fr;align-items:start}
+@media(min-width:960px){.herogrid{grid-template-columns:1.05fr .95fr;gap:64px}}
+.lead{color:var(--grigio);font-size:18px;line-height:1.55;margin:22px 0 30px;max-width:46ch}
 .ctas{display:flex;flex-direction:column;gap:10px}
-@media(min-width:640px){.ctas{flex-direction:row}}
+@media(min-width:640px){.ctas{flex-direction:row;flex-wrap:wrap}}
 .plat{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--bordo);background:var(--nero2);
-  padding:7px 12px;font-family:var(--fT);font-size:11.5px;letter-spacing:.12em;color:var(--grigio);margin-bottom:24px;
-  max-width:100%;flex-wrap:wrap}
-.plat i{width:7px;height:7px;border-radius:50%;background:var(--blu2);display:inline-block}
-/* solo altezza, mai altezza+larghezza insieme: la larghezza segue da sola
-   per rispettare le proporzioni del file (640x490), qualunque esse siano —
-   vale anche se un giorno LOGO_IRACING_DATAURI punta a un SVG con un
-   rapporto diverso. 32px e' una dimensione da logo autonomo (non piu'
-   accostato a una riga di testo come nella versione con riquadro), ben
-   sotto la dimensione naturale del file quindi non lo ingrandisce mai.
-   margin-bottom riprende quella che aveva .plat, per non cambiare lo
-   spazio verso il titolo sotto */
-.platLogoStandalone{height:32px;width:auto;display:block;margin-bottom:24px}
+  padding:7px 12px;font-size:12.5px;color:var(--grigio);margin-bottom:24px;border-radius:3px}
+.plat i{width:7px;height:7px;border-radius:50%;background:var(--verde);display:inline-block}
+.platLogoStandalone{height:30px;width:auto;display:block;margin-bottom:28px;opacity:.9}
 
-/* l'autocritica del giro: una fascia di 4 numeri, presa cosi' com'era,
-   e' il pezzo di pagina piu' generico rimasto — andrebbe bene per
-   qualunque prodotto con delle statistiche. Un filo di --linea sopra
-   (secondo e ultimo uso della traiettoria in tutta la pagina, dopo
-   l'hero) basta a dirle "riga di settore letta a fine giro", non
-   "banner di metriche" */
-.band{border-top:2px solid var(--linea);border-bottom:1px solid var(--bordo);background:var(--nero2)}
-.bandin{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--bordo)}
-@media(min-width:760px){.bandin{grid-template-columns:repeat(4,1fr)}}
-.bcell{background:var(--nero2);padding:22px 18px}
-.bcell b{display:block;font-family:var(--fT);font-size:29px;font-weight:700;letter-spacing:-.02em}
-.bcell span{font-family:var(--fT);font-size:13.5px;color:var(--grigio2);margin-top:4px;display:block}
-
-.sez{padding:70px 0;border-bottom:1px solid var(--bordo)}
-.sezhead{max-width:56ch;margin-bottom:38px}
-.h2{font-size:clamp(28px,4.6vw,40px);margin-top:12px}
-.p{color:var(--grigio);font-size:16px;line-height:1.65;margin-top:14px}
-
-/* i tre passaggi in fila, non piu' affiancati: e' l'ordine in cui la
-   pista li raggiunge scendendo (vedi PistaContinua), non una scelta di
-   stile. position:relative+z-index:1 li tiene sopra alla curva (che
-   passa dietro, z-index:-1) senza bisogno di un fondo opaco proprio —
-   restano "sulla pista", non su un riquadro che la copre. */
-.passi{display:flex;flex-direction:column;gap:56px;position:relative;z-index:1}
-@media(min-width:900px){.passi{gap:76px}}
-/* transform e' l'UNICA proprieta' che PistaContinua scrive qui via ref
-   (mai left/margin/width, vedi il vincolo anti-overflow): translateX
-   parte gia' a 0 di default (nessuno stile in JSX), lo sposta solo
-   l'effect quando puo' partire — stato di riposo sempre corretto senza
-   JS. will-change lo dichiara al browser solo dove serve */
-.passo{display:grid;gap:24px;grid-template-columns:1fr;align-items:center;will-change:transform,opacity}
-@media(min-width:820px){
-  .passo{grid-template-columns:1fr 1.15fr;gap:40px}
-  /* l'alternanza testo/video rispecchia da che lato "entra" ogni
-     passaggio scorrendo (01 sinistra, 02 destra, 03 sinistra): non solo
-     l'animazione, anche la composizione a riposo lo racconta */
-  .passo.passoInverso{grid-template-columns:1.15fr 1fr}
-  .passo.passoInverso .passoMedia{order:2}
-  .passo.passoInverso .passoTesto{order:1}
+/* torre dei tempi: usata in home e, in forma piena, nella ricerca coach */
+.torre{background:var(--nero2);border:1px solid var(--bordo);border-radius:4px;overflow:hidden}
+.torreTesta{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:12px 16px;
+  border-bottom:1px solid var(--bordo);font-size:13px;color:var(--grigio)}
+.torreTesta b{color:var(--bianco);font-weight:700}
+.torreRiga{display:grid;grid-template-columns:22px auto minmax(0,1fr) auto auto;align-items:center;gap:12px;
+  padding:0 16px;min-height:54px;border-bottom:1px solid var(--bordoTenue);width:100%;
+  background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit;text-align:left}
+.torreRiga:last-child{border-bottom:0}
+.torreRiga[data-primo="1"]{background:var(--nero3);box-shadow:inset 3px 0 0 var(--viola)}
+.torrePos{font-weight:800;color:var(--grigio2);font-size:16px;font-variation-settings:"wdth" 75;font-variant-numeric:tabular-nums}
+.torreNome{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.torreNome small{display:block;font-weight:400;color:var(--grigio2);font-size:12.5px;line-height:1.3;
+  overflow:hidden;text-overflow:ellipsis}
+.torreDelta{font-weight:800;font-size:19px;font-variation-settings:"wdth" 88;font-variant-numeric:tabular-nums;
+  text-align:right;color:var(--verde)}
+.torreRiga[data-primo="1"] .torreDelta{color:var(--viola)}
+.torreGg{color:var(--grigio2);font-size:13px;text-align:right;font-variant-numeric:tabular-nums;min-width:44px}
+@media(max-width:520px){.torreRiga{grid-template-columns:18px auto minmax(0,1fr) auto;gap:10px}.torreGg{display:none}}
+@media(prefers-reduced-motion:no-preference){
+  .torre[data-entra="1"] .torreRiga{animation:torreEntra .55s cubic-bezier(.2,.7,.2,1) both}
+  .torre[data-entra="1"] .torreRiga:nth-child(3){animation-delay:.07s}
+  .torre[data-entra="1"] .torreRiga:nth-child(4){animation-delay:.14s}
+  .torre[data-entra="1"] .torreRiga:nth-child(5){animation-delay:.21s}
+  .torre[data-entra="1"] .torreRiga:nth-child(6){animation-delay:.28s}
+  @keyframes torreEntra{from{opacity:0;transform:translateX(-16px)}}
 }
-.passoMedia{width:100%}
-.passo .num{font-family:var(--fT);font-size:28px;font-weight:800;color:var(--grigio2);margin-bottom:10px}
-.passo h3{font-size:21px;margin-bottom:8px}
-.passo p{color:var(--grigio);font-size:14.5px;line-height:1.6;margin:0 0 16px}
-@media(prefers-reduced-motion:reduce){.passo{transform:none !important;opacity:1 !important}}
+.torreNota{font-size:12.5px;color:var(--grigio2);margin-top:12px;line-height:1.5}
 
-.duo{display:grid;gap:34px;grid-template-columns:1fr;align-items:center}
-@media(min-width:900px){.duo{grid-template-columns:1fr 1fr;gap:52px}}
-.metric{border:1px solid var(--bordo);background:var(--nero2);padding:22px}
-.metric .big{font-family:var(--fT);font-size:52px;font-weight:800;letter-spacing:-.03em;line-height:1}
-/* il numero-eroe (es. il grande +iR) segue --eroe: coincide col dato
-   verificato in Attuale/Teal/Menta&Navy, prende un tono dedicato e dosato
-   in Papaya e Oro&Bordeaux (vedi definizioni di --eroe nei blocchi tema) */
-.numero-eroe{color:var(--eroe)}
-.metric .sm{font-family:var(--fT);font-size:12px;color:var(--grigio2);margin-top:8px;letter-spacing:.06em}
-.check{list-style:none;padding:0;margin:20px 0 0}
-.check li{position:relative;padding-left:24px;margin-bottom:12px;color:var(--grigio);font-size:15px;line-height:1.55}
-.check li::before{content:"";position:absolute;left:0;top:8px;width:9px;height:9px;background:var(--grigio2)}
+.band{border-bottom:1px solid var(--bordo)}
+.bandin{display:grid;grid-template-columns:repeat(2,1fr)}
+@media(min-width:760px){.bandin{grid-template-columns:repeat(4,1fr)}}
+.bcell{padding:24px 16px;border-right:1px solid var(--bordoTenue)}
+.bcell:nth-child(odd){padding-left:0}
+.bcell:nth-child(even){border-right:0}
+@media(min-width:760px){.bcell,.bcell:nth-child(even){padding-left:18px;border-right:1px solid var(--bordoTenue)}
+  .bcell:first-child{padding-left:0}.bcell:last-child{border-right:0}}
+.bcell b{display:block;font-size:32px;font-weight:800;letter-spacing:-.02em;font-variation-settings:"wdth" 88;
+  font-variant-numeric:tabular-nums;line-height:1.1}
+.bcell span{font-size:13.5px;color:var(--grigio2);margin-top:4px;display:block}
+
+.sez{padding:80px 0;border-bottom:1px solid var(--bordo)}
+.sezhead{max-width:58ch;margin-bottom:40px}
+.p{color:var(--grigio);font-size:16.5px;line-height:1.6;margin-top:14px}
+
+/* come funziona: i tre passaggi sono davvero una sequenza, quindi si
+   numerano; stanno su tre colonne con il media sopra */
+.passi{display:grid;gap:40px;grid-template-columns:1fr}
+@media(min-width:880px){.passi{grid-template-columns:repeat(3,1fr);gap:28px}}
+.passo{border-top:2px solid var(--bordoForte);padding-top:16px}
+.passo .num{font-size:15px;font-weight:800;color:var(--grigio2);font-variation-settings:"wdth" 80;margin-bottom:14px}
+.passo h3{font-size:21px;margin:18px 0 8px;font-variation-settings:"wdth" 115}
+.passo p{color:var(--grigio);font-size:15px;line-height:1.6;margin:0}
+
+.duo{display:grid;gap:40px;grid-template-columns:1fr;align-items:center}
+@media(min-width:900px){.duo{grid-template-columns:1fr 1fr;gap:64px}}
+.metric{border:1px solid var(--bordo);background:var(--nero2);padding:24px}
+.metric .big{font-size:64px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variation-settings:"wdth" 85;
+  font-variant-numeric:tabular-nums}
+.metric .sm{font-size:13.5px;color:var(--grigio2);margin-top:10px}
+.metricCurva{margin-top:22px;border-top:1px solid var(--bordoTenue);padding-top:16px}
+.metricCurva svg{display:block;width:100%;height:auto}
+.check{list-style:none;padding:0;margin:22px 0 0}
+.check li{position:relative;padding:12px 0 12px 22px;color:var(--grigio);font-size:15px;line-height:1.55;
+  border-top:1px solid var(--bordoTenue)}
+.check li::before{content:"";position:absolute;left:0;top:20px;width:8px;height:8px;background:var(--verde);border-radius:1px}
 
 .due{display:grid;gap:16px;grid-template-columns:1fr}
 @media(min-width:760px){.due{grid-template-columns:1fr 1fr}}
-.porta{border:1px solid var(--bordo);background:var(--nero2);padding:26px;display:flex;flex-direction:column}
-.porta.blu{border-top:3px solid var(--blu)}
-.porta.rossa{border-top:3px solid var(--rosso2)}
-.porta h3{font-size:23px;margin-bottom:10px}
-.porta p{color:var(--grigio);font-size:14.5px;line-height:1.6;flex:1;margin:0 0 20px}
+.porta{border:1px solid var(--bordo);background:var(--nero2);padding:28px;display:flex;flex-direction:column;align-items:flex-start}
+.porta h3{font-size:24px;margin-bottom:12px}
+.porta p{color:var(--grigio);font-size:15px;line-height:1.6;flex:1;margin:0 0 22px}
 
-.faq{border-top:1px solid var(--bordo)}
+.faq{border-top:1px solid var(--bordo);max-width:760px}
 .faq details{border-bottom:1px solid var(--bordoTenue);padding:18px 0}
-.faq summary{cursor:pointer;font-family:var(--fT);font-weight:600;font-size:16.5px;list-style:none}
+.faq summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:16px}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::before{content:"+ ";color:var(--grigio)}
-.faq details[open] summary::before{content:"− "}
-.faq p{color:var(--grigio);font-size:14.5px;line-height:1.65;margin:12px 0 0;max-width:64ch}
+.faq summary::after{content:"+";color:var(--grigio);font-weight:500}
+.faq details[open] summary::after{content:"−"}
+.faq summary:focus-visible{outline:2px solid var(--viola);outline-offset:4px}
+.faq p{color:var(--grigio);font-size:15px;line-height:1.65;margin:12px 0 0;max-width:64ch}
 
 .foot{padding:44px 0 60px;color:var(--grigio2);font-size:13px;line-height:1.7}
 .footgrid{display:flex;flex-wrap:wrap;gap:28px;justify-content:space-between;align-items:flex-start}
@@ -1272,6 +1171,12 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .rangewrap input[type="range"]::-webkit-slider-thumb{background:var(--bianco);border-color:var(--nero)}
 .rangewrap input[type="range"]::-moz-range-thumb{background:var(--bianco);border-color:var(--nero)}
 
+@media(max-width:640px){.navcta{flex-basis:auto}}
+.slot{border-radius:4px;border-color:var(--bordoForte)}
+.slot code{font-family:var(--fT);font-weight:700;letter-spacing:.02em;border-radius:2px}
+.slot span{color:var(--grigio2);letter-spacing:0}
+.media{border-radius:4px}
+
 /* @@SCHERMATE@@ */
 
 @media (prefers-reduced-motion:reduce){.crd *{transition:none!important}}
@@ -1535,562 +1440,115 @@ function Spark({ curva, start, w = 110, h = 36 }) {
          (--grigio2), il "dopo" è il colore del dato verificato (--blu2) */}
       <line x1={sx} y1="0" x2={sx} y2={h} stroke="var(--grigio)" strokeWidth="1" strokeDasharray="2 2" />
       <polyline points={pts.slice(0, start + 1).join(" ")} fill="none" stroke="var(--grigio2)" strokeWidth="1.5" />
-      <polyline points={pts.slice(start).join(" ")} fill="none" stroke="var(--blu2)" strokeWidth="2" />
+      <polyline points={pts.slice(start).join(" ")} fill="none" stroke="var(--verde)" strokeWidth="2" />
     </svg>
-  );
-}
-
-/* ---- il momento firma di "La traiettoria", esteso (giro 4) ----------------
-   Non più un tratto isolato nell'hero: UN SOLO percorso SVG continuo che
-   attraversa hero + fascia numeri + "come funziona", con i tre passaggi
-   agganciati a punti precisi lungo la curva. Un solo <svg>, non uno per
-   sezione — i "salti" fra pezzi separati sarebbero l'errore più visibile.
-
-   Architettura, in breve:
-   - PistaContinua possiede l'unico <svg> (tre copie sovrapposte dello
-     STESSO <path> — asfalto largo, bordo chiaro sotto, cordolo a strisce
-     solo vicino all'apice — così avanzano insieme per costruzione, non
-     per sincronizzazione manuale) e riceve dall'esterno i ref dei tre
-     blocchi ".passo": è l'unico punto che legge lo scroll, quindi è anche
-     l'unico punto che deve scrivere sia sull'SVG sia sui tre blocchi.
-   - Il progresso è UNA lettura dal vivo dello scroll (rAF-throttled), non
-     un'animazione a durata fissa: si scrolla, la linea avanza; si torna
-     indietro, si ritira. Stessa logica per i tre blocchi, calcolata dalla
-     LORO posizione nel viewport (non dalla lunghezza percorsa sul path:
-     più robusta, non richiede far coincidere esattamente la geometria
-     della curva con l'impaginazione reale) — la luce sul nodo segue lo
-     stesso trigger del blocco a cui appartiene, quindi restano coerenti
-     anche se il calcolo è per due vie diverse.
-   - Stato di partenza SEMPRE corretto senza JS: l'SVG è disegnato per
-     intero (nessun dasharray in JSX) e i blocchi sono nella loro
-     posizione naturale (nessun transform in JSX) — l'effect, quando può
-     partire, li porta temporaneamente allo stato "non ancora rivelato"
-     e da lì li riporta indietro seguendo lo scroll. Se prefers-reduced-
-     motion è attivo, l'effect non parte mai: resta la versione già
-     corretta e ferma vista dal primissimo render.
-   - Solo transform/opacity per i blocchi; per l'SVG, stroke-dashoffset
-     (nessun ricalcolo di layout, stessa classe di costo di opacity — vedi
-     nota nel giro precedente). Tutto scritto via ref, mai via setState:
-     un aggiornamento di stile diretto per frame, senza far ripassare
-     l'intero albero React ad ogni scroll. */
-/* Tornante vero, non un arco generico: entra largo da sinistra (vicino al
-   logo), spazza largo sul video dell'hero, si stringe di scatto verso
-   l'apice — allineato alla CTA "Cerco un coach" — e riapre uscendo verso
-   il basso. Da lì attraversa la fascia numeri (nascosta sotto, invariata)
-   e prosegue nei tre passaggi restando DENTRO al corridoio fra le due
-   colonne (testo/video) di CIASCUN passo per l'intera sua altezza, non
-   solo di sfuggita: la versione precedente sceglieva un punto qualunque
-   lungo una curva ad ampie escursioni, che poteva cadere (e cadeva)
-   dentro al riquadro video invece che nel corridoio — bug #2 di questo
-   giro, il nodo restava acceso ma dentro a un riquadro con sfondo opaco,
-   invisibile. Qui invece ogni "rientro" del serpente è tarato sul
-   corridoio REALE di quel passo (~42% di larghezza per 01/03, media a
-   sinistra; ~58% per 02, inverso, media a destra — la stessa alternanza
-   sinistra/destra/sinistra viene per costruzione dai due layout). viewBox
-   0 0 100 1000: x in percentuale di larghezza, y in millesimi dell'altezza
-   reale della zona (hero+numeri+come funziona) — la stessa scala per
-   qualunque contenitore, per costruzione, perché preserveAspectRatio="none"
-   la stira in modo lineare in verticale. */
-const PISTA_PATH_D =
-  "M 10 0 C 21.0 7.3, 62.2 23.7, 76 44 " +
-  "C 89.8 64.3, 94.7 93.7, 93 122 " +
-  "C 92.0 165.0, 80.0 206.0, 66 214 " +
-  "C 56.0 222.0, 78.0 240.0, 88 262 " +
-  "C 87.0 281.3, 64.0 308.7, 60 330 " +
-  "C 56.0 351.3, 66.8 371.2, 64 390 " +
-  "C 61.2 408.8, 46.8 421.3, 43 443 " +
-  "C 39.2 464.7, 41.0 494.3, 41 520 " +
-  "C 41.0 545.7, 41.3 578.7, 43 597 " +
-  "C 44.7 615.3, 48.5 611.8, 51 630 " +
-  "C 53.5 648.2, 57.2 680.5, 58 706 " +
-  "C 58.8 731.5, 58.3 764.7, 56 783 " +
-  "C 53.7 801.3, 46.3 797.7, 44 816 " +
-  "C 41.7 834.3, 41.7 867.5, 42 893 " +
-  "C 42.3 918.5, 45.3 951.2, 46 969 " +
-  "C 46.7 986.8, 46.0 994.8, 46 1000";
-/* Il tornante non e' piu' addosso al titolo e alla CTA. Misurando i riquadri
-   reali a 1280px, l'hero ha un'area libera da contenuti sotto il video
-   (x 62-90, y 165-268: sotto il video, sopra la fascia numeri, a destra dei
-   bottoni): l'apice e il cordolo stanno li'. E' l'applicazione della regola
-   "se l'apice cade su un blocco di testo, si sposta l'apice, non lo si
-   maschera" — il cordolo e' l'elemento piu' invadente e non deve avvicinarsi
-   al testo nemmeno mascherato. */
-const PISTA_APICE_INIZIO = 0.20; // poco prima dell'apice (0.2429): il cordolo si accende qui
-const PISTA_APICE_FINE = 0.285; // poco dopo: il cordolo si spegne, resta la fascia
-// margine di rispetto attorno ai blocchi di testo, in pixel schermo. Il
-// cordolo ne vuole di piu': le sue strisce ad alto contrasto disturbano la
-// lettura molto piu' della banda d'asfalto, quindi sparisce prima.
-const PISTA_RISPETTO_PX = 10;
-const PISTA_RISPETTO_CORDOLO_PX = 26;
-// ogni ancora e' il CENTRO verticale del passo corrispondente, con la x
-// del punto della curva in quel punto già dentro al corridoio fra le due
-// colonne (non nel riquadro video) — vedi il commento sopra
-const PISTA_ANCORE = [0.520, 0.706, 0.893]; // nodo1/passo1, nodo2/passo2, nodo3/passo3
-const PISTA_FINESTRA = 0.10; // ampiezza della transizione (in frazione di progresso) prima di ogni ancora
-
-// cerca il punto della curva alla coordinata y desiderata (0-1000): la
-// curva e' monotona crescente in y per costruzione (nessun controllo
-// punto ha una y minore del precedente), quindi una scansione lineare
-// basta ed e' sempre stabile — piu' robusto che assumere che la frazione
-// di LUNGHEZZA D'ARCO coincida con la frazione di y (non coincide: il
-// tornante dell'hero percorre piu' strada orizzontale che verticale)
-/* Riquadro di ingombro in coordinate di LAYOUT, relativo alla zona.
-   Non getBoundingClientRect: i tre blocchi "passo" entrano con una
-   translateX, e misurarli col bounding box farebbe ballare la maschera
-   insieme all'animazione, lasciando scoperto il testo proprio mentre
-   scorre dentro. offsetLeft/offsetTop ignorano le transform e danno la
-   posizione a riposo, che e' quella che conta. */
-function riquadroLayout(el, zonaEl) {
-  let x = 0, y = 0, n = el;
-  while (n && n !== zonaEl) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
-  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
-}
-
-// un punto e' dentro una zona di rispetto? (coordinate viewBox)
-function dentroZona(px, py, zone, extraX, extraY) {
-  for (let i = 0; i < zone.length; i++) {
-    const z = zone[i];
-    if (px >= z.x - extraX && px <= z.x + z.w + extraX &&
-        py >= z.y - extraY && py <= z.y + z.h + extraY) return true;
-  }
-  return false;
-}
-
-function trovaPuntoPerY(path, L, targetY, campioni) {
-  let punto = path.getPointAtLength(0);
-  for (let i = 0; i <= campioni; i++) {
-    const p = path.getPointAtLength((i / campioni) * L);
-    punto = p;
-    if (p.y >= targetY) break;
-  }
-  return punto;
-}
-
-function PistaContinua({ passoRefs, children }) {
-  const rifSvg = React.useRef(anyOf(null));
-  const rifZona = React.useRef(anyOf(null));
-  const [nodi, setNodi] = useState(anyOf([]));
-  const [tacche, setTacche] = useState(anyOf([]));
-  const [zone, setZone] = useState(anyOf([]));
-  // finche' la misura non e' avvenuta la pista resta discreta (vedi
-  // .pistaSvg / [data-misurata]): senza JS, o se la misura non parte,
-  // meglio una traiettoria smorzata che una banda a piena intensita'
-  // sopra un paragrafo.
-  const [misurata, setMisurata] = useState(false);
-
-  /* Geometria e zone di rispetto, ricalcolate dal DOM reale — mai coordinate
-     scritte a mano, che al primo cambio di testo, lingua o larghezza
-     finirebbero fuori posto. Si rifa' al ridimensionamento, al cambio di
-     orientamento, quando i font web finiscono di caricare (cambiano
-     l'altezza delle righe, quindi gli ingombri) e quando un blocco marcato
-     cambia dimensione (ResizeObserver). Tutto limitato da requestAnimationFrame. */
-  useEffect(() => {
-    function calcola() {
-      const svg = rifSvg.current;
-      const zonaEl = rifZona.current;
-      const path = svg && svg.querySelector(".pistaLayer");
-      if (!path || !zonaEl || typeof window === "undefined") return;
-      const larghezza = zonaEl.offsetWidth, altezza = zonaEl.offsetHeight;
-      if (!larghezza || !altezza) return;
-      const sx = larghezza / 100, sy = altezza / 1000; // px schermo per unita' di viewBox
-
-      // 1) zone di rispetto: dai riquadri reali dei blocchi marcati, piu' un
-      //    margine. Il riquadro e' quello del BLOCCO, non di ogni riga: un
-      //    ritaglio seghettato riga per riga sarebbe peggio del problema.
-      const m = PISTA_RISPETTO_PX;
-      const nuoveZone = anyOf([]);
-      zonaEl.querySelectorAll("[data-traiettoria-evita]").forEach((el) => {
-        const r = riquadroLayout(el, zonaEl);
-        if (!r.w || !r.h) return;
-        nuoveZone.push({
-          x: (r.x - m) / sx, y: (r.y - m) / sy,
-          w: (r.w + 2 * m) / sx, h: (r.h + 2 * m) / sy,
-        });
-      });
-      setZone(nuoveZone);
-
-      const L = path.getTotalLength();
-
-      // 2) nodi: un marcatore tagliato a meta' e' brutto, quindi se cade in
-      //    una zona non lo si ritaglia — lo si fa scorrere lungo il percorso
-      //    finche' non ne esce.
-      const exX = m / sx, exY = m / sy;
-      setNodi(PISTA_ANCORE.map((f) => {
-        let p = trovaPuntoPerY(path, L, f * 1000, 400);
-        if (!dentroZona(p.x, p.y, nuoveZone, exX, exY)) return p;
-        for (let d = 1; d <= 60; d++) {
-          for (const verso of [1, -1]) {
-            const q = trovaPuntoPerY(path, L, (f * 1000) + verso * d * 6, 400);
-            if (!dentroZona(q.x, q.y, nuoveZone, exX, exY)) return q;
-          }
-        }
-        return p;
-      }));
-
-      // 3) tacche del cordolo, perpendicolari alla direzione di marcia SULLO
-      //    SCHERMO — non nello spazio interno del viewBox, che e' deformato
-      //    apposta (preserveAspectRatio="none"): un angolo corretto nello
-      //    spazio sorgente esce storto una volta stirato. Si porta la
-      //    tangente in spazio schermo, la si ruota di 90 gradi, e si riporta
-      //    la direzione nel viewBox dividendo per gli stessi fattori.
-      //    Le tacche vicine a un blocco di testo NON vengono disegnate: il
-      //    cordolo non deve comparire in prossimita' del testo nemmeno
-      //    mascherato. Dove non c'e' un apice libero da contenuti — cioe' su
-      //    colonna singola, al telefono — non ne resta nessuna, ed e' giusto
-      //    cosi'.
-      const exCX = PISTA_RISPETTO_CORDOLO_PX / sx, exCY = PISTA_RISPETTO_CORDOLO_PX / sy;
-      const nTacche = 9;
-      const lunghezzaSchermo = Math.max(14, Math.min(26, larghezza * 0.022));
-      const nuoveTacche = anyOf([]);
-      for (let i = 0; i < nTacche; i++) {
-        const t = PISTA_APICE_INIZIO + ((i + 0.5) / nTacche) * (PISTA_APICE_FINE - PISTA_APICE_INIZIO);
-        const p = path.getPointAtLength(t * L);
-        if (dentroZona(p.x, p.y, nuoveZone, exCX, exCY)) continue;
-        const p2 = path.getPointAtLength(Math.min(L, t * L + 0.5));
-        const dx = p2.x - p.x, dy = p2.y - p.y;
-        const tsx = dx * sx, tsy = dy * sy;
-        const tl = Math.hypot(tsx, tsy) || 1;
-        const perpSx = -tsy / tl, perpSy = tsx / tl;
-        const vx = (perpSx / sx) * lunghezzaSchermo;
-        const vy = (perpSy / sy) * lunghezzaSchermo;
-        nuoveTacche.push({
-          x1: p.x - vx / 2, y1: p.y - vy / 2,
-          x2: p.x + vx / 2, y2: p.y + vy / 2,
-          tinta: i % 2 === 0 ? "a" : "b",
-        });
-      }
-      setTacche(nuoveTacche);
-      setMisurata(true);
-    }
-
-    let atteso = false;
-    function pianifica() {
-      if (atteso) return;
-      atteso = true;
-      requestAnimationFrame(() => { atteso = false; calcola(); });
-    }
-
-    calcola();
-    window.addEventListener("resize", pianifica);
-    window.addEventListener("orientationchange", pianifica);
-    // i font web cambiano l'altezza delle righe: prima che siano pronti gli
-    // ingombri misurati non sono quelli definitivi
-    if (typeof document !== "undefined" && document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(pianifica).catch(() => {});
-    }
-    let ro = anyOf(null);
-    if (typeof ResizeObserver !== "undefined" && rifZona.current) {
-      ro = new ResizeObserver(pianifica);
-      rifZona.current.querySelectorAll("[data-traiettoria-evita]").forEach((el) => ro.observe(el));
-    }
-    return () => {
-      window.removeEventListener("resize", pianifica);
-      window.removeEventListener("orientationchange", pianifica);
-      if (ro) ro.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    const svg = rifSvg.current;
-    const zona = rifZona.current;
-    if (!svg || !zona) return;
-    if (typeof window === "undefined") return;
-    const riduciMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (riduciMotion) return; // resta lo stato di partenza: tutto già disegnato/in posizione
-
-    const clipRect = svg.querySelector(".pistaClipRect");
-    const cordoloEl = svg.querySelector(".pistaCordoloGruppo");
-    const nodiEl = svg.querySelectorAll(".pistaNodo");
-    const blocchi = passoRefs.map((r) => r.current).filter(Boolean);
-    if (!clipRect || !blocchi.length) return;
-
-    clipRect.setAttribute("height", "0");
-    if (cordoloEl) cordoloEl.style.opacity = "0";
-    nodiEl.forEach((n) => { n.style.opacity = ".35"; n.style.transform = "scale(.7)"; });
-
-    const larghezzaSpostamento = window.innerWidth < 640 ? 40 : 70;
-    const direzioni = [-1, 1, -1]; // 01 da sinistra, 02 da destra, 03 da sinistra
-    blocchi.forEach((b, i) => {
-      b.style.transform = `translateX(${direzioni[i] * larghezzaSpostamento}px)`;
-      b.style.opacity = "0";
-    });
-
-    let ticking = false;
-    let attivo = true;
-
-    function aggiorna() {
-      if (!attivo) return;
-      ticking = false;
-      const rect = zona.getBoundingClientRect();
-      const vh = window.innerHeight;
-      // 0 quando l'inizio della zona tocca il fondo del viewport, 1 quando
-      // la fine della zona ha superato la cima: il percorso avanza per
-      // tutta l'estensione di hero+numeri+come-funziona, reversibile
-      const progresso = Math.min(1, Math.max(0, (vh - rect.top) / (rect.height + vh)));
-      // rivelazione via ritaglio (un <rect> che cresce in altezza dentro un
-      // <clipPath>), NON piu' stroke-dasharray/dashoffset: con
-      // vector-effect="non-scaling-stroke" (necessario per uno spessore
-      // costante sotto lo stiramento non uniforme del viewBox, vedi sopra)
-      // il tratteggio veniva disegnato in un punto sbagliato della curva —
-      // un bug del motore di rendering sotto stiramento cosi' estremo (12x
-      // in larghezza contro 2x in altezza), verificato isolando le due
-      // proprietà una alla volta. Il ritaglio e' immune: agisce PRIMA dello
-      // stiramento, nello stesso spazio del path, e resta corretto qualunque
-      // sia il rapporto fra i due assi.
-      clipRect.setAttribute("height", `${progresso * 1000}`);
-      if (cordoloEl) {
-        // il cordolo (tornante dell'hero, y 110→300 su 1000) si accende
-        // gradualmente MENTRE il disegno progressivo attraversa proprio
-        // quel tratto — stessa fonte "progresso" del dashoffset, non una
-        // soglia indipendente
-        const cordoloIn = Math.min(1, Math.max(0, (progresso - PISTA_APICE_INIZIO) / (PISTA_APICE_FINE - PISTA_APICE_INIZIO)));
-        cordoloEl.style.opacity = `${cordoloIn}`;
-      }
-
-      // Un solo valore — lo stesso "progresso" che pilota il dashoffset —
-      // decide anche quando ogni blocco entra e quando il suo nodo si
-      // accende: la linea disegnata e il blocco raggiungono lo stesso
-      // punto ESATTAMENTE nello stesso istante, per costruzione, non per
-      // coincidenza fra due formule diverse (era il bug: il nodo usava la
-      // propria posizione reale in pagina, la linea la propria — niente
-      // le teneva sincronizzate, e il nodo restava acceso senza traccia).
-      blocchi.forEach((b, i) => {
-        const soglia = PISTA_ANCORE[i];
-        const locale = Math.min(1, Math.max(0, (progresso - (soglia - PISTA_FINESTRA)) / PISTA_FINESTRA));
-        b.style.transform = `translateX(${direzioni[i] * larghezzaSpostamento * (1 - locale)}px)`;
-        b.style.opacity = `${locale}`;
-        const nodo = nodiEl[i];
-        if (nodo) {
-          // il nodo e' fermo esattamente sul punto del path a frazione
-          // "soglia" (vedi PISTA_ANCORE): scatta acceso solo a fine
-          // transizione (locale vicino a 1), quando "progresso" ha
-          // raggiunto quella stessa frazione — cioe' quando il disegno
-          // progressivo (dashoffset) e' arrivato DAVVERO fin li'. Farlo
-          // scattare prima (a inizio transizione) lo accenderebbe mentre
-          // la linea è ancora visibilmente lontana da quel punto.
-          const acceso = locale > 0.85;
-          nodo.style.opacity = acceso ? "1" : ".35";
-          nodo.style.transform = `scale(${acceso ? 1 : 0.7})`;
-        }
-      });
-    }
-
-    function onScroll() {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(aggiorna);
-    }
-
-    aggiorna();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      attivo = false;
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, [passoRefs]);
-
-  const idClip = React.useId();
-  const idMask = `m${idClip.replace(/:/g, "")}`;
-  return (
-    <div ref={rifZona} className="pistaZona">
-      <svg ref={rifSvg} className="pistaSvg" viewBox="0 0 100 1000" preserveAspectRatio="none"
-           aria-hidden="true" focusable="false" data-misurata={misurata ? "1" : "0"}>
-        <defs>
-          {/* il ritaglio che disegna progressivamente la pista: un <rect>
-             che cresce in altezza da 0 a 1000 (l'intero viewBox) via ref */}
-          <clipPath id={idClip} clipPathUnits="userSpaceOnUse">
-            <rect className="pistaClipRect" x="0" y="0" width="100" height="1000" />
-          </clipPath>
-          {/* Le zone di rispetto: bianco = si vede, nero = la traiettoria
-             passa dietro. I rettangoli arrivano dalla misura del DOM, non da
-             coordinate fisse. La maschera sta sul gruppo che contiene TUTTO
-             (asfalto, track limits, cordolo, nodi): applicarla a ogni livello
-             separatamente li farebbe disallineare fra loro. */}
-          <mask id={idMask} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="1000">
-            <rect x="0" y="0" width="100" height="1000" fill="#fff" />
-            {zone.map((z, i) => (
-              <rect key={i} x={z.x} y={z.y} width={z.w} height={z.h} fill="#000" />
-            ))}
-          </mask>
-        </defs>
-        <g mask={`url(#${idMask})`}>
-          {/* su colonna singola non esiste un corridoio interno: mascherare
-             tutti i blocchi cancellerebbe oltre il 40% del percorso, che e'
-             la soglia oltre cui la maschera non e' piu' la soluzione. La
-             traiettoria si sposta nel margine della pagina (vedi .pistaTrasf
-             nel CSS), dove non incontra testo e non ha bisogno di maschera. */}
-          <g className="pistaTrasf">
-            <g clipPath={`url(#${idClip})`}>
-              {/* bordo/track-limits: stroke piu' chiaro e piu' largo SOTTO,
-                 l'asfalto piu' scuro e piu' stretto SOPRA lascia visibile
-                 solo un margine ai due lati */}
-              <path className="pistaLayer pistaBordo" d={PISTA_PATH_D} fill="none" strokeLinecap="round" />
-              <path className="pistaLayer pistaAsfalto" d={PISTA_PATH_D} fill="none" strokeLinecap="round" />
-              <g className="pistaCordoloGruppo">
-                {tacche.map((t, i) => (
-                  <line key={i} className="pistaTacca" data-tinta={t.tinta}
-                        x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} vectorEffect="non-scaling-stroke" />
-                ))}
-              </g>
-            </g>
-            {/* i nodi restano fuori dal ritaglio progressivo (si accendono via
-               opacity, vedi lo scroll-effect) ma dentro alla maschera; e
-               comunque sono gia' stati spostati fuori dalle zone in fase di
-               calcolo, cosi' non capita di vederne uno tagliato a meta' */}
-            {nodi.map((n, i) => (
-              <line key={i} className="pistaNodo" x1={n.x} y1={n.y} x2={n.x} y2={n.y} vectorEffect="non-scaling-stroke" />
-            ))}
-          </g>
-        </g>
-      </svg>
-      {children}
-    </div>
   );
 }
 
 /* ---------------------------------- HOME ---------------------------------- */
 
+/* La torre dei tempi: coach ordinati per iR mediano guadagnato dagli
+   allievi. Viola solo per il primo (il "settore viola", il migliore della
+   lista), verde per gli altri guadagni. Nessun volto: targhe. */
+function TorreTempi({ coaches, titolo, sottotitolo = "", onApri = anyOf(null), entra = false }) {
+  return (
+    <div className="torre" data-entra={entra ? "1" : "0"}>
+      <div className="torreTesta"><span><b>{titolo}</b>{sottotitolo ? ` · ${sottotitolo}` : ""}</span><span>iR allievi · tempo</span></div>
+      {coaches.map((c, i) => {
+        const Tag = onApri ? "button" : "div";
+        return (
+          <Tag key={c.id} className="torreRiga" data-primo={i === 0 ? "1" : "0"}
+               {...(onApri ? { onClick: () => onApri(c), type: "button" } : {})}>
+            <span className="torrePos">{i + 1}</span>
+            <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} />
+            <span className="torreNome">{c.nome}<small>{c.spec.join(", ")}</small></span>
+            <span className="torreDelta">+{c.irMed}</span>
+            <span className="torreGg">{c.gg} gg</span>
+          </Tag>
+        );
+      })}
+    </div>
+  );
+}
+
 function Home({ vaiLogin, vaiCandidatura }) {
-  // tre ref, non tre stati: PistaContinua legge e scrive direttamente su
-  // questi nodi a ogni frame di scroll, senza passare da un re-render di
-  // Home — vedi il commento su PistaContinua per il perché
-  const passo1 = React.useRef(anyOf(null));
-  const passo2 = React.useRef(anyOf(null));
-  const passo3 = React.useRef(anyOf(null));
-  const passoRefs = anyOf([passo1, passo2, passo3]);
+  const classifica = [...COACHES].sort((a, b) => b.irMed - a.irMed).slice(0, 5);
+  const esempio = COACHES[0];
 
   return (
     <>
-      {/* PistaContinua avvolge hero + fascia numeri + "come funziona": UN
-         SOLO <svg> dietro alle tre sezioni, non uno per blocco — i "salti"
-         fra pezzi separati sarebbero l'errore più visibile. Dove il
-         percorso passa sotto alla fascia numeri (che ha già un fondo
-         opaco, invariata) semplicemente sparisce e riappare dopo, come
-         una pista che passa sotto un cavalcavia: nessuna modifica a
-         quella sezione. */}
-      <PistaContinua passoRefs={passoRefs}>
-        {/* HERO — asimmetrico apposta: il testo pesa a sinistra, il video è
-            più stretto e più basso, la traiettoria attraversa lo spazio fra
-            i due invece di lasciarlo vuoto. Entra largo (badge+titolo),
-            stringe verso l'apice (il cordolo, il titolo si scala riga dopo
-            riga), esce largo di nuovo nella fascia numeri sotto. */}
-        <section className="hero">
-          <div className="w herogrid">
-            <div className="heroTesto">
-              <BadgeIRacing />
-              <h1 className="h1" data-traiettoria-evita>
-                <span className="h1riga">Trova il coach</span>
-                <span className="h1riga">che ti fa crescere</span>
-                <span className="h1riga"><em>per davvero.</em></span>
-              </h1>
-              <p className="lead" data-traiettoria-evita>
-                Su CORDA ogni coach è valutato con un solo numero: l'iRating che i suoi allievi hanno
-                guadagnato dopo le prime sessioni. Il dato arriva dall'account iRacing dell'allievo,
-                monitorato settimana per settimana.
-              </p>
-              <div className="ctas" data-traiettoria-evita>
-                <button className="b b-blu b-lg" onClick={() => vaiLogin("pilota")}>
-                  Cerco un coach
-                </button>
-                <button className="b b-ghost b-lg" onClick={vaiCandidatura}>
-                  Voglio fare coaching
-                </button>
-              </div>
-            </div>
-            <div className="heroMedia">
-              <Media id="V01" ratio="16 / 10"
-                     nota="Onboard iRacing, loop breve senza audio. È la prima cosa che si vede: meglio una staccata pulita che un montaggio." />
+      <section className="hero">
+        <div className="w herogrid">
+          <div>
+            <BadgeIRacing />
+            <h1 className="h1">Il coach si giudica dai tuoi tempi.</h1>
+            <p className="lead">
+              Su CORDA ogni coach è classificato per l'iRating che i suoi allievi hanno guadagnato,
+              letto dai loro account iRacing settimana per settimana. Nessuna foto da vetrina,
+              nessuna stellina: solo il distacco.
+            </p>
+            <div className="ctas">
+              <button className="b b-blu b-lg" onClick={() => vaiLogin("pilota")}>Trova un coach</button>
+              <button className="b b-ghost b-lg" onClick={vaiCandidatura}>Candidati come coach</button>
             </div>
           </div>
-        </section>
+          <div>
+            <TorreTempi coaches={classifica} titolo="Classifica coach" sottotitolo="ultimi 90 giorni" entra />
+            <p className="torreNota">iR mediano guadagnato dagli allievi dopo la prima sessione, e giorni per ottenerlo.</p>
+          </div>
+        </div>
+      </section>
 
-        {/* NUMERI */}
-        <section className="band">
-          <div className="w">
-            <div className="bandin" data-traiettoria-evita>
-              <div className="bcell"><b>18</b><span>coach verificati</span></div>
-              <div className="bcell"><b>+412</b><span>iR mediani per allievo</span></div>
-              <div className="bcell"><b>30 gg</b><span>tempo mediano</span></div>
-              <div className="bcell"><b>iRacing</b><span>unica piattaforma supportata</span></div>
+      <section className="band">
+        <div className="w bandin">
+          <div className="bcell"><b>18</b><span>coach verificati</span></div>
+          <div className="bcell"><b>+412</b><span>iR mediani per allievo</span></div>
+          <div className="bcell"><b>30 gg</b><span>tempo mediano</span></div>
+          <div className="bcell"><b>iRacing</b><span>unica piattaforma supportata</span></div>
+        </div>
+      </section>
+
+      <section className="sez" id="come">
+        <div className="w">
+          <div className="sezhead">
+            <h2 className="h2">Tre passaggi, nessuna sorpresa.</h2>
+            <p className="p">
+              Collega il tuo account iRacing una volta sola. CORDA sa da dove parti e misura quanto migliori.
+            </p>
+          </div>
+          <div className="passi">
+            <div className="passo">
+              <div className="num">01</div>
+              <Media id="V02" ratio="4 / 3" nota="Schermata di ricerca coach, con i filtri che si muovono." />
+              <h3>Dici da dove parti</h3>
+              <p>Categorie, vetture e obiettivi. Ti mostriamo i coach che funzionano con piloti del tuo livello, non i più veloci in assoluto.</p>
+            </div>
+            <div className="passo">
+              <div className="num">02</div>
+              <Media id="V03" ratio="4 / 3" nota="Sessione live: schermo del coach con telemetria e onboard dell'allievo." />
+              <h3>Prima sessione live</h3>
+              <p>Un'ora in pista insieme, su linee e telemetria. Il pagamento resta in deposito fino a 24 ore dopo: se il coach non si presenta, torna a te.</p>
+            </div>
+            <div className="passo">
+              <div className="num">03</div>
+              <Media id="V04" ratio="4 / 3" nota="Curva iRating che sale, con il marcatore della prima sessione." />
+              <h3>Corri e misura</h3>
+              <p>Gareggi come sempre. CORDA confronta la tua curva iRating con i trenta giorni precedenti e ti dice se il lavoro funziona.</p>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* COME FUNZIONA — i tre passaggi sono in fila, non più affiancati:
-           è la sequenza in cui la traiettoria li raggiunge scendendo, non
-           un layout scelto per stile. Ognuno alterna testo/video (e il
-           lato da cui "entra" scorrendo): 01 da sinistra, 02 da destra,
-           03 da sinistra — la stessa alternanza della curva sopra. */}
-        <section className="sez" id="come">
-          <div className="w">
-            <div className="sezhead" data-traiettoria-evita>
-              <div className="eyebrow">Come funziona</div>
-              <h2 className="h2">Tre passaggi, nessuna sorpresa.</h2>
-              <p className="p">
-                Collega il tuo account a iRacing una volta sola. La piattaforma saprà da dove parti
-                e misurerà i tuoi miglioramenti.
-              </p>
-            </div>
-
-            <div className="passi">
-              <div className="passo" ref={passo1}>
-                <div className="passoMedia">
-                  <Media id="V02" ratio="4 / 3" nota="Schermata di ricerca coach, con i filtri che si muovono." />
-                </div>
-                <div className="passoTesto" data-traiettoria-evita>
-                  <div className="num">01</div>
-                  <h3>Dici da dove parti</h3>
-                  <p>
-                    Categorie, vetture e obiettivi. Ti mostriamo solo i coach più adatti alla tua
-                    esperienza, non i più veloci in assoluto.
-                  </p>
-                </div>
-              </div>
-              <div className="passo passoInverso" ref={passo2}>
-                <div className="passoMedia">
-                  <Media id="V03" ratio="4 / 3" nota="Sessione live: schermo del coach con telemetria e onboard dell'allievo." />
-                </div>
-                <div className="passoTesto" data-traiettoria-evita>
-                  <div className="num">02</div>
-                  <h3>Test Drive live con il Coach</h3>
-                  <p>
-                    Sessione da un'ora in pista insieme analizzando linee e telemetria. Il pagamento
-                    resta in deposito fino a 24 ore dopo: se il coach non si presenta, torna a te.
-                  </p>
-                </div>
-              </div>
-              <div className="passo" ref={passo3}>
-                <div className="passoMedia">
-                  <Media id="V04" ratio="4 / 3" nota="Curva iRating che sale, con il marcatore della prima sessione." />
-                </div>
-                <div className="passoTesto" data-traiettoria-evita>
-                  <div className="num">03</div>
-                  <h3>Metti in pratica</h3>
-                  <p>
-                    Corri le tue gare normalmente. La piattaforma confronta la tua curva iRating con i
-                    trenta giorni precedenti e dice se il lavoro sta funzionando.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </PistaContinua>
-
-      {/* IL NUMERO */}
       <section className="sez">
         <div className="w duo">
           <div>
-            <div className="eyebrow">Il numero che conta</div>
             <h2 className="h2">Le stelline non fanno guadagnare iRating.</h2>
             <p className="p">
-              Chiunque può avere cinque stelle. Molto più difficile è far salire chi si allena con te,
-              e dimostrarlo con i dati di iRacing.
+              Chiunque può avere cinque stelle. Far salire chi si allena con te, e dimostrarlo con i dati
+              di iRacing, è un'altra cosa.
             </p>
             <ul className="check">
-              <li>Solo allievi che hanno collegato l'account e dato il consenso.</li>
+              <li>Contano solo gli allievi che hanno collegato l'account e dato il consenso.</li>
               <li>Minimo otto gare dopo la prima sessione: chi non corre non entra nel conto.</li>
               <li>Mediana e non media, così un allievo fuoriclasse non gonfia il risultato.</li>
               <li>Normalizzato per fascia: salire da 1.200 non vale quanto salire da 5.000.</li>
@@ -2098,100 +1556,79 @@ function Home({ vaiLogin, vaiCandidatura }) {
             </ul>
           </div>
           <div className="metric">
-            <div className="eyebrow">Esempio reale di un allievo</div>
-            <div className="big numero-eroe" style={{ marginTop: 14 }}>+564 iR</div>
-            <div className="sm">in 22 giorni · 179 iR a settimana · 19 gare</div>
-            <div style={{ marginTop: 20 }}>
-              <Media id="I01" ratio="4 / 3" tipo="immagine"
-                     nota="Postazione di un coach o schermata del profilo con la curva iRating." />
+            <div className="eyebrow">Un allievo di {esempio.nome}</div>
+            <div className="big numero-eroe" style={{ marginTop: 12 }}>+564 iR</div>
+            <div className="sm">in 22 giorni, 19 gare, circa 179 iR a settimana</div>
+            <div className="metricCurva">
+              <Spark curva={esempio.curva} start={esempio.start} w={420} h={110} />
             </div>
           </div>
         </div>
       </section>
 
-      {/* DUE PORTE */}
       <section className="sez">
         <div className="w">
-          <div className="sezhead">
-            <div className="eyebrow">Da che parte stai</div>
-            <h2 className="h2">Due ingressi, due ruoli differenti.</h2>
-          </div>
+          <div className="sezhead"><h2 className="h2">Due ingressi, due ruoli.</h2></div>
           <div className="due">
-            <div className="porta blu">
+            <div className="porta">
               <h3>Sono un pilota</h3>
               <p>
-                Cerchi qualcuno che ti tolga il tempo o ti faccia smettere di rovinare le gare.
-                Scegli in base ai risultati ottenuti con piloti che partivano dal tuo livello, non
-                in base a chi ha il canale YouTube più grosso.
+                Cerchi qualcuno che ti faccia trovare tempo o smettere di buttare via le gare. Scegli in base
+                ai risultati con piloti che partivano dal tuo livello, non al canale YouTube più grosso.
               </p>
               <button className="b b-blu" onClick={() => vaiLogin("pilota")}>Entra come pilota</button>
             </div>
-            <div className="porta rossa">
+            <div className="porta">
               <h3>Sono un coach</h3>
               <p>
-                Hai già allievi su Discord e li gestisci a mano. Qui hai calendario, pagamenti,
-                fatture e uno storico dei risultati che vale più di qualsiasi presentazione. La
-                commissione è il 15%.
+                Hai già allievi su Discord e li gestisci a mano. Qui hai calendario, pagamenti, fatture e uno
+                storico dei risultati che vale più di qualsiasi presentazione. Commissione del 15%.
               </p>
-              <button className="b b-rosso" onClick={vaiCandidatura}>Candidati come coach</button>
+              <button className="b b-ghost" onClick={vaiCandidatura}>Candidati come coach</button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* CHIUSURA */}
       <section className="sez">
         <div className="w duo">
           <Media id="V05" ratio="16 / 9" nota="Montaggio lungo di gare e sorpassi, loop di sfondo per la chiusura." />
           <div>
-            <div className="eyebrow">Oggi</div>
             <h2 className="h2">Partiamo da iRacing.</h2>
             <p className="p">
-              Una sola piattaforma, tutte le sue categorie: gran turismo, prototipi, monoposto,
-              ovali. Coach scelti a mano, nessun profilo finto.
+              Una sola piattaforma, tutte le sue categorie: gran turismo, prototipi, monoposto, ovali.
+              Coach scelti a mano, nessun profilo finto.
             </p>
             <div className="ctas" style={{ marginTop: 26 }}>
-              <button className="b b-blu b-lg" onClick={() => vaiLogin("pilota")}>Inizia ora</button>
+              <button className="b b-blu b-lg" onClick={() => vaiLogin("pilota")}>Trova un coach</button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* FAQ */}
       <section className="sez">
         <div className="w">
-          <div className="sezhead">
-            <div className="eyebrow">Domande</div>
-            <h2 className="h2">Quello che chiedono tutti.</h2>
-          </div>
+          <div className="sezhead"><h2 className="h2">Quello che chiedono tutti.</h2></div>
           <div className="faq">
             <details>
               <summary>Serve per forza collegare l'account iRacing?</summary>
-              <p>
-                Per prenotare no, per contare nei risultati sì. Senza collegamento la tua crescita
-                non viene misurata e non finisce nel punteggio del coach.
-              </p>
+              <p>Per prenotare no, per contare nei risultati sì. Senza collegamento la tua crescita non viene misurata e non finisce nel punteggio del coach.</p>
             </details>
             <details>
               <summary>E se il coach non si presenta?</summary>
-              <p>
-                Il pagamento resta in deposito fino a 24 ore dopo la sessione. Se non si presenta,
-                l'importo torna a te automaticamente.
-              </p>
+              <p>Il pagamento resta in deposito fino a 24 ore dopo la sessione. Se non si presenta, l'importo torna a te automaticamente.</p>
             </details>
             <details>
               <summary>Come faccio a sapere che i numeri sono veri?</summary>
-              <p>
-                Arrivano dall'account iRacing degli allievi, non da quello del coach. Il coach può
-                leggerli, non modificarli.
-              </p>
+              <p>Arrivano dall'account iRacing degli allievi, non da quello del coach. Il coach può leggerli, non modificarli.</p>
+            </details>
+            <details>
+              <summary>Perché i coach non hanno la foto?</summary>
+              <p>Perché si sceglie dai risultati. Ogni coach compare con il suo numero di gara; chi vuole può aggiungere una foto dal proprio profilo.</p>
             </details>
             <details>
               <summary>Funziona anche su altri simulatori?</summary>
-              <p>
-                Al momento no. CORDA lavora solo su iRacing, perché è l'unico dove esiste un dato
-                pubblico e confrontabile su cui misurare il progresso.
-              </p>
+              <p>Al momento no. CORDA lavora solo su iRacing, l'unico dove esiste un dato pubblico e confrontabile su cui misurare il progresso.</p>
             </details>
           </div>
         </div>
@@ -2200,13 +1637,12 @@ function Home({ vaiLogin, vaiCandidatura }) {
       <footer className="w foot">
         <div className="footgrid">
           <div>
-            <div className="brand" style={{ cursor: "default", marginBottom: 10 }}>CORD<i>A</i></div>
-            <div>Coaching per iRacing.<br />Demo — dati inventati, nessun pagamento reale.</div>
+            <div className="brand" style={{ cursor: "default", marginBottom: 10 }}><span className="targa" aria-hidden="true">C</span>CORDA</div>
+            <div>Coaching per iRacing.<br />Demo: dati inventati, nessun pagamento reale.</div>
           </div>
-          <div className="mn" style={{ fontSize: 11.5, letterSpacing: ".08em", lineHeight: 2 }}>
-            SLOT MEDIA DA CARICARE<br />
-            V01 hero · V02 ricerca · V03 sessione<br />
-            V04 curva iRating · I01 profilo · V05 chiusura
+          <div style={{ fontSize: 12.5, lineHeight: 1.9 }}>
+            Media da caricare (vedi MEDIA in cima al file)<br />
+            V02 ricerca, V03 sessione, V04 curva iRating, V05 chiusura
           </div>
         </div>
       </footer>
