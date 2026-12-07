@@ -1,0 +1,519 @@
+import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
+import cors from "@fastify/cors";
+import rateLimit from "@fastify/rate-limit";
+import { z, ZodError } from "zod";
+import type { Config, Regole } from "../config.js";
+import type { Db } from "../db.js";
+import { inTx } from "../db.js";
+import { err, ErroreCorda } from "../errori.js";
+import type { Gateway } from "../stripe/gateway.js";
+import * as auth from "../auth/auth.js";
+import type { Utente } from "../auth/auth.js";
+import { avviaAcquisto } from "../domain/acquisti.js";
+import { alloca, cancella, conferma, contesta, risolvi, sposta } from "../domain/sessioni.js";
+import { calcolaRimborso, rimborsa } from "../domain/rimborsi.js";
+import { slotLiberi } from "../domain/disponibilita.js";
+import { unaVolta } from "../domain/idempotenza.js";
+import { creditoPilota, oreTotaliPilota, portafoglioPilota } from "../domain/registro.js";
+import { estrattoCoach } from "../domain/liquidazioni.js";
+import { FirmaNonValida, trattaEvento, verificaFirma } from "../stripe/webhook.js";
+
+declare module "fastify" {
+  interface FastifyRequest { utente?: Utente; token?: string }
+}
+
+export type Dipendenze = { db: Db; gw: Gateway; cfg: Config; regole: Regole; adesso?: () => Date };
+
+const Uuid = z.string().uuid();
+const Istante = z.string().datetime({ offset: true }).transform((s) => new Date(s));
+const leggi = <T extends z.ZodTypeAny>(s: T, v: unknown): z.infer<T> => s.parse(v ?? {});
+
+export async function creaApp(d: Dipendenze) {
+  const adesso = d.adesso ?? (() => new Date());
+  // log senza corpi né intestazioni: niente token o dati di pagamento nei log
+  const app = Fastify({
+    logger: process.env.NODE_ENV === "test" ? false : { redact: ["req.headers.authorization", "req.headers.cookie"] },
+    bodyLimit: 256 * 1024, trustProxy: true,
+  });
+
+  await app.register(cors, {
+    origin: d.cfg.CORS_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean),
+    allowedHeaders: ["Authorization", "Content-Type", "Idempotency-Key"],
+  });
+  await app.register(rateLimit, { global: false });
+
+  app.setErrorHandler((e: any, _req, rep) => {
+    if (e instanceof ErroreCorda) return rep.status(e.stato).send(e.toJSON());
+    if (e instanceof ZodError)
+      return rep.status(400).send({ errore: { codice: "dati_non_validi", cosa: "Alcuni dati inviati non sono validi.",
+        azione: "Correggi i campi indicati e riprova.", dati: { campi: e.issues.map((i) => ({ campo: i.path.join("."), problema: i.message })) } } });
+    if (e?.statusCode === 429)
+      return rep.status(429).send({ errore: { codice: "troppe_richieste", cosa: "Troppi tentativi in poco tempo.", azione: "Aspetta un minuto e riprova." } });
+    if (e?.code === "23505")
+      return rep.status(409).send({ errore: { codice: "conflitto", cosa: "L'operazione è in conflitto con un'altra appena eseguita.", azione: "Ricarica i dati e riprova." } });
+    if (e?.statusCode && e.statusCode < 500)
+      return rep.status(e.statusCode).send({ errore: { codice: "richiesta_non_valida", cosa: "La richiesta non è valida.", azione: "Controlla i dati inviati." } });
+    app.log.error({ err: { message: e?.message, code: e?.code } }, "errore interno");
+    return rep.status(500).send({ errore: { codice: "errore_interno", cosa: "Qualcosa è andato storto dalla nostra parte. Nessuna operazione è stata registrata a metà.", azione: "Riprova; se succede ancora, scrivi al supporto." } });
+  });
+
+  /* ── Autenticazione ─────────────────────────────────────────────── */
+  app.addHook("onRequest", async (req) => {
+    const h = req.headers.authorization;
+    if (h?.startsWith("Bearer ")) {
+      const token = h.slice(7).trim();
+      const u = await auth.utenteDaToken(d.db, token);
+      if (u) { req.utente = u; req.token = token; }
+    }
+  });
+  const io = (req: FastifyRequest) => { if (!req.utente) throw err.nonAutenticato(); return req.utente; };
+  const conRuolo = (req: FastifyRequest, r: auth.Ruolo) => {
+    const u = io(req);
+    if (!u.ruoli.includes(r)) throw err.vietato(`Questa funzione è riservata a chi ha il ruolo ${r}.`);
+    return u;
+  };
+  const chiave = (req: FastifyRequest) => String(req.headers["idempotency-key"] ?? "");
+
+  /* Un coach vede solo i propri allievi: chi ha comprato ore da lui o ha
+     una sessione con lui. */
+  async function verificaRelazione(coachId: string, pilotaId: string) {
+    const r = await d.db.query(
+      `select 1 from acquisto where coach_id = $1 and pilota_id = $2 and stato = 'pagato'
+       union all select 1 from sessione where coach_id = $1 and pilota_id = $2 limit 1`, [coachId, pilotaId]);
+    if (!r.rowCount) throw err.vietato("Questo pilota non è un tuo allievo.");
+  }
+
+  const limiteAuth = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
+
+  app.post("/api/auth/registrazione", limiteAuth, async (req, rep) => {
+    const r = await auth.registra(d.db, leggi(auth.Registrazione, req.body));
+    return rep.status(201).send({ token: r.token, utente: await auth.utenteDaToken(d.db, r.token) });
+  });
+  app.post("/api/auth/accesso", limiteAuth, async (req) => {
+    const b = leggi(z.object({ email: z.string(), password: z.string() }), req.body);
+    const r = await auth.accedi(d.db, b.email, b.password);
+    return { token: r.token, utente: await auth.utenteDaToken(d.db, r.token) };
+  });
+  app.post("/api/auth/uscita", async (req, rep) => {
+    io(req); await auth.esci(d.db, req.token!); return rep.status(204).send();
+  });
+  app.post("/api/auth/uscita-ovunque", async (req, rep) => {
+    await auth.esciOvunque(d.db, io(req).id); return rep.status(204).send();
+  });
+  app.post("/api/auth/recupero", limiteAuth, async (req) => {
+    const b = leggi(z.object({ email: z.string() }), req.body);
+    await auth.chiediRecupero(d.db, b.email);
+    // stessa risposta che l'email esista o no
+    return { ok: true, messaggio: "Se l'indirizzo è registrato, riceverai un'email con il link per reimpostare la password." };
+  });
+  app.post("/api/auth/reimposta", limiteAuth, async (req) => {
+    const b = leggi(z.object({ token: z.string().min(20), password: z.string() }), req.body);
+    await auth.reimpostaPassword(d.db, b.token, b.password);
+    return { ok: true };
+  });
+  app.get("/api/io", async (req) => io(req));
+  app.patch("/api/io", async (req) => {
+    const u = io(req);
+    const b = leggi(z.object({ lingua: z.enum(["it", "en"]).optional(), fuso: z.string().optional(), nome: z.string().trim().min(2).max(100).optional() }), req.body);
+    if (b.fuso) { try { new Intl.DateTimeFormat("it", { timeZone: b.fuso }); } catch { throw err.regola("fuso_non_valido", "Il fuso orario non è valido.", "Scegli un fuso dall'elenco."); } }
+    await d.db.query("update utente set lingua = coalesce($2, lingua), fuso = coalesce($3, fuso), nome = coalesce($4, nome) where id = $1",
+      [u.id, b.lingua ?? null, b.fuso ?? null, b.nome ?? null]);
+    return auth.utenteDaToken(d.db, req.token!);
+  });
+  app.post("/api/io/ruoli", async (req) => {
+    const u = io(req);
+    const b = leggi(z.object({ ruolo: z.enum(["pilota", "coach"]), fiscale: auth.DatiFiscali.optional() }), req.body);
+    await auth.aggiungiRuolo(d.db, u.id, b.ruolo, b.fiscale);
+    return auth.utenteDaToken(d.db, req.token!);
+  });
+
+  /* ── Catalogo coach (pubblico per chi ha fatto l'accesso) ────────── */
+  app.get("/api/coach", async (req) => {
+    io(req);
+    const f = leggi(z.object({ vettura: z.string().optional(), lingua: z.string().optional() }), req.query);
+    const r = await d.db.query(
+      `select u.id, u.nome, c.bio, c.vetture, c.lingue, c.fascia_dichiarata,
+              (select json_agg(json_build_object('id', o.id, 'nome', o.nome, 'ore', o.ore, 'prezzo_cents', o.prezzo_cents, 'valuta', o.valuta) order by o.ore)
+                 from offerta o where o.coach_id = u.id and o.attiva) as offerte
+         from profilo_coach c join utente u on u.id = c.utente_id
+        where c.candidatura = 'approvata'
+          and ($1::text is null or $1 = any(c.vetture)) and ($2::text is null or $2 = any(c.lingue))
+        order by u.nome`, [f.vettura ?? null, f.lingua ?? null]);
+    return r.rows;
+  });
+  app.get("/api/coach/:id", async (req) => {
+    io(req);
+    const id = Uuid.parse((req.params as any).id);
+    const r = await d.db.query(
+      `select u.id, u.nome, u.fuso, c.bio, c.vetture, c.lingue, c.fascia_dichiarata, c.candidatura
+         from profilo_coach c join utente u on u.id = c.utente_id where u.id = $1`, [id]);
+    const c = r.rows[0];
+    if (!c || (c.candidatura !== "approvata" && c.id !== req.utente!.id)) throw err.nonTrovato("Il coach");
+    const o = await d.db.query("select id, nome, ore, prezzo_cents, valuta from offerta where coach_id = $1 and attiva order by ore", [id]);
+    return { ...c, offerte: o.rows };
+  });
+  app.get("/api/coach/:id/calendario", async (req) => {
+    io(req);
+    const id = Uuid.parse((req.params as any).id);
+    const q = leggi(z.object({ da: Istante, a: Istante }), req.query);
+    return { slot: await slotLiberi(d.db, id, q.da, q.a, adesso()) };
+  });
+
+  /* ── Pilota ─────────────────────────────────────────────────────── */
+  app.get("/api/pilota/portafoglio", async (req) => {
+    const u = conRuolo(req, "pilota");
+    const [perCoach, totale, credito] = await Promise.all([
+      portafoglioPilota(d.db, u.id), oreTotaliPilota(d.db, u.id), creditoPilota(d.db, u.id)]);
+    return { per_coach: perCoach, ore_totali: totale, tetto_ore: d.regole.tettoOre, credito_cents: credito, valuta: "EUR" };
+  });
+  app.get("/api/pilota/movimenti", async (req) => {
+    const u = conRuolo(req, "pilota");
+    const r = await d.db.query(
+      `select id, creato_il, tipo, coach_id, sessione_id, ore, conto, importo_cents, valuta, condizioni
+         from movimento where pilota_id = $1 and conto is distinct from 'compenso_coach' order by id desc limit 200`, [u.id]);
+    return r.rows;
+  });
+  app.post("/api/pilota/acquisti", async (req, rep) => {
+    const u = conRuolo(req, "pilota");
+    const b = leggi(z.object({ offerta_id: Uuid, usa_credito: z.boolean().default(true) }), req.body);
+    const r = await avviaAcquisto(d.db, d.gw, { pilotaId: u.id, email: u.email, offertaId: b.offerta_id, usaCredito: b.usa_credito,
+      chiave: chiave(req), ora: adesso(), regole: d.regole, appUrl: d.cfg.APP_URL });
+    return rep.status(r.stato === "pagato" ? 201 : 202).send(r);
+  });
+  app.get("/api/pilota/acquisti/:id", async (req) => {
+    const u = conRuolo(req, "pilota");
+    const r = await d.db.query("select id, coach_id, ore, prezzo_cents, credito_cents, valuta, stato, creato_il, pagato_il from acquisto where id = $1 and pilota_id = $2",
+      [Uuid.parse((req.params as any).id), u.id]);
+    if (!r.rowCount) throw err.nonTrovato("L'acquisto");
+    return r.rows[0];
+  });
+  app.get("/api/pilota/sessioni", async (req) => {
+    const u = conRuolo(req, "pilota");
+    const r = await d.db.query(
+      `select s.id, s.coach_id, u.nome as coach_nome, s.inizio, s.fine, s.stato, s.confermata_il, s.rif_finestra
+         from sessione s join utente u on u.id = s.coach_id where s.pilota_id = $1 order by s.inizio desc limit 200`, [u.id]);
+    return r.rows;
+  });
+  app.post("/api/pilota/sessioni", async (req, rep) => {
+    const u = conRuolo(req, "pilota");
+    const b = leggi(z.object({ coach_id: Uuid, inizi: z.array(Istante).min(1).max(20) }), req.body);
+    const r = await inTx(d.db, (tx) => unaVolta(tx, u.id, chiave(req), "allocazione",
+      () => alloca(tx, { pilotaId: u.id, coachId: b.coach_id, inizi: b.inizi, ora: adesso(), regole: d.regole })));
+    return rep.status(201).send(r);
+  });
+  const azioneSessione = (nome: string, fn: (tx: any, u: Utente, id: string, body: any) => Promise<unknown>) =>
+    app.post(`/api/sessioni/:id/${nome}`, async (req) => {
+      const u = io(req);
+      const id = Uuid.parse((req.params as any).id);
+      return inTx(d.db, (tx) => unaVolta(tx, u.id, chiave(req), `${nome}:${id}`, () => fn(tx, u, id, req.body ?? {})));
+    });
+  azioneSessione("sposta", (tx, u, id, body) =>
+    sposta(tx, { utenteId: u.id, sessioneId: id, nuovoInizio: leggi(z.object({ inizio: Istante }), body).inizio, ora: adesso(), regole: d.regole }));
+  azioneSessione("cancella", (tx, u, id) => cancella(tx, { utenteId: u.id, sessioneId: id, ora: adesso(), regole: d.regole }));
+  azioneSessione("contesta", (tx, u, id, body) => {
+    const b = leggi(z.object({ motivo: z.string().trim().max(2000).default(""), no_show: z.boolean().default(false) }), body);
+    if (!b.no_show && b.motivo.length < 5) throw err.regola("motivo_mancante", "Spiega in poche parole cosa non è andato.", "Aggiungi un motivo e riprova.");
+    return contesta(tx, { utenteId: u.id, sessioneId: id, motivo: b.motivo, noShow: b.no_show, ora: adesso(), regole: d.regole });
+  });
+  azioneSessione("conferma", (tx, u, id) => conferma(tx, { utenteId: u.id, sessioneId: id, ora: adesso(), regole: d.regole }));
+
+  app.get("/api/pilota/rimborsi/anteprima", async (req) => {
+    const u = conRuolo(req, "pilota");
+    const q = leggi(z.object({ coach_id: Uuid }), req.query);
+    // si offre prima il credito (senza trattenute), poi i contanti
+    return inTx(d.db, async (tx) => {
+      const credito = await calcolaRimborso(tx, u.id, q.coach_id, "credito", adesso(), d.regole);
+      const contanti = await calcolaRimborso(tx, u.id, q.coach_id, "contanti", adesso(), d.regole);
+      const pulisci = (c: typeof credito) => ({ ...c, righe: c.righe.map(({ payment_intent, ...r }) => r) });
+      return { ore: credito.ore, credito: pulisci(credito), contanti: pulisci(contanti) };
+    });
+  });
+  app.post("/api/pilota/rimborsi", async (req, rep) => {
+    const u = conRuolo(req, "pilota");
+    const b = leggi(z.object({ coach_id: Uuid, modo: z.enum(["credito", "contanti"]) }), req.body);
+    return rep.status(201).send(await rimborsa(d.db, d.gw, { pilotaId: u.id, coachId: b.coach_id, modo: b.modo, chiave: chiave(req), ora: adesso(), regole: d.regole }));
+  });
+
+  app.get("/api/pilota/profilo", async (req) => {
+    const u = conRuolo(req, "pilota");
+    return (await d.db.query("select * from profilo_pilota where utente_id = $1", [u.id])).rows[0];
+  });
+  app.put("/api/pilota/profilo", async (req) => {
+    const u = conRuolo(req, "pilota");
+    const Lista = z.array(z.string().trim().min(1).max(100)).max(50);
+    const b = leggi(z.object({ categoria: z.string().max(50).nullable().optional(), vetture: Lista.optional(), obiettivi: Lista.optional(),
+      fasce_orarie: Lista.optional(), nota_coach: z.string().max(2000).optional() }), req.body);
+    const r = await d.db.query(
+      `update profilo_pilota set categoria = coalesce($2, categoria), vetture = coalesce($3, vetture), obiettivi = coalesce($4, obiettivi),
+              fasce_orarie = coalesce($5, fasce_orarie), nota_coach = coalesce($6, nota_coach) where utente_id = $1 returning *`,
+      [u.id, b.categoria ?? null, b.vetture ?? null, b.obiettivi ?? null, b.fasce_orarie ?? null, b.nota_coach ?? null]);
+    return r.rows[0];
+  });
+  app.get("/api/pilota/percorso", async (req) => {
+    const u = conRuolo(req, "pilota");
+    const [note, compiti] = await Promise.all([
+      d.db.query("select n.*, u.nome as coach_nome from nota n join utente u on u.id = n.coach_id where n.pilota_id = $1 order by n.creata_il desc", [u.id]),
+      d.db.query("select * from compito where pilota_id = $1 order by creato_il desc", [u.id]),
+    ]);
+    return { note: note.rows, compiti: compiti.rows };
+  });
+
+  /* ── Chat (per relazione pilota–coach) ───────────────────────────── */
+  async function partecipante(req: FastifyRequest) {
+    const u = io(req);
+    const p = req.params as any;
+    const coachId = Uuid.parse(p.coachId), pilotaId = Uuid.parse(p.pilotaId);
+    if (u.id !== coachId && u.id !== pilotaId) throw err.vietato("Non fai parte di questa conversazione.");
+    if (u.id === coachId) await verificaRelazione(coachId, pilotaId);
+    else {
+      const c = await d.db.query("select 1 from profilo_coach where utente_id = $1 and candidatura = 'approvata'", [coachId]);
+      if (!c.rowCount) throw err.nonTrovato("Il coach");
+    }
+    return { u, coachId, pilotaId };
+  }
+  app.get("/api/chat/:coachId/:pilotaId", async (req) => {
+    const { coachId, pilotaId } = await partecipante(req);
+    const dopo = Number((req.query as any)?.dopo ?? 0) || 0;
+    return (await d.db.query("select id, autore_id, testo, creato_il from messaggio where coach_id = $1 and pilota_id = $2 and id > $3 order by id limit 200",
+      [coachId, pilotaId, dopo])).rows;
+  });
+  app.post("/api/chat/:coachId/:pilotaId", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (req, rep) => {
+    const { u, coachId, pilotaId } = await partecipante(req);
+    const b = leggi(z.object({ testo: z.string().trim().min(1).max(4000) }), req.body);
+    const r = await d.db.query("insert into messaggio (coach_id, pilota_id, autore_id, testo) values ($1,$2,$3,$4) returning id, creato_il",
+      [coachId, pilotaId, u.id, b.testo]);
+    return rep.status(201).send(r.rows[0]);
+  });
+
+  /* ── Area coach ─────────────────────────────────────────────────── */
+  app.get("/api/coach-area/profilo", async (req) => {
+    const u = conRuolo(req, "coach");
+    const r = await d.db.query(
+      `select bio, vetture, lingue, fascia_dichiarata, candidatura, nome_fiscale, codice_fiscale, partita_iva, indirizzo, paese,
+              stripe_verifica, stripe_trasferimenti_attivi from profilo_coach where utente_id = $1`, [u.id]);
+    return r.rows[0];
+  });
+  app.put("/api/coach-area/profilo", async (req) => {
+    const u = conRuolo(req, "coach");
+    const Lista = z.array(z.string().trim().min(1).max(100)).max(50);
+    const b = leggi(z.object({ bio: z.string().max(4000).optional(), vetture: Lista.optional(), lingue: Lista.optional(),
+      fascia_dichiarata: z.string().max(10).nullable().optional() }), req.body);
+    await d.db.query(
+      `update profilo_coach set bio = coalesce($2, bio), vetture = coalesce($3, vetture), lingue = coalesce($4, lingue),
+              fascia_dichiarata = coalesce($5, fascia_dichiarata) where utente_id = $1`,
+      [u.id, b.bio ?? null, b.vetture ?? null, b.lingue ?? null, b.fascia_dichiarata ?? null]);
+    return { ok: true };
+  });
+
+  // disponibilità
+  app.get("/api/coach-area/disponibilita", async (req) => {
+    const u = conRuolo(req, "coach");
+    const [regole, slot, sosp] = await Promise.all([
+      d.db.query("select id, giorno, dalle, alle from disponibilita_regola where coach_id = $1 order by giorno, dalle", [u.id]),
+      d.db.query("select inizio, aperto from disponibilita_slot where coach_id = $1 and inizio >= now() order by inizio", [u.id]),
+      d.db.query("select id, dal, al from sospensione where coach_id = $1 and al >= now() order by dal", [u.id]),
+    ]);
+    return { regole: regole.rows, slot: slot.rows, sospensioni: sosp.rows };
+  });
+  app.put("/api/coach-area/disponibilita/regole", async (req) => {
+    const u = conRuolo(req, "coach");
+    const b = leggi(z.object({ regole: z.array(z.object({ giorno: z.number().int().min(1).max(7), dalle: z.number().int().min(0).max(23),
+      alle: z.number().int().min(1).max(24) }).refine((r) => r.alle > r.dalle, "alle deve essere dopo dalle")).max(50) }), req.body);
+    await inTx(d.db, async (tx) => {
+      await tx.query("delete from disponibilita_regola where coach_id = $1", [u.id]);
+      for (const r of b.regole) await tx.query("insert into disponibilita_regola (coach_id, giorno, dalle, alle) values ($1,$2,$3,$4)", [u.id, r.giorno, r.dalle, r.alle]);
+    });
+    return { ok: true };
+  });
+  app.put("/api/coach-area/disponibilita/slot", async (req) => {
+    const u = conRuolo(req, "coach");
+    const b = leggi(z.object({ inizio: Istante, aperto: z.boolean().nullable() }), req.body);
+    if (b.inizio.getTime() % 3_600_000 !== 0) throw err.regola("slot_non_valido", "Gli slot cominciano a un'ora intera.", "Scegli un orario intero.");
+    if (b.aperto === null) await d.db.query("delete from disponibilita_slot where coach_id = $1 and inizio = $2", [u.id, b.inizio]);
+    else await d.db.query("insert into disponibilita_slot (coach_id, inizio, aperto) values ($1,$2,$3) on conflict (coach_id, inizio) do update set aperto = excluded.aperto", [u.id, b.inizio, b.aperto]);
+    return { ok: true };
+  });
+  app.post("/api/coach-area/sospensioni", async (req, rep) => {
+    const u = conRuolo(req, "coach");
+    const b = leggi(z.object({ dal: Istante, al: Istante }), req.body);
+    if (b.al <= b.dal) throw err.regola("intervallo_non_valido", "La fine della sospensione deve essere dopo l'inizio.", "Correggi le date.");
+    const r = await d.db.query("insert into sospensione (coach_id, dal, al) values ($1,$2,$3) returning id", [u.id, b.dal, b.al]);
+    return rep.status(201).send(r.rows[0]);
+  });
+  app.delete("/api/coach-area/sospensioni/:id", async (req, rep) => {
+    const u = conRuolo(req, "coach");
+    await d.db.query("delete from sospensione where id = $1 and coach_id = $2", [Uuid.parse((req.params as any).id), u.id]);
+    return rep.status(204).send();
+  });
+
+  // offerte (storicizzate: modificare = nuova offerta che sostituisce)
+  app.get("/api/coach-area/offerte", async (req) => {
+    const u = conRuolo(req, "coach");
+    return (await d.db.query("select * from offerta where coach_id = $1 order by attiva desc, ore", [u.id])).rows;
+  });
+  app.post("/api/coach-area/offerte", async (req, rep) => {
+    const u = conRuolo(req, "coach");
+    const b = leggi(z.object({ nome: z.string().trim().min(2).max(100), ore: z.number().int().min(1).max(d.regole.tettoOre),
+      prezzo_cents: z.number().int().min(100).max(10_000_000), sostituisce: Uuid.optional() }), req.body);
+    const r = await inTx(d.db, async (tx) => {
+      if (b.sostituisce) {
+        const v = await tx.query("update offerta set attiva = false where id = $1 and coach_id = $2 returning id", [b.sostituisce, u.id]);
+        if (!v.rowCount) throw err.nonTrovato("L'offerta da sostituire");
+      }
+      return (await tx.query("insert into offerta (coach_id, nome, ore, prezzo_cents, sostituisce) values ($1,$2,$3,$4,$5) returning *",
+        [u.id, b.nome, b.ore, b.prezzo_cents, b.sostituisce ?? null])).rows[0];
+    });
+    return rep.status(201).send(r);
+  });
+  app.post("/api/coach-area/offerte/:id/disattiva", async (req) => {
+    const u = conRuolo(req, "coach");
+    const r = await d.db.query("update offerta set attiva = false where id = $1 and coach_id = $2 returning id", [Uuid.parse((req.params as any).id), u.id]);
+    if (!r.rowCount) throw err.nonTrovato("L'offerta");
+    return { ok: true };
+  });
+
+  // allievi, sessioni, note, compiti
+  app.get("/api/coach-area/allievi", async (req) => {
+    const u = conRuolo(req, "coach");
+    const r = await d.db.query(
+      `select p.id, p.nome, coalesce((select sum(ore) from movimento m where m.pilota_id = p.id and m.coach_id = $1),0)::int as ore_residue,
+              (select max(inizio) from sessione s where s.pilota_id = p.id and s.coach_id = $1 and s.inizio < now() and s.stato <> 'cancellata') as ultima_sessione,
+              (select min(inizio) from sessione s where s.pilota_id = p.id and s.coach_id = $1 and s.inizio >= now() and s.stato = 'allocata') as prossima_sessione
+         from utente p
+        where exists (select 1 from acquisto a where a.pilota_id = p.id and a.coach_id = $1 and a.stato = 'pagato')
+           or exists (select 1 from sessione s where s.pilota_id = p.id and s.coach_id = $1)
+        order by p.nome`, [u.id]);
+    return r.rows;
+  });
+  app.get("/api/coach-area/allievi/:pilotaId", async (req) => {
+    const u = conRuolo(req, "coach");
+    const pilotaId = Uuid.parse((req.params as any).pilotaId);
+    await verificaRelazione(u.id, pilotaId);
+    const [p, note, compiti, sessioni] = await Promise.all([
+      d.db.query("select u.id, u.nome, u.fuso, pp.categoria, pp.vetture, pp.obiettivi, pp.fasce_orarie, pp.nota_coach from utente u left join profilo_pilota pp on pp.utente_id = u.id where u.id = $1", [pilotaId]),
+      d.db.query("select * from nota where coach_id = $1 and pilota_id = $2 order by creata_il desc", [u.id, pilotaId]),
+      d.db.query("select * from compito where coach_id = $1 and pilota_id = $2 order by creato_il desc", [u.id, pilotaId]),
+      d.db.query("select id, inizio, fine, stato from sessione where coach_id = $1 and pilota_id = $2 order by inizio desc", [u.id, pilotaId]),
+    ]);
+    return { pilota: p.rows[0], note: note.rows, compiti: compiti.rows, sessioni: sessioni.rows };
+  });
+  app.get("/api/coach-area/sessioni", async (req) => {
+    const u = conRuolo(req, "coach");
+    return (await d.db.query(
+      `select s.id, s.pilota_id, p.nome as pilota_nome, s.inizio, s.fine, s.stato from sessione s join utente p on p.id = s.pilota_id
+        where s.coach_id = $1 order by s.inizio desc limit 300`, [u.id])).rows;
+  });
+  app.post("/api/coach-area/note", async (req, rep) => {
+    const u = conRuolo(req, "coach");
+    // la scheda di preparazione e il riepilogo post-sessione sono note
+    // legate a una sessione, con argomento "preparazione" / "riepilogo"
+    const b = leggi(z.object({ pilota_id: Uuid, sessione_id: Uuid.optional(), argomento: z.string().max(100).default(""),
+      circuito: z.string().max(100).optional(), testo: z.string().trim().min(1).max(8000) }), req.body);
+    await verificaRelazione(u.id, b.pilota_id);
+    if (b.sessione_id) {
+      const s = await d.db.query("select 1 from sessione where id = $1 and coach_id = $2 and pilota_id = $3", [b.sessione_id, u.id, b.pilota_id]);
+      if (!s.rowCount) throw err.nonTrovato("La sessione");
+    }
+    const r = await d.db.query("insert into nota (coach_id, pilota_id, sessione_id, argomento, circuito, testo) values ($1,$2,$3,$4,$5,$6) returning *",
+      [u.id, b.pilota_id, b.sessione_id ?? null, b.argomento, b.circuito ?? null, b.testo]);
+    return rep.status(201).send(r.rows[0]);
+  });
+  app.post("/api/coach-area/compiti", async (req, rep) => {
+    const u = conRuolo(req, "coach");
+    const b = leggi(z.object({ pilota_id: Uuid, testo: z.string().trim().min(1).max(2000) }), req.body);
+    await verificaRelazione(u.id, b.pilota_id);
+    const r = await d.db.query("insert into compito (coach_id, pilota_id, testo) values ($1,$2,$3) returning *", [u.id, b.pilota_id, b.testo]);
+    return rep.status(201).send(r.rows[0]);
+  });
+  app.patch("/api/compiti/:id", async (req) => {
+    const u = io(req);
+    const b = leggi(z.object({ fatto: z.boolean() }), req.body);
+    const r = await d.db.query("update compito set fatto = $3 where id = $1 and (pilota_id = $2 or coach_id = $2) returning *",
+      [Uuid.parse((req.params as any).id), u.id, b.fatto]);
+    if (!r.rowCount) throw err.nonTrovato("Il compito");
+    return r.rows[0];
+  });
+
+  // compensi e Stripe
+  app.get("/api/coach-area/compensi", async (req) => estrattoCoach(d.db, conRuolo(req, "coach").id));
+  app.get("/api/coach-area/stripe", async (req) => {
+    const u = conRuolo(req, "coach");
+    const r = (await d.db.query("select stripe_account_id, stripe_verifica, stripe_trasferimenti_attivi, stripe_aggiornato_il from profilo_coach where utente_id = $1", [u.id])).rows[0];
+    return {
+      account_creato: !!r.stripe_account_id, verifica: r.stripe_verifica, puo_essere_liquidato: r.stripe_trasferimenti_attivi,
+      messaggio: r.stripe_trasferimenti_attivi ? "Verifica completa: i compensi ti vengono trasferiti entro 3 giorni lavorativi dalla conferma."
+        : "Completa la verifica dei pagamenti: finché non è completa i compensi maturano ma non ti vengono trasferiti.",
+    };
+  });
+  app.post("/api/coach-area/stripe/onboarding", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
+    const u = conRuolo(req, "coach");
+    const c = (await d.db.query("select stripe_account_id, paese from profilo_coach where utente_id = $1", [u.id])).rows[0];
+    let accountId: string = c.stripe_account_id;
+    if (!accountId) {
+      accountId = (await d.gw.creaAccountCoach({ email: u.email, nome: u.nome, paese: c.paese, coachId: u.id })).id;
+      await d.db.query("update profilo_coach set stripe_account_id = $2, stripe_verifica = 'in_corso' where utente_id = $1 and stripe_account_id is null", [u.id, accountId]);
+    }
+    // il link è monouso e va dato solo al coach autenticato, mai via email
+    const l = await d.gw.linkOnboarding({ accountId, refreshUrl: `${d.cfg.APP_URL}/coach/pagamenti?rinnova=1`, returnUrl: `${d.cfg.APP_URL}/coach/pagamenti?ritorno=1` });
+    return { url: l.url };
+  });
+  app.post("/api/coach-area/stripe/aggiorna", async (req) => {
+    const u = conRuolo(req, "coach");
+    const c = (await d.db.query("select stripe_account_id from profilo_coach where utente_id = $1", [u.id])).rows[0];
+    if (!c.stripe_account_id) throw err.regola("account_non_creato", "Non hai ancora avviato la verifica dei pagamenti.", "Avvia la verifica dall'area Compensi.");
+    const s = await d.gw.statoAccount(c.stripe_account_id);
+    await d.db.query("update profilo_coach set stripe_verifica = $2, stripe_trasferimenti_attivi = $3, stripe_aggiornato_il = now() where utente_id = $1",
+      [u.id, s.verifica, s.trasferimentiAttivi]);
+    return s;
+  });
+
+  /* ── Admin ──────────────────────────────────────────────────────── */
+  app.get("/api/admin/candidature", async (req) => {
+    conRuolo(req, "admin");
+    return (await d.db.query(`select u.id, u.nome, u.email, c.bio, c.vetture, c.candidatura, c.paese from profilo_coach c join utente u on u.id = c.utente_id
+       where c.candidatura = 'in_attesa' order by u.creato_il`)).rows;
+  });
+  app.post("/api/admin/coach/:id/candidatura", async (req) => {
+    conRuolo(req, "admin");
+    const b = leggi(z.object({ esito: z.enum(["approvata", "respinta"]) }), req.body);
+    const r = await d.db.query("update profilo_coach set candidatura = $2 where utente_id = $1 returning utente_id", [Uuid.parse((req.params as any).id), b.esito]);
+    if (!r.rowCount) throw err.nonTrovato("Il coach");
+    return { ok: true };
+  });
+  app.get("/api/admin/contestazioni", async (req) => {
+    conRuolo(req, "admin");
+    return (await d.db.query(`select c.*, s.pilota_id, s.coach_id, s.inizio from contestazione c join sessione s on s.id = c.sessione_id
+       where c.esito is null order by c.aperta_il`)).rows;
+  });
+  app.post("/api/admin/contestazioni/:sessioneId", async (req) => {
+    const u = conRuolo(req, "admin");
+    const b = leggi(z.object({ esito: z.enum(["favore_pilota", "favore_coach"]) }), req.body);
+    const id = Uuid.parse((req.params as any).sessioneId);
+    return inTx(d.db, (tx) => unaVolta(tx, u.id, chiave(req), `risoluzione:${id}`,
+      () => risolvi(tx, { adminId: u.id, sessioneId: id, esito: b.esito, ora: adesso(), regole: d.regole })));
+  });
+
+  /* ── Webhook Stripe: corpo grezzo, firma verificata ──────────────── */
+  await app.register(async (sub) => {
+    sub.addContentTypeParser("application/json", { parseAs: "buffer" }, (_r, body, done) => done(null, body));
+    sub.post("/api/webhooks/stripe", async (req: FastifyRequest, rep: FastifyReply) => {
+      let ev;
+      try {
+        ev = verificaFirma(req.body as Buffer, req.headers["stripe-signature"] as string | undefined,
+          { v1: d.cfg.STRIPE_WEBHOOK_SECRET, v2: d.cfg.STRIPE_WEBHOOK_SECRET_V2 });
+      } catch (e) {
+        if (e instanceof FirmaNonValida) return rep.status(400).send({ errore: { codice: "firma_non_valida", cosa: e.message, azione: "Nessuna." } });
+        throw e;
+      }
+      const esito = await trattaEvento(d.db, d.gw, ev, adesso(), d.regole);
+      return { ricevuto: true, esito };
+    });
+  });
+
+  app.get("/api/salute", async () => {
+    await d.db.query("select 1");
+    return { ok: true };
+  });
+
+  return app;
+}
