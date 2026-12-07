@@ -1335,6 +1335,36 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .stanzaLive::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--verde)}
 .stanzaVideo{border-radius:4px;border-color:var(--bordoForte)}
 
+/* ---- area coach ---- */
+.sessRiga{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 16px;align-items:center;
+  padding:14px 16px;border-bottom:1px solid var(--bordoTenue)}
+.sessRiga:last-child{border-bottom:0}
+.sessRiga[data-primo="1"]{background:var(--nero3);box-shadow:inset 3px 0 0 var(--viola)}
+.sessInfo{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sessInfo b{font-size:16px}
+.sessRiga .azioni{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+.sessRiga .azioni .b{padding:8px 12px;font-size:13.5px}
+@media(max-width:860px){.sessRiga{grid-template-columns:auto minmax(0,1fr)}.sessRiga .azioni{grid-column:1 / -1}}
+.ccbig{color:var(--bianco)}
+.chip.avv{border-color:rgba(242,200,75,.5);color:var(--ambra)}
+.cc{border-color:var(--bordo);border-radius:4px}
+.lista .cc:hover{border-color:var(--bordoForte);transform:none}
+.specbox-item{background:transparent;border-color:var(--bordoForte);color:var(--grigio);font-weight:500;border-radius:2px}
+.tabTesta{letter-spacing:0;font-size:12.5px}
+.kbox .kval{font-size:30px}
+
+.apriDistr{color:var(--distr2)}
+.agendaCoach{gap:4px}
+@media(min-width:760px){.agendaCol{flex:1 1 0;width:auto}}
+.agendaTesta{font-size:12.5px;color:var(--grigio)}
+.agendaSlot{border-color:var(--bordoTenue);background:var(--nero);color:var(--grigio2);border-radius:3px;font-variant-numeric:tabular-nums}
+.agendaSlot:hover{border-color:var(--bordoForte)}
+.agendaSlot[data-stato="aperto"]{background:var(--nero3);border-color:var(--viola);color:var(--bianco);font-weight:700}
+.agendaSlot[data-stato="occupato"]{background:var(--verdeSoft);border-color:var(--verde);color:var(--verde);font-weight:700}
+.agendaSlot[data-stato="passato"]{opacity:.3}
+.legenda i[data-stato="aperto"]{background:var(--nero3);border-color:var(--viola)}
+.legenda i[data-stato="occupato"]{background:var(--verdeSoft);border-color:var(--verde)}
+
 /* @@SCHERMATE@@ */
 
 @media (prefers-reduced-motion:reduce){.crd *{transition:none!important}}
@@ -4104,32 +4134,36 @@ function CoachOggi({
 
   return (
     <div className="w">
-      <div className="stit" style={{ marginTop: 26 }}>
-        <span>Prossime sessioni</span><span>{prossime.length} in programma</span>
+      <div className="paginaTesta">
+        <h1 className="paginaTitolo">Oggi</h1>
+        <span className="paginaConta">{prossime.length} sessioni in programma</span>
       </div>
       {prossime.length === 0 && (
         <div className="blocco"><VuotoEsplicito>Nessuna sessione prenotata. Gli allievi prenotano dagli slot che apri in Agenda.</VuotoEsplicito></div>
       )}
-      {prossime.slice(0, 4).map((s) => (
-        <div className="blocco" key={s.id} style={{ marginBottom: 10 }}>
-          <div className="rigaTop">
-            <div style={{ minWidth: 0 }}>
-              <b style={{ fontSize: 16 }}>{nomeAllievo(s.allievoId)}</b>
-              <div className="ccsm" style={{ marginTop: 4 }}>
-                {fmtData(s.data)} · {s.orario} · {(ALLIEVI_COACH.find((a) => a.id === s.allievoId) || {}).auto}
+      {prossime.length > 0 && (
+        <div className="torre sessLista">
+          {prossime.slice(0, 4).map((s, i) => {
+            const al = ALLIEVI_COACH.find((a) => a.id === s.allievoId) || {};
+            return (
+              <div className="sessRiga" key={s.id} data-primo={i === 0 ? "1" : "0"}>
+                <Identita nome={nomeAllievo(s.allievoId)} numero={anyOf(al).pilotaDemo ? PILOTA_DEMO.numero : undefined} />
+                <div className="sessInfo">
+                  <b>{nomeAllievo(s.allievoId)}</b>
+                  <span className="ccsm mn">{fmtData(s.data)} · {s.orario} · {anyOf(al).auto} · 1 ora</span>
+                </div>
+                <div className="azioni">
+                  <button className={i === 0 ? "b b-blu" : "b b-ghost"} onClick={() => apriStanza(s)}>Apri la stanza</button>
+                  <button className="b b-ghost" onClick={() => setPreparazione(s)}>
+                    Preparazione <TagPiano f="preparazione" />
+                  </button>
+                  <button className="b b-ghost" onClick={() => apriAllievo(s.allievoId)}>Allievo</button>
+                </div>
               </div>
-            </div>
-            <span className="mn" style={{ color: "var(--bianco)", whiteSpace: "nowrap" }}>1 ora</span>
-          </div>
-          <div className="azioni">
-            <button className="b b-blu" onClick={() => apriStanza(s)}>Apri la stanza</button>
-            <button className="b b-ghost" onClick={() => setPreparazione(s)}>
-              Scheda di preparazione <TagPiano f="preparazione" />
-            </button>
-            <button className="b b-ghost" onClick={() => apriAllievo(s.allievoId)}>Vedi l'allievo</button>
-          </div>
+            );
+          })}
         </div>
-      ))}
+      )}
 
       <div className="stit"><span>Da fare</span></div>
       <div className="blocco">
@@ -4289,7 +4323,7 @@ function CoachAllievi({ allievi, oreDi, prossime, compitiDi, apriAllievo, nomeAl
                 {compiti.filter((c) => !c.fatto).length > 0 && (
                   <span className="chip">{compiti.filter((c) => !c.fatto).length} compiti aperti</span>
                 )}
-                {rischio && <span className="chip p">fermo da {sett} settimane</span>}
+                {rischio && <span className="chip avv">fermo da {sett} settimane</span>}
               </div>
             </button>
           );
@@ -4837,7 +4871,7 @@ function CoachAgenda({ disponibilita, setDisponibilita, prossime, nomeAllievo })
             </span>
             <span style={{ display: "flex", gap: 12, flex: "none" }}>
               <button className="apri" onClick={() => togglaRegola(r.id)}>{r.attiva ? "Sospendi" : "Riattiva"}</button>
-              <button className="apri" onClick={() => eliminaRegola(r.id)}>Elimina</button>
+              <button className="apri apriDistr" onClick={() => eliminaRegola(r.id)}>Elimina</button>
             </span>
           </div>
         ))}
