@@ -1256,6 +1256,30 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
   .classifica .ccbig small{display:inline;margin-left:4px}
 }
 
+/* ---- scheda coach ---- */
+.stit span + span{color:var(--grigio2);font-weight:500;font-variation-settings:"wdth" 100}
+@media(max-width:640px){.targa[data-taglia="xl"]{height:56px;min-width:88px;font-size:36px}.idFoto[data-taglia="xl"]{width:88px;height:56px}}
+.schedaTesta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 20px;align-items:center;margin-top:10px}
+.schedaNome .ccsub{font-size:14px;color:var(--grigio);margin-top:8px}
+.schedaAzioni{grid-column:1 / -1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media(min-width:760px){.schedaTesta{grid-template-columns:auto minmax(0,1fr) auto}.schedaAzioni{grid-column:auto}}
+.schedaKpi{display:grid;grid-template-columns:repeat(2,1fr);margin:26px 0 4px;border-top:1px solid var(--bordo);border-bottom:1px solid var(--bordo)}
+@media(min-width:640px){.schedaKpi{grid-template-columns:repeat(4,1fr)}}
+.schedaKpi div{padding:14px 0}
+.schedaKpi b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.schedaKpi span{font-size:13px;color:var(--grigio2)}
+.schedaGrid{display:grid;grid-template-columns:1fr;gap:0 40px;align-items:start}
+@media(min-width:1000px){.schedaGrid{grid-template-columns:minmax(0,1fr) 340px}
+  .schedaLato{position:sticky;top:110px}}
+.schedaLato .offerteGrid{grid-template-columns:1fr;gap:8px}
+.offertaCard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;text-align:left;border-radius:3px;border-color:var(--bordo)}
+.offertaCard .kval{font-size:20px !important;margin:0}
+.offertaCard .ccsm{grid-column:1;font-size:13px}
+.offertaCard .b{grid-column:2;grid-row:1 / span 2;margin:0 !important;width:auto !important}
+.ccsm{font-size:13px;color:var(--grigio2)}
+.recens{border-left-color:var(--bordoForte)}
+.recmeta{font-size:13px}
+
 /* @@SCHERMATE@@ */
 
 @media (prefers-reduced-motion:reduce){.crd *{transition:none!important}}
@@ -1985,21 +2009,29 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
     <div className="w">
       <button className="indietro" onClick={chiudi}>← Torna ai coach</button>
 
-      <div className="cctop" style={{ marginTop: 8 }}>
+      <header className="schedaTesta">
         <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} taglia="xl" />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <h2 style={{ fontSize: 28 }}>{c.nome}</h2>
-          <div className="ccsub">@{c.tag} · {c.ir} iR · licenza {c.lic} · {c.prezzo}€/h</div>
+        <div className="schedaNome">
+          <h1 className="paginaTitolo">{c.nome}</h1>
+          <div className="ccsub">@{c.tag} · licenza {c.lic} · {c.ir.toLocaleString("it-IT")} iR · {c.spec.join(", ")}</div>
         </div>
-        <span className={`stato stato-${stato}`}>{STATO_LABEL[stato]}</span>
+        <div className="schedaAzioni">
+          {iracingCollegato && <span className={`stato stato-${stato}`}>{STATO_LABEL[stato]}</span>}
+          <button className="b b-ghost" onClick={() => apriChat?.(c.id)}>
+            Scrivi al coach
+            {nonLetti > 0 && <span className="badge">{nonLetti}</span>}
+          </button>
+        </div>
+      </header>
+      <div className="schedaKpi">
+        <div><b className="mn numero-eroe">+{c.irMed}</b><span>iR mediani allievi</span></div>
+        <div><b className="mn">{c.gg} gg</b><span>tempo mediano</span></div>
+        <div><b className="mn">{c.tracciati}</b><span>allievi tracciati</span></div>
+        <div><b className="mn">{c.prezzo} €</b><span>all'ora</span></div>
       </div>
 
-      <div style={{ marginTop: 14 }}>
-        <button className="b b-ghost" onClick={() => apriChat?.(c.id)}>
-          Messaggia
-          {nonLetti > 0 && <span className="badge">{nonLetti}</span>}
-        </button>
-      </div>
+      <div className="schedaGrid">
+      <div className="schedaMain">
 
       {stato === "avviso" && (
         <div className="notaBox ambra">
@@ -2020,19 +2052,15 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
 
       <div className="stit"><span>Risultati allievi · 90 giorni</span><span>agg. {c.agg}</span></div>
       <div className="blocco">
-        <div className="ccmetr" style={{ marginTop: 0 }}>
-          <div>
-            <div className="ccbig" style={{ fontSize: 40 }}>+{c.irMed} iR</div>
-            <div className="ccsm">
-              mediana per allievo, in {c.gg} giorni<br />
-              {perSett(c.irMed, c.gg)} iR a settimana · {c.tracciati} allievi
-            </div>
-          </div>
-          <Spark curva={c.curva} start={c.start} w={130} h={46} />
+        <div className="metricCurva" style={{ marginTop: 0, borderTop: 0, paddingTop: 0 }}>
+          <Spark curva={c.curva} start={c.start} w={600} h={120} />
+        </div>
+        <div className="ccsm" style={{ marginTop: 10 }}>
+          Mediana per allievo +{c.irMed} iR in {c.gg} giorni, {perSett(c.irMed, c.gg)} iR a settimana, {c.tracciati} allievi.
         </div>
         <p className="nota">
-          Linea grigia: i 30 giorni prima della prima sessione. Linea blu: dopo. Il tratteggio rosso
-          è il giorno in cui è iniziato il coaching.
+          Linea grigia: i 30 giorni prima della prima sessione. Linea verde: dopo. Il tratteggio è il
+          giorno in cui è iniziato il coaching.
         </p>
         <button className="apri" onClick={() => setApri(!apri)}>
           {apri ? "▾" : "▸"} Come calcoliamo questo numero
@@ -2055,8 +2083,8 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
           const on = iracingCollegato && fa.k === mia;
           return (
             <div className="riga" key={fa.k}
-                 style={on ? { background: "var(--bluSoft)", margin: "0 -18px", padding: "10px 18px" } : undefined}>
-              <span style={on ? { color: "var(--blu2)" } : undefined}>
+                 style={on ? { background: "var(--violaSoft)", margin: "0 -18px", padding: "10px 18px" } : undefined}>
+              <span style={on ? { color: "var(--viola)" } : undefined}>
                 {fa.l} {on && <span className="nn">· la tua fascia</span>}
               </span>
               {d
@@ -2112,12 +2140,14 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
           <div className="recmeta"><span style={{ color: "var(--bianco)" }}>{r.chi}</span><span>{r.auto}</span></div>
           <p>{r.txt}</p>
           <div className="recmeta">
-            <span style={{ color: "var(--blu2)" }}>+{r.ir} iR in {r.gg} giorni</span>
+            <span style={{ color: "var(--verde)" }}>+{r.ir} iR in {r.gg} giorni</span>
             <span>{perSett(r.ir, r.gg)} iR/sett.</span>
           </div>
         </div>
       ))}
 
+      </div>
+      <aside className="schedaLato" aria-label="Acquista e prenota">
       <div className="stit"><span>Pacchetti ore</span></div>
       <div className="blocco">
         <p className="nota" style={{ marginTop: 0 }}>
@@ -2142,7 +2172,7 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
       <div className="blocco">
         <div className="riga">
           <span>Ore disponibili con {c.nome}</span>
-          <b className="mn" style={{ color: walletOre > 0 ? "var(--blu2)" : "var(--distr2)" }}>{walletOre}</b>
+          <b className="mn" style={{ color: walletOre > 0 ? "var(--verde)" : "var(--distr2)" }}>{walletOre}</b>
         </div>
         {walletOre === 0 ? (
           <p className="nota">
@@ -2158,6 +2188,8 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
                 onClick={() => apriCalendario?.(c)}>
           {walletOre === 0 ? "Nessuna ora da allocare" : "Apri il calendario"}
         </button>
+      </div>
+      </aside>
       </div>
     </div>
   );
@@ -2310,7 +2342,7 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
           <div className="riga"><span>Ore totali</span><b className="mn">{selezionati.length}</b></div>
           <div className="riga">
             <span>Saldo con {c.nome} dopo la conferma</span>
-            <b className="mn" style={{ color: "var(--blu2)" }}>{saldoResiduo}</b>
+            <b className="mn" style={{ color: "var(--bianco)" }}>{saldoResiduo}</b>
           </div>
         </div>
         <div style={{ margin: "16px 0 40px", display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -2336,7 +2368,7 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
       <div className="blocco">
         <div className="riga">
           <span>Ore da allocare</span>
-          <b className="mn" style={{ color: "var(--blu2)" }}>{selezionati.length} / {walletOre}</b>
+          <b className="mn" style={{ color: "var(--bianco)" }}>{selezionati.length} / {walletOre}</b>
         </div>
         <p className="nota" style={{ marginTop: 8 }}>
           Orari in ora locale del pilota ({fusoPilota}).
@@ -2433,7 +2465,7 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
     return (
       <div className="w">
         <div className="ok">
-          <h2 style={{ fontSize: 24, color: "var(--blu2)" }}>Pagamento riuscito</h2>
+          <h2 style={{ fontSize: 24, color: "var(--verde)" }}>Pagamento riuscito</h2>
           <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>
             {offerta.ore} ore aggiunte al tuo portafoglio con {coach.nome}. Sono già disponibili per
             prenotare una sessione.
@@ -2442,7 +2474,7 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
         <div className="stit"><span>Riepilogo acquisto</span></div>
         <div className="blocco" style={{ marginBottom: 40 }}>
           <div className="riga"><span>Pacchetto</span><b className="mn">{offerta.ore} ore</b></div>
-          <div className="riga"><span>Pagato</span><b className="mn" style={{ color: "var(--blu2)" }}>{offerta.prezzo.toFixed(2)} €</b></div>
+          <div className="riga"><span>Pagato</span><b className="mn" style={{ color: "var(--bianco)" }}>{offerta.prezzo.toFixed(2)} €</b></div>
           {/* walletCoach qui è già il saldo aggiornato: onSuccesso ha scalato lo
               stato in App nello stesso giro di re-render che porta a "successo",
               quindi non va sommato di nuovo a offerta.ore (altrimenti si conta due volte) */}
@@ -2466,7 +2498,7 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
             Pagamento simulato: in questo prototipo non viene richiesto né salvato nessun dato di
             carta reale. Il bottone "Paga" è pronto per essere collegato a Stripe.
           </p>
-          <div className="riga"><b>Totale da pagare</b><b className="mn" style={{ color: "var(--blu2)" }}>{offerta.prezzo.toFixed(2)} €</b></div>
+          <div className="riga"><b>Totale da pagare</b><b className="mn" style={{ color: "var(--bianco)" }}>{offerta.prezzo.toFixed(2)} €</b></div>
         </div>
         <div style={{ margin: "16px 0 10px" }}>
           <button className="b b-blu b-lg" style={{ width: "100%" }} onClick={paga}>
@@ -2506,7 +2538,7 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
           <span>di cui commissione CORDA ({(COMMISSIONE_CORDA_PCT * 100).toFixed(0)}%)</span>
           <span className="mn">{commissione} €</span>
         </div>
-        <div className="riga"><b>Paghi ora</b><b className="mn" style={{ color: "var(--blu2)" }}>{offerta.prezzo.toFixed(2)} €</b></div>
+        <div className="riga"><b>Paghi ora</b><b className="mn" style={{ color: "var(--bianco)" }}>{offerta.prezzo.toFixed(2)} €</b></div>
       </div>
 
       {superaTetto ? (
@@ -2654,16 +2686,16 @@ function StanzaSessione({ prenotazione, coach, chiudi, onTermina, vaiScheda = nu
     return (
       <div className="w">
         <div className="ok" style={{ marginTop: 26 }}>
-          <h2 style={{ fontSize: 22, color: "var(--blu2)" }}>Sessione registrata</h2>
+          <h2 style={{ fontSize: 22, color: "var(--verde)" }}>Sessione registrata</h2>
           <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>
             Anche se la videochiamata è avvenuta altrove, partendo da qui la sessione resta
             tracciata in CORDA.
           </p>
         </div>
         <div className="blocco">
-          <div className="riga"><span>Conteggio sessioni</span><b className="mn" style={{ color: "var(--blu2)" }}>aggiornato</b></div>
-          <div className="riga"><span>Richiesta di nota</span><b className="mn" style={{ color: "var(--blu2)" }}>{daCoach ? "da scrivere" : `inviata a ${coach?.nome}`}</b></div>
-          <div className="riga"><span>Richiesta di recensione</span><b className="mn" style={{ color: "var(--blu2)" }}>avviata</b></div>
+          <div className="riga"><span>Conteggio sessioni</span><b className="mn" style={{ color: "var(--verde)" }}>aggiornato</b></div>
+          <div className="riga"><span>Richiesta di nota</span><b className="mn" style={{ color: "var(--verde)" }}>{daCoach ? "da scrivere" : `inviata a ${coach?.nome}`}</b></div>
+          <div className="riga"><span>Richiesta di recensione</span><b className="mn" style={{ color: "var(--verde)" }}>avviata</b></div>
         </div>
         <div style={{ margin: "20px 0 40px", display: "flex", gap: 10, flexWrap: "wrap" }}>
           {!daCoach && (
@@ -2747,7 +2779,7 @@ function AnteprimaScheda({
 
       <div className="stit" style={{ marginTop: 18 }}><span>Identità verificata</span></div>
       {iracingCollegato ? (
-        <div className="riga"><span>iRating</span><b className="mn" style={{ color: "var(--blu2)" }}>{PILOTA_DEMO.ir} · verificato</b></div>
+        <div className="riga"><span>iRating</span><b className="mn" style={{ color: "var(--verde)" }}>{PILOTA_DEMO.ir} · verificato</b></div>
       ) : <p className="nn">Non ancora collegato — il coach non vede un iRating verificato.</p>}
 
       <div className="stit" style={{ marginTop: 18 }}><span>Cosa guido</span></div>
@@ -2875,7 +2907,7 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato }) {
       {iracingCollegato ? (
         <div className="blocco">
           <div className="riga"><span>Account iRacing</span><b className="mn" style={{ color: "var(--verde)" }}>Collegato</b></div>
-          <div className="riga"><span>iRating</span><b className="mn" style={{ color: "var(--blu2)" }}>{PILOTA_DEMO.ir}</b></div>
+          <div className="riga"><span>iRating</span><b className="mn" style={{ color: "var(--verde)" }}>{PILOTA_DEMO.ir}</b></div>
           <div className="riga"><span>Licenza</span><b className="mn">{PILOTA_DEMO.licenza}</b></div>
           <div className="riga"><span>Su CORDA da</span><b className="mn">{PILOTA_DEMO.anniPiattaforma} anni</b></div>
         </div>
@@ -3158,7 +3190,7 @@ function Percorso({
               </div>
             </div>
             <p className="nota">
-              <b className="mn" style={{ color: walletDi(coachAttuale.id).disponibili > 0 ? "var(--blu2)" : "var(--distr2)" }}>
+              <b className="mn" style={{ color: walletDi(coachAttuale.id).disponibili > 0 ? "var(--verde)" : "var(--distr2)" }}>
                 {walletDi(coachAttuale.id).disponibili} ore disponibili
               </b>{" "}
               con {coachAttuale.nome}.
@@ -3213,7 +3245,7 @@ function Percorso({
                 <div className="storicoRiga" key={i}>
                   <span>{co.nome} <span className="nn">· {s.periodo}</span></span>
                   <span>
-                    <b className="mn" style={{ color: "var(--blu2)" }}>+{s.irGuadagnato} iR</b>{" "}
+                    <b className="mn" style={{ color: "var(--verde)" }}>+{s.irGuadagnato} iR</b>{" "}
                     <span className="nn">· {s.sessioni} sessioni · {s.auto.join(", ")}</span>
                   </span>
                 </div>
@@ -3331,7 +3363,7 @@ function Percorso({
             <div key={p.id}>
               <div className="riga" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span><span className="dot" style={{ background: "var(--blu2)" }} />{dataOrario}</span>
+                  <span><span className="dot" style={{ background: "var(--verde)" }} />{dataOrario}</span>
                   <span className="nn">{co?.nome}</span>
                 </div>
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -3958,7 +3990,7 @@ function CoachOggi({
                 {fmtData(s.data)} · {s.orario} · {(ALLIEVI_COACH.find((a) => a.id === s.allievoId) || {}).auto}
               </div>
             </div>
-            <span className="mn" style={{ color: "var(--blu2)", whiteSpace: "nowrap" }}>1 ora</span>
+            <span className="mn" style={{ color: "var(--bianco)", whiteSpace: "nowrap" }}>1 ora</span>
           </div>
           <div className="azioni">
             <button className="b b-blu" onClick={() => apriStanza(s)}>Apri la stanza</button>
@@ -4533,15 +4565,15 @@ function CoachRiepilogo({
     return (
       <div className="w">
         <div className="ok" style={{ marginTop: 26 }}>
-          <h2 style={{ fontSize: 22, color: "var(--blu2)" }}>Riepilogo inviato a {a.nome}</h2>
+          <h2 style={{ fontSize: 22, color: "var(--verde)" }}>Riepilogo inviato a {a.nome}</h2>
           <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>
             Le note sono finite nell'archivio dell'allievo, il compito nel suo percorso, e la
             prossima scheda di preparazione parte già da qui. Niente da ricopiare.
           </p>
         </div>
         <div className="blocco">
-          <div className="riga"><span>Note aggiunte all'archivio</span><b className="mn" style={{ color: "var(--blu2)" }}>{(salvato.fatto ? 1 : 0) + (salvato.migliorare ? 1 : 0)}</b></div>
-          <div className="riga"><span>Compito assegnato</span><b className="mn" style={{ color: "var(--blu2)" }}>{salvato.compito ? "sì" : "no"}</b></div>
+          <div className="riga"><span>Note aggiunte all'archivio</span><b className="mn" style={{ color: "var(--verde)" }}>{(salvato.fatto ? 1 : 0) + (salvato.migliorare ? 1 : 0)}</b></div>
+          <div className="riga"><span>Compito assegnato</span><b className="mn" style={{ color: "var(--verde)" }}>{salvato.compito ? "sì" : "no"}</b></div>
         </div>
         <div className="azioni" style={{ margin: "20px 0 40px" }}>
           <button className="b b-ghost" onClick={chiudi}>Torna indietro</button>
@@ -4881,7 +4913,7 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
             </div>
             <div className="riga"><span>Prezzo orario implicito</span><b className="mn">{eur(orario)} / ora</b></div>
             <div className="riga"><span>Commissione CORDA ({Math.round(commissione * 100)}%)</span><span className="mn">− {eur(o.prezzo - netto)}</span></div>
-            <div className="riga"><span>Netto per te</span><b className="mn" style={{ color: "var(--blu2)" }}>{eur(netto)}</b></div>
+            <div className="riga"><span>Netto per te</span><b className="mn" style={{ color: "var(--verde)" }}>{eur(netto)}</b></div>
             <div className="azioni">
               <button className="b b-ghost" onClick={() => aggiorna(o.id, "attiva", !o.attiva)}>{o.attiva ? "Disattiva" : "Attiva"}</button>
               <button className="b b-ghost" onClick={() => duplica(o)}>Duplica</button>
@@ -4919,7 +4951,7 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
           <>
             <div className="riga">
               <span>Attiva</span>
-              <span className="mn" style={{ color: "var(--blu2)" }}>
+              <span className="mn" style={{ color: "var(--verde)" }}>
                 {promo.tipo === "sconto" ? `−${promo.valore}% fino al ${promo.fino ? fmtData(promo.fino) : "—"}` : `riservata a ${(allievi.find((a) => a.id === promo.allievoId) || {}).nome}`}
               </span>
             </div>
@@ -5020,7 +5052,7 @@ function CoachProfilo({ coach, profilo, setProfilo }) {
               <div className="riga" key={f.k}>
                 <span>{f.l}</span>
                 {d
-                  ? <b className="mn" style={{ color: "var(--blu2)" }}>+{d[0]} iR · {d[1]} gg · {d[2]} allievi</b>
+                  ? <b className="mn" style={{ color: "var(--verde)" }}>+{d[0]} iR · {d[1]} gg · {d[2]} allievi</b>
                   : <span className="nn">nessun allievo tracciato in questa fascia</span>}
               </div>
             );
@@ -5243,7 +5275,7 @@ function CoachCompensi({ compensiAnno, totaleAnno, nettoAnno, maturatoMese, inAt
       <div className="stit"><span>Contatore soglia fiscale</span><span>promemoria, non consulenza</span></div>
       <div className={`blocco ${vicino ? "" : ""}`}>
         <div className="orebar" style={{ marginTop: 0 }}>
-          <i className="orebarfill" style={{ width: `${Math.min(100, quota * 100)}%`, background: vicino ? "var(--ambra)" : "var(--blu2)" }} />
+          <i className="orebarfill" style={{ width: `${Math.min(100, quota * 100)}%`, background: vicino ? "var(--ambra)" : "var(--verde)" }} />
         </div>
         <div className="riga" style={{ marginTop: 10 }}>
           <span>Compensi {ANNO_DEMO}</span>
@@ -5387,7 +5419,7 @@ function CoachRisultati({ coach, allievi, allieviAttivi, aRischio, compensiAnno,
             <div className="riga" key={f.k}>
               <span>{f.l}</span>
               {d
-                ? <b className="mn" style={{ color: "var(--blu2)" }}>+{d[0]} iR · {d[1]} gg · {d[2]} allievi</b>
+                ? <b className="mn" style={{ color: "var(--verde)" }}>+{d[0]} iR · {d[1]} gg · {d[2]} allievi</b>
                 : <span className="nn">nessun allievo tracciato</span>}
             </div>
           );
