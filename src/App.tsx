@@ -1372,7 +1372,10 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .pianoCard[data-corrente="1"]{border-color:var(--viola);box-shadow:inset 0 3px 0 var(--viola)}
 .filtriNote button,.tabsVista button{border-radius:3px}
 
-/* @@SCHERMATE@@ */
+.irTag.neutro{color:var(--grigio);border-color:var(--bordoForte)}
+.rigaTop{gap:16px;align-items:center}
+
+
 
 @media (prefers-reduced-motion:reduce){.crd *{transition:none!important}}
 `;
@@ -1394,7 +1397,6 @@ function Identita({ numero, foto = null, cat = "coperte", nome = "", taglia = "m
   );
 }
 
-const iniz = (n) => n.split(" ").map((x) => x[0]).join("");
 const perSett = (ir, gg) => Math.round((ir / gg) * 7);
 
 // funzione identità: il parametro senza annotazione di tipo torna utile per far
@@ -3996,7 +3998,7 @@ function TagPiano({ f }) {
 function Fonte({ tipo }) {
   return tipo === "verificato"
     ? <span className="irTag ok">Verificato</span>
-    : <span className="irTag">Dichiarato</span>;
+    : <span className="irTag neutro">Dichiarato</span>;
 }
 
 function VuotoEsplicito({ children }) {
@@ -4405,8 +4407,9 @@ function CoachAllievo({
       <button className="indietro" onClick={chiudi}>← Torna agli allievi</button>
 
       <div className="rigaTop" style={{ marginTop: 6 }}>
-        <div style={{ minWidth: 0 }}>
-          <h2 style={{ fontSize: 26 }}>{a.nome}</h2>
+        <Identita nome={a.nome} numero={a.pilotaDemo ? PILOTA_DEMO.numero : undefined} taglia="lg" />
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <h1 className="paginaTitolo">{a.nome}</h1>
           <div className="ccsm" style={{ marginTop: 6 }}>
             {a.ir} iR <Fonte tipo="verificato" /> · licenza {a.licenza} · dal {fmtData(a.dal)}
           </div>
@@ -5970,16 +5973,6 @@ export default function App() {
   const [notificheEmail, setNotificheEmail] = useState(true); // punto 1: preferenza disattivabile
   const [bannerChiuso, setBannerChiuso] = useState({}); // { [coachId]: conteggio al momento della chiusura del banner }
   const [iracingCollegato, setIracingCollegato] = useState(false); // punto 2
-  // "" = la palette di base in .crd{} ("La traiettoria", l'unica identità
-  // pubblica). Gli altri quattro nomi (più "attuale", il giro precedente)
-  // restano nel codice come strumento di sviluppo nascosto: niente
-  // selettore in header, si raggiungono solo con ?tema=nome nell'URL —
-  // il colore deve poter portare significato con UNA sola palette, non
-  // funzionare con cinque in contemporanea.
-  const [tema, setTema] = useState(() => {
-    if (typeof window === "undefined") return "";
-    return new URLSearchParams(window.location.search).get("tema") || "";
-  });
 
   // iR del pilota per il matching: non e' piu' un filtro manuale, arriva
   // dall'account iRacing collegato (mock). Senza collegamento non c'e' un
@@ -6144,7 +6137,7 @@ export default function App() {
   const chiudiBanner = (coachId) => setBannerChiuso((prev) => ({ ...prev, [coachId]: nonLettiPer(coachId) }));
 
   return (
-    <div className="crd" data-theme={tema}>
+    <div className="crd">
       <style>{CSS}</style>
 
       <header className="nav">
