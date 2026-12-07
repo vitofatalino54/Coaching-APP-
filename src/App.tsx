@@ -1116,6 +1116,7 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 
 /* titoli e testo */
 .h1{font-size:clamp(38px,6vw,72px);letter-spacing:-.03em;line-height:.95}
+.crd .hero .h1{font-size:clamp(38px,4.6vw,60px);text-wrap:balance}
 .h2{font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em}
 .eyebrow{font-size:13px;font-weight:600;color:var(--grigio2)}
 .stit{font-size:15px;font-weight:700;color:var(--bianco);font-variation-settings:"wdth" 112;border-bottom-color:var(--bordo)}
@@ -1733,11 +1734,10 @@ function Home({ vaiLogin, vaiCandidatura }) {
         <div className="w herogrid">
           <div>
             <BadgeIRacing />
-            <h1 className="h1">Il coach si giudica dai tuoi tempi.</h1>
+            <h1 className="h1">La piattaforma che unisce piloti e coach.</h1>
             <p className="lead">
-              Su CORDA ogni coach è classificato per l'iRating che i suoi allievi hanno guadagnato,
-              letto dai loro account iRacing settimana per settimana. Nessuna foto da vetrina,
-              nessuna stellina: solo il distacco.
+              Qui i coach non si scelgono dalle stelline, ma da quanto fanno salire l'iRating
+              dei loro allievi. Scorri e scopri come.
             </p>
             <div className="ctas">
               <button className="b b-blu b-lg" onClick={() => vaiLogin("pilota")}>Trova un coach</button>
@@ -1763,7 +1763,7 @@ function Home({ vaiLogin, vaiCandidatura }) {
       <section className="sez" id="come">
         <div className="w">
           <div className="sezhead">
-            <h2 className="h2">Tre passaggi, nessuna sorpresa.</h2>
+            <h2 className="h2">Tre passaggi, comincia ora.</h2>
             <p className="p">
               Collega il tuo account iRacing una volta sola. CORDA sa da dove parti e misura quanto migliori.
             </p>
@@ -1772,8 +1772,8 @@ function Home({ vaiLogin, vaiCandidatura }) {
             <div className="passo">
               <div className="num">01</div>
               <Media id="V02" ratio="4 / 3" nota="Schermata di ricerca coach, con i filtri che si muovono." />
-              <h3>Dici da dove parti</h3>
-              <p>Categorie, vetture e obiettivi. Ti mostriamo i coach che funzionano con piloti del tuo livello, non i più veloci in assoluto.</p>
+              <h3>Da dove partiamo</h3>
+              <p>Categorie, vetture e obiettivi. Ti mostriamo i coach più adatti al tuo livello, non i più veloci in assoluto.</p>
             </div>
             <div className="passo">
               <div className="num">02</div>
@@ -1785,7 +1785,7 @@ function Home({ vaiLogin, vaiCandidatura }) {
               <div className="num">03</div>
               <Media id="V04" ratio="4 / 3" nota="Curva iRating che sale, con il marcatore della prima sessione." />
               <h3>Corri e misura</h3>
-              <p>Gareggi come sempre. CORDA confronta la tua curva iRating con i trenta giorni precedenti e ti dice se il lavoro funziona.</p>
+              <p>Gareggi come sempre. CORDA registra i tuoi risultati e li analizza con i trenta giorni precedenti, mostrando i risultati delle sessioni di coaching.</p>
             </div>
           </div>
         </div>
