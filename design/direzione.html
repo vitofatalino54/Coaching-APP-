@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CORDA · Direzione visiva "Muretto box"</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --asfalto:#181B20; --pannello:#20242A; --pannello2:#272C33; --linea:#323841; --lineaForte:#4A525D;
+  --gesso:#E9EBEE; --grafite:#9AA2AD; --grafite2:#6C7480;
+  --viola:#A879FF; --verde:#4CC98A; --giallo:#F2C84B; --rosso:#EF5A52;
+  --targa:#F1F0EA; --sutarga:#14161A;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--asfalto);color:var(--gesso);font-family:Archivo,system-ui,sans-serif;font-variation-settings:"wdth" 100;-webkit-font-smoothing:antialiased;line-height:1.5}
+.w{max-width:1160px;margin:0 auto;padding:0 28px}
+.n{font-variant-numeric:tabular-nums}
+.wide{font-stretch:125%;font-variation-settings:"wdth" 125}
+.narrow{font-stretch:75%;font-variation-settings:"wdth" 75}
+h1,h2,h3{margin:0;font-weight:800;line-height:1}
+h2{font-size:28px;font-variation-settings:"wdth" 125;letter-spacing:-.01em;margin-bottom:6px}
+.lead{color:var(--grafite);max-width:62ch;margin:0 0 28px}
+section{padding:64px 0;border-top:1px solid var(--linea)}
+
+/* targa: il marchio e l'identità di ogni coach. Niente volti. */
+.targa{display:inline-flex;align-items:center;gap:0;background:var(--targa);color:var(--sutarga);
+  border-radius:3px;height:34px;padding:0 10px 0 0;font-weight:900;font-style:italic;
+  font-variation-settings:"wdth" 112;font-size:20px;letter-spacing:-.02em;line-height:1;overflow:hidden}
+.targa::before{content:"";width:5px;align-self:stretch;margin-right:8px;background:var(--cat,var(--sutarga))}
+.targa.gt{--cat:#2F6FEB}.targa.f{--cat:#E8862E}
+.targa.xl{height:76px;font-size:54px;padding-right:20px}
+.targa.xl::before{width:10px;margin-right:16px}
+
+header.top{height:64px;display:flex;align-items:center;border-bottom:1px solid var(--linea)}
+header.top .w{display:flex;align-items:center;gap:20px;width:100%}
+.marchio{display:inline-flex;align-items:center;gap:10px;font-weight:900;font-variation-settings:"wdth" 125;letter-spacing:.02em;font-size:18px}
+.marchio .targa{height:26px;font-size:15px}
+header.top nav{margin-left:auto;display:flex;gap:8px}
+
+/* bottoni */
+.b{font:inherit;font-weight:700;font-variation-settings:"wdth" 108;font-size:15px;border-radius:3px;height:42px;padding:0 18px;border:1px solid transparent;cursor:pointer}
+.b-primario{background:var(--gesso);color:var(--sutarga)}
+.b-primario:hover{background:#fff}
+.b-secondario{background:transparent;color:var(--gesso);border-color:var(--lineaForte)}
+.b-secondario:hover{border-color:var(--gesso)}
+.b-distr{background:transparent;color:var(--rosso);border-color:color-mix(in srgb,var(--rosso) 50%,transparent)}
+.b:focus-visible{outline:2px solid var(--viola);outline-offset:2px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;padding:72px 0 80px;align-items:start}
+.hero h1{font-size:clamp(40px,5.6vw,72px);font-variation-settings:"wdth" 125;letter-spacing:-.025em;line-height:.95}
+.hero p{color:var(--grafite);font-size:18px;max-width:46ch;margin:22px 0 30px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+
+/* timing tower */
+.torre{background:var(--pannello);border:1px solid var(--linea);border-radius:4px;overflow:hidden}
+.torre-testa{display:flex;justify-content:space-between;align-items:baseline;padding:12px 16px;border-bottom:1px solid var(--linea);font-size:13px;color:var(--grafite)}
+.torre-testa b{color:var(--gesso);font-weight:700}
+.riga{display:grid;grid-template-columns:30px 64px 1fr 78px 54px;align-items:center;gap:12px;padding:0 16px;height:52px;border-bottom:1px solid var(--linea)}
+.riga:last-child{border-bottom:0}
+.pos{font-weight:800;color:var(--grafite);font-variation-settings:"wdth" 75;font-size:17px}
+.riga .targa{height:28px;font-size:16px}
+.nome{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nome small{display:block;font-weight:400;color:var(--grafite2);font-size:12px;line-height:1.2}
+.delta{font-weight:800;font-variation-settings:"wdth" 90;font-size:18px;text-align:right}
+.gg{color:var(--grafite);font-size:13px;text-align:right}
+.v{color:var(--viola)} .g{color:var(--verde)} .y{color:var(--giallo)}
+.riga.sel{background:var(--pannello2);box-shadow:inset 3px 0 0 var(--viola)}
+@media (prefers-reduced-motion:no-preference){
+  .riga{animation:entra .5s cubic-bezier(.2,.7,.2,1) both}
+  .riga:nth-child(2){animation-delay:.06s}.riga:nth-child(3){animation-delay:.12s}
+  .riga:nth-child(4){animation-delay:.18s}.riga:nth-child(5){animation-delay:.24s}.riga:nth-child(6){animation-delay:.30s}
+  @keyframes entra{from{opacity:0;transform:translateX(-14px)}}
+}
+
+/* palette */
+.pal{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--linea);border:1px solid var(--linea);border-radius:4px;overflow:hidden}
+.sw{background:var(--asfalto);padding:0 0 16px}
+.sw i{display:block;height:84px;margin-bottom:14px}
+.sw b{display:block;padding:0 16px;font-weight:700}
+.sw span{display:block;padding:0 16px;color:var(--grafite);font-size:13px}
+.sw code{display:block;padding:4px 16px 0;color:var(--grafite2);font-size:12px;font-family:inherit}
+
+/* type */
+.tipi{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.spec{border-top:1px solid var(--linea);padding-top:16px}
+.spec .meta{font-size:13px;color:var(--grafite2);margin-bottom:12px}
+.scala div{display:flex;gap:20px;align-items:baseline;border-bottom:1px solid var(--linea);padding:10px 0}
+.scala span{width:56px;flex:none;color:var(--grafite2);font-size:12px}
+
+/* componenti */
+.comp{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.box{background:var(--pannello);border:1px solid var(--linea);border-radius:4px;padding:22px}
+.box h3{font-size:16px;font-variation-settings:"wdth" 110;margin-bottom:14px}
+.stati{display:flex;gap:8px;flex-wrap:wrap}
+.stato{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:2px;font-weight:700;font-size:13px;background:var(--pannello2)}
+.stato::before{content:"";width:8px;height:8px;border-radius:1px;background:currentColor}
+.campo{display:block;margin-top:14px}
+.campo span{display:block;font-size:13px;color:var(--grafite);margin-bottom:6px}
+.campo input{width:100%;height:42px;background:var(--asfalto);border:1px solid var(--lineaForte);border-radius:3px;color:var(--gesso);font:inherit;padding:0 12px}
+.campo input:focus{outline:none;border-color:var(--viola)}
+
+/* scheda coach in testa */
+.testa-coach{display:flex;gap:24px;align-items:center}
+.testa-coach h3{font-size:30px;font-variation-settings:"wdth" 125;margin:0 0 4px}
+.testa-coach p{margin:0;color:var(--grafite)}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--linea);margin-top:22px}
+.kpi div{padding:14px 0 0}
+.kpi b{display:block;font-size:30px;font-weight:800;font-variation-settings:"wdth" 90}
+.kpi span{color:var(--grafite);font-size:13px}
+
+ol.princ{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+ol.princ li{padding:16px 0;border-top:1px solid var(--linea)}
+ol.princ b{display:block;margin-bottom:4px}
+ol.princ span{color:var(--grafite)}
+.piano{counter-reset:p;margin:0;padding:0;list-style:none}
+.piano li{counter-increment:p;display:grid;grid-template-columns:40px 1fr;padding:12px 0;border-top:1px solid var(--linea)}
+.piano li::before{content:counter(p,decimal-leading-zero);color:var(--grafite2);font-weight:800;font-variation-settings:"wdth" 75}
+.piano span{color:var(--grafite)}
+
+@media (max-width:860px){
+  .hero,.tipi,.comp,ol.princ{grid-template-columns:1fr}
+  .pal{grid-template-columns:repeat(2,1fr)}
+  .riga{grid-template-columns:24px 56px 1fr 64px;gap:10px}.riga .gg{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="w">
+  <span class="marchio"><span class="targa">C</span>CORDA</span>
+  <nav><button class="b b-secondario">Accedi</button><button class="b b-primario">Trova un coach</button></nav>
+</div></header>
+
+<main class="w">
+  <div class="hero">
+    <div>
+      <h1>Il coach si giudica dai tuoi tempi.</h1>
+      <p>Ogni coach su CORDA è classificato per l'iRating che i suoi allievi hanno guadagnato, letto dai loro account iRacing settimana per settimana. Nessuna foto, nessuna recensione da vetrina: solo il distacco.</p>
+      <div class="cta"><button class="b b-primario">Trova un coach</button><button class="b b-secondario">Candidati come coach</button></div>
+    </div>
+    <div class="torre" aria-label="Classifica coach per iR guadagnato dagli allievi">
+      <div class="torre-testa"><span><b>Classifica</b> · GT3, fascia 1.5k–2.5k</span><span>iR allievi · tempo</span></div>
+      <div class="riga sel"><span class="pos">1</span><span class="targa gt n">27</span><span class="nome">Kovač<small>Race craft, traffico</small></span><span class="delta v n">+508</span><span class="gg n">34 gg</span></div>
+      <div class="riga"><span class="pos">2</span><span class="targa gt n">14</span><span class="nome">Bertolini<small>Trail braking</small></span><span class="delta g n">+412</span><span class="gg n">30 gg</span></div>
+      <div class="riga"><span class="pos">3</span><span class="targa f n">19</span><span class="nome">Pili<small>Monoposto, staccata</small></span><span class="delta g n">+380</span><span class="gg n">32 gg</span></div>
+      <div class="riga"><span class="pos">4</span><span class="targa gt n">52</span><span class="nome">Reeves<small>Endurance</small></span><span class="delta n">+300</span><span class="gg n">40 gg</span></div>
+      <div class="riga"><span class="pos">5</span><span class="targa gt n">07</span><span class="nome">Aaltonen<small>Solo sotto il secondo</small></span><span class="delta y n">+210</span><span class="gg n">35 gg</span></div>
+    </div>
+  </div>
+
+  <section>
+    <h2>Il concetto: il muretto box</h2>
+    <p class="lead">CORDA si guarda come si guarda la torre dei tempi dal muretto: righe dense, numeri allineati, colore solo quando un dato cambia significato. Il marchio è anonimo: al posto dei volti, ogni coach e ogni pilota ha un numero di gara su una targa. La riga viola qui sopra è l'unico elemento "forte" della pagina; tutto il resto resta in grafite.</p>
+    <ol class="princ">
+      <li><b>Il colore è un tempo, non una decorazione</b><span>Viola = il migliore della lista, verde = miglioramento o consigliato, giallo = attenzione. Il rosso solo per le azioni distruttive.</span></li>
+      <li><b>Targhe, non volti</b><span>Il numero di gara sostituisce avatar, iniziali e ritratti. Il filo colorato a sinistra dice la categoria: blu GT, arancio monoposto.</span></li>
+      <li><b>Liste come una classifica</b><span>Coach, sessioni, allievi e compensi diventano righe allineate su colonne, non schede tutte uguali.</span></li>
+      <li><b>La larghezza è la gerarchia</b><span>Una sola famiglia, Archivo: i titoli si allargano (larghezza 125) come le scritte di una livrea, il testo resta normale, i numeri si stringono.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Colore</h2>
+    <p class="lead">Fondo freddo da schermo telemetria, non nero puro. I primari sono gesso pieno: il CTA non ha bisogno di un colore, ha bisogno di contrasto.</p>
+    <div class="pal">
+      <div class="sw"><i style="background:#181B20;border-bottom:1px solid var(--linea)"></i><b>Asfalto</b><span>Fondo pagina</span><code>#181B20</code></div>
+      <div class="sw"><i style="background:#20242A"></i><b>Pannello</b><span>Torri, riquadri, campi attivi</span><code>#20242A · linee #323841</code></div>
+      <div class="sw"><i style="background:#E9EBEE"></i><b>Gesso</b><span>Testo e bottone primario</span><code>#E9EBEE · grafite #9AA2AD</code></div>
+      <div class="sw"><i style="background:#F1F0EA"></i><b>Targa</b><span>Numeri di gara, marchio</span><code>#F1F0EA su #14161A</code></div>
+      <div class="sw"><i style="background:#A879FF"></i><b>Settore viola</b><span>Il dato migliore, focus</span><code>#A879FF</code></div>
+      <div class="sw"><i style="background:#4CC98A"></i><b>Verde</b><span>iR guadagnato, consigliato</span><code>#4CC98A</code></div>
+      <div class="sw"><i style="background:#F2C84B"></i><b>Giallo</b><span>Avviso, forbice troppo larga</span><code>#F2C84B</code></div>
+      <div class="sw"><i style="background:#EF5A52"></i><b>Rosso</b><span>Solo cancella, sospendi</span><code>#EF5A52</code></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Caratteri</h2>
+    <p class="lead">Archivo, variabile in larghezza. Al posto di Fraunces + Saira Condensed: niente più serif editoriale, l'app smette di raccontare e comincia a misurare.</p>
+    <div class="tipi">
+      <div class="spec"><div class="meta">Titoli: Archivo 800, larghezza 125</div>
+        <div style="font-size:56px;font-weight:800;font-variation-settings:'wdth' 125;line-height:.95;letter-spacing:-.02em">Staccata, apice, uscita.</div>
+        <div style="margin-top:22px" class="meta">Numeri: Archivo 800, larghezza 75–90, cifre tabellari</div>
+        <div class="n" style="font-size:56px;font-weight:800;font-variation-settings:'wdth' 80;line-height:1">+412 iR <span style="color:var(--grafite2)">1:47.302</span></div>
+      </div>
+      <div class="spec"><div class="meta">Scala (rapporto 1.25 circa)</div>
+        <div class="scala">
+          <div><span>72</span><b style="font-size:40px;font-variation-settings:'wdth' 125;font-weight:800">Hero</b></div>
+          <div><span>30</span><b style="font-size:30px;font-variation-settings:'wdth' 125;font-weight:800">Titolo pagina</b></div>
+          <div><span>20</span><b style="font-size:20px;font-variation-settings:'wdth' 112;font-weight:700">Titolo sezione</b></div>
+          <div><span>16</span><span style="width:auto;font-size:16px;color:var(--gesso)">Testo: Archivo 400, larghezza 100, interlinea 1.5</span></div>
+          <div><span>13</span><span style="width:auto;font-size:13px;color:var(--grafite)">Etichette di campo e note, in minuscolo naturale</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Componenti</h2>
+    <p class="lead">Raggio 3px sui controlli, 4px sui pannelli. Nessuna ombra: la profondità la danno i due toni di pannello.</p>
+    <div class="comp">
+      <div class="box">
+        <div class="testa-coach"><span class="targa gt xl n">14</span><div><h3>Bertolini</h3><p>Licenza A · 4.820 iR · trail braking, qualifica</p></div></div>
+        <div class="kpi"><div><b class="g n">+412</b><span>iR mediani allievi</span></div><div><b class="n">30 gg</b><span>tempo mediano</span></div><div><b class="n">45 €</b><span>all'ora</span></div></div>
+      </div>
+      <div class="box">
+        <h3>Stato rispetto al tuo iRating</h3>
+        <div class="stati"><span class="stato g">Consigliato</span><span class="stato" style="color:var(--grafite)">Neutro</span><span class="stato y">Avviso</span></div>
+        <label class="campo"><span>Il tuo iRating</span><input class="n" value="1842"></label>
+        <div class="cta" style="margin-top:18px"><button class="b b-primario">Prenota una sessione</button><button class="b b-secondario">Scrivi al coach</button><button class="b b-distr">Cancella</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Come la applico</h2>
+    <p class="lead">Una schermata alla volta, con uno screenshot dopo ognuna. Logica, dati e testi restano quelli di oggi; cambiano CSS, struttura delle liste e le iniziali sostituite dalle targhe.</p>
+    <ol class="piano">
+      <li><div><b>Fondamenta</b> <span>token, font, bottoni, campi, intestazione e navigazione</span></div></li>
+      <li><div><b>Home</b> <span>hero con la torre dei tempi al posto della pista animata e del segnaposto video</span></div></li>
+      <li><div><b>Accesso e candidatura coach</b></div></li>
+      <li><div><b>Cerca coach</b> <span>i risultati diventano una classifica, i filtri un pannello compatto</span></div></li>
+      <li><div><b>Scheda coach, acquisto ore, calendario</b></div></li>
+      <li><div><b>Il mio percorso, chat, stanza sessione, Scheda Pilota</b></div></li>
+      <li><div><b>Area coach</b> <span>le nove sezioni, dall'agenda ai compensi</span></div></li>
+    </ol>
+  </section>
+</main>
+</body>
+</html>
