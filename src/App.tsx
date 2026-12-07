@@ -1328,6 +1328,13 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .fileBtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
 .fileBtn:focus-within{outline:2px solid var(--viola);outline-offset:2px}
 
+/* ---- stanza sessione ---- */
+.stanzaTesta{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;margin:10px 0 18px}
+.stanzaTesta h1{margin-left:6px}
+.stanzaLive{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--verde);font-weight:700}
+.stanzaLive::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--verde)}
+.stanzaVideo{border-radius:4px;border-color:var(--bordoForte)}
+
 /* @@SCHERMATE@@ */
 
 @media (prefers-reduced-motion:reduce){.crd *{transition:none!important}}
@@ -2815,8 +2822,11 @@ function StanzaSessione({ prenotazione, coach, chiudi, onTermina, vaiScheda = nu
   return (
     <div className="w">
       <button className="indietro" onClick={chiudi}>{daCoach ? "← Torna all'area coach" : "← Torna al percorso"}</button>
-      <div className="stit" style={{ marginTop: 8 }}>
-        <span>Sessione con {daCoach ? allievoNome : coach?.nome}</span><span>{dataOrario}</span>
+      <div className="stanzaTesta">
+        <Identita numero={coach?.numero} foto={coach?.foto} cat={coach?.cat?.[0]} nome={coach?.nome || ""} />
+        <Identita numero={PILOTA_DEMO.numero} nome={daCoach ? allievoNome : PILOTA_DEMO.nome} />
+        <h1 className="paginaTitolo" style={{ fontSize: 26 }}>Sessione con {daCoach ? allievoNome : coach?.nome}</h1>
+        <span className="stanzaLive mn">In pista · {dataOrario}</span>
       </div>
 
       <div className="stanzaVideo">
