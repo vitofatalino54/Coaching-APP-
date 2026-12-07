@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { CALENDARI } from "./calendari";
 import { t, tr, locale, linguaCorrente, impostaLingua } from "./i18n";
 import { BASI, PEDALIERE, POSTAZIONI, ALTRO, tipoDi } from "./periferiche";
@@ -520,7 +520,8 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .slot p{margin:0;font-size:12.5px;color:var(--grigio2);max-width:34ch;line-height:1.45}
 .slot span{font-family:var(--fT);font-size:10.5px;color:var(--bordo);letter-spacing:.1em}
 .slot video,.slot img{width:100%;height:100%;object-fit:cover;display:block}
-.media{overflow:hidden;background:var(--nero2);border:1px solid var(--bordo)}
+.mediaPlay{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;border:0;background:rgba(15,16,20,.72);color:#fff;font-size:22px;cursor:pointer}
+.media{position:relative;overflow:hidden;background:var(--nero2);border:1px solid var(--bordo)}
 .media video,.media img{width:100%;height:100%;object-fit:cover;display:block}
 
 /* ---- home ----
@@ -1697,6 +1698,31 @@ function fraseDichiarazione(coach) {
   return t("Dichiara di rivolgersi a piloti {0}, ma i risultati migliori li ottiene con piloti {1}.", dichiarata, FASCE_FRASE[migliore]);
 }
 
+/* Video di sfondo che parte anche su iPhone/iPad. Safari decide l'autoplay
+   leggendo l'ATTRIBUTO muted, che React non scrive (imposta solo la
+   proprietà): senza, il video resta fermo e vuoto. Qui muted si imposta a
+   mano prima di play(). Il poster (primo fotogramma, stesso nome .jpg) si
+   vede subito e resta visibile se l'autoplay è bloccato (es. Risparmio
+   energetico): in quel caso compare un pulsante per avviarlo a mano. */
+function VideoLoop({ src }) {
+  const ref = useRef(null);
+  const [fermo, setFermo] = useState(false);
+  const avvia = () => {
+    const v = anyOf(ref.current);
+    if (!v) return;
+    v.muted = true; v.defaultMuted = true; v.setAttribute("muted", "");
+    const p = v.play();
+    if (p && p.then) p.then(() => setFermo(false), () => setFermo(true));
+  };
+  useEffect(avvia, [src]);
+  return (
+    <>
+      <video ref={ref} src={src} poster={src.replace(/\.mp4$/, ".jpg")} autoPlay muted loop playsInline preload="auto" />
+      {fermo && <button className="mediaPlay" onClick={avvia} aria-label={t("Avvia il video")}>▶</button>}
+    </>
+  );
+}
+
 // telefono: registrazione verticale da smartphone, mostrata intera (non
 // ritagliata) al centro del riquadro, con gli angoli dello schermo
 function Media({ id, ratio = "16 / 9", nota, tipo = "video", telefono = false }) {
@@ -1705,7 +1731,7 @@ function Media({ id, ratio = "16 / 9", nota, tipo = "video", telefono = false })
     return (
       <div className={telefono ? "media telefono" : "media"} style={{ aspectRatio: ratio }}>
         {tipo === "video" ? (
-          <video src={src} autoPlay muted loop playsInline />
+          <VideoLoop src={src} />
         ) : (
           <img src={src} alt={nota || ""} />
         )}

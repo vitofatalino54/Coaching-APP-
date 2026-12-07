@@ -1109,4 +1109,5 @@ export const EN: Record<string, string> = {
   "ultimi 90 giorni": "last 90 days",
   "Base volante": "Wheelbase",
   "Pedaliera": "Pedals",
+  "Avvia il video": "Play video",
 };
