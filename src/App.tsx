@@ -1306,6 +1306,20 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .legenda{font-size:13px;color:var(--grigio)}
 @media(max-width:640px){.calLegenda{display:none}}
 
+/* ---- il mio percorso: a sinistra cosa succede, a destra con chi e con quante ore ---- */
+.percorsoGrid{display:grid;grid-template-columns:1fr;gap:0 40px;align-items:start;margin-bottom:48px}
+@media(min-width:1000px){.percorsoGrid{grid-template-columns:minmax(0,1fr) 380px}}
+.percorsoMain > .stit:first-child,.percorsoLato > .stit:first-child{margin-top:0}
+.percorsoLato .metric .big,.percorsoLato .kval{font-size:34px}
+.oreSaldo{color:var(--bianco) !important;font-size:26px !important}
+.azsess{font-family:var(--fT);font-size:13px;font-weight:600;letter-spacing:0;border-color:var(--bordoForte);border-radius:3px;padding:7px 12px;background:transparent}
+.azsess.avvia{background:var(--verde);color:var(--suPieno);border-color:var(--verde)}
+.azsess.avvia:hover{background:#6BD9A0}
+.azsess.sposta{color:var(--bianco)}
+.azsess.sposta:hover{border-color:var(--bianco)}
+.azsess.cancella{color:var(--distr2);border-color:rgba(239,90,82,.45)}
+.recmeta{gap:8px 12px;align-items:center}
+
 /* @@SCHERMATE@@ */
 
 @media (prefers-reduced-motion:reduce){.crd *{transition:none!important}}
@@ -3200,200 +3214,9 @@ function Percorso({
 
   return (
     <div className="w">
-      {/* 1. riga-titolo: sintesi del percorso — solo dati CORDA finché non c'è iRacing */}
-      <div className="stit" style={{ marginTop: 26 }}><span>Il tuo percorso</span></div>
-      <div className="metric">
-        <div className="eyebrow">Da quando fai coaching</div>
-        <div style={{ display: "flex", gap: 32, flexWrap: "wrap", marginTop: 12, alignItems: "baseline" }}>
-          <div>
-            <div className="kval" style={{ fontSize: 34 }}>{sessioniTotali}</div>
-            <div className="ccsm">sessioni</div>
-          </div>
-          <div>
-            <div className="kval" style={{ fontSize: 34 }}>{oreUsate}</div>
-            <div className="ccsm">ore di coaching</div>
-          </div>
-        </div>
-        <p className="nota">
-          Il guadagno di iRating comparirà qui appena colleghi il tuo account iRacing.
-        </p>
-      </div>
-
-      {/* 2. coach attuale + storico — il tuo percorso, non una classifica */}
-      <div className="stit"><span>Il tuo coach</span></div>
-      <div className="blocco">
-        {coachAttuale ? (
-          <>
-            <div className="cctop">
-              <Identita numero={coachAttuale.numero} foto={coachAttuale.foto} cat={coachAttuale.cat[0]} nome={coachAttuale.nome} taglia="lg" />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="ccnome">{coachAttuale.nome}</div>
-                <div className="ccsub">
-                  Dal {fmtData(PERCORSO.dalCoachAttuale)} · {PERCORSO.sessioniConAttuale} sessioni insieme
-                </div>
-              </div>
-            </div>
-            <p className="nota">
-              <b className="mn" style={{ color: walletDi(coachAttuale.id).disponibili > 0 ? "var(--verde)" : "var(--distr2)" }}>
-                {walletDi(coachAttuale.id).disponibili} ore disponibili
-              </b>{" "}
-              con {coachAttuale.nome}.
-              {oreAllocateDi(coachAttuale.id) > 0 && ` ${oreAllocateDi(coachAttuale.id)} già allocate su sessioni prenotate.`}
-            </p>
-            <div style={{ marginTop: 16, display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <button className="b b-blu" onClick={() => vaiScheda?.(coachAttuale)}>Vai al suo profilo</button>
-              <button className="b b-ghost" onClick={() => apriChat?.(coachAttuale.id)}>
-                Messaggia
-                {nonLettiDi?.(coachAttuale.id) > 0 && <span className="badge">{nonLettiDi(coachAttuale.id)}</span>}
-              </button>
-              <button className="b b-ghost" onClick={() => setSospendiAperto(true)}>Sospendi</button>
-            </div>
-
-            {sospendiAperto && (
-              <div className="notaBox distr" style={{ marginTop: 14 }}>
-                <p>
-                  <b>Sospendere il coaching con {coachAttuale.nome}?</b> Tutte le sessioni prenotate
-                  con lui verranno cancellate. Il vostro storico resta comunque visibile.
-                </p>
-                <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-                  <button className="b b-distr" onClick={sospendiTutto}>Conferma sospensione</button>
-                  <button className="b b-ghost" onClick={() => setSospendiAperto(false)}>Annulla</button>
-                </div>
-              </div>
-            )}
-            {sospesoMsg && (
-              <p className="nota">
-                Tutte le sessioni prenotate con {coachAttuale.nome} sono state cancellate.
-              </p>
-            )}
-            <p className="nota">
-              <button className="msgAzione" style={{ fontSize: 11.5 }}
-                      onClick={() => simulaMessaggioCoach?.(coachAttuale.id, "Ti andrebbe di anticipare la sessione a domani?")}>
-                ↻ Simula un messaggio in arrivo dal coach (demo)
-              </button>
-            </p>
-          </>
-        ) : (
-          <p className="nota" style={{ marginTop: 0 }}>Non hai ancora un coach attivo.</p>
-        )}
-      </div>
-
-      {PERCORSO.storicoCoach.length > 0 && (
-        <>
-          <div className="stit"><span>Con chi hai lavorato prima</span></div>
-          <div className="blocco">
-            {PERCORSO.storicoCoach.map((s, i) => {
-              const co = COACHES.find((c) => c.id === s.coachId);
-              if (!co) return null;
-              return (
-                <div className="storicoRiga" key={i}>
-                  <span>{co.nome} <span className="nn">· {s.periodo}</span></span>
-                  <span>
-                    <b className="mn" style={{ color: "var(--verde)" }}>+{s.irGuadagnato} iR</b>{" "}
-                    <span className="nn">· {s.sessioni} sessioni · {s.auto.join(", ")}</span>
-                  </span>
-                </div>
-              );
-            })}
-            <p className="nota">È il tuo percorso, non una classifica: questi numeri restano tuoi.</p>
-          </div>
-        </>
-      )}
-
-      {/* 3. dati iRacing — strato 2 */}
-      <div className="stit"><span>I tuoi dati iRacing</span></div>
-      {iracingCollegato ? (
-        <div className="blocco">
-          <div className="riga"><span>Account iRacing</span><b className="mn" style={{ color: "var(--verde)" }}>Collegato</b></div>
-          <p className="nota">
-            Il tuo iR in alto ora è verificato via API. Curva iRating, ultime gare con overlay
-            coaching e licenza/Safety Rating arriveranno qui appena l'integrazione è pronta.
-          </p>
-        </div>
-      ) : (
-        <div className="lockbox">
-          <div className="eyebrow">Da collegare</div>
-          <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6 }}>
-            Collega il tuo account iRacing per sbloccare qui la tua curva iRating, le ultime gare —
-            con il confronto prima/dopo ogni sessione di coaching — e la tua licenza e Safety Rating.
-            Il tuo iR qui sopra è per ora autodichiarato: appena colleghi l'account diventa verificato.
-          </p>
-          <button className="b b-blu" style={{ marginTop: 14 }} onClick={() => setIracingCollegato?.(true)}>
-            Collega il tuo account iRacing
-          </button>
-        </div>
-      )}
-
-      {/* 4. ore acquistate — un portafoglio per coach, un'ora vale solo con
-         chi l'ha venduta. Il totale qui sotto è solo un riepilogo a colpo
-         d'occhio: quello che si spende resta sempre il saldo di un coach */}
-      <div className="stit"><span>Le tue ore per coach</span></div>
-      {coachConWallet.length === 0 ? (
-        <div className="blocco">
-          <p className="nota" style={{ marginTop: 0 }}>
-            Non hai ancora comprato ore da nessun coach. Vai sul profilo di un coach e scegli un
-            pacchetto per iniziare.
-          </p>
-        </div>
-      ) : (
-        <>
-          <p className="nota" style={{ marginTop: 0 }}>
-            <b className="mn">{oreDisponibiliTotali}</b> ore disponibili in totale su {coachConWallet.length}
-            {coachConWallet.length === 1 ? " coach" : " coach diversi"} · riepilogo, non un saldo unico:
-            ogni ora vale solo con il coach da cui è stata comprata. Tetto: {TETTO_ORE_MENSILI} ore al
-            mese in tutto.
-          </p>
-          {coachConWallet.map((c) => {
-            const w = walletDi(c.id);
-            const allocate = oreAllocateDi(c.id);
-            return (
-              <div className="blocco" key={c.id} style={{ marginBottom: 14 }}>
-                <div style={{ display: "flex", gap: 32, flexWrap: "wrap", alignItems: "baseline" }}>
-                  <div>
-                    <div className="ccbig">{w.disponibili} ore disponibili</div>
-                    <div className="ccsm">con {c.nome}, {w.acquistateTotali} acquistate in totale</div>
-                  </div>
-                  {allocate > 0 && (
-                    <div>
-                      <div className="kval" style={{ fontSize: 22 }}>{allocate}</div>
-                      <div className="ccsm">allocate su sessioni prenotate</div>
-                    </div>
-                  )}
-                </div>
-                <div className="orebar"><div className="orebarfill" style={{ width: `${Math.min(100, (w.disponibili / TETTO_ORE_MENSILI) * 100)}%` }} /></div>
-                {w.disponibili === 0 && (
-                  <p className="nota">Nessuna ora disponibile con {c.nome}: ricarica per prenotare la prossima sessione.</p>
-                )}
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
-                  <button className="b b-ghost"
-                          onClick={() => setRicaricaApertaPer((v) => (v === c.id ? 0 : c.id))}>
-                    {ricaricaApertaPer === c.id ? "Chiudi" : "Ricarica ore"}
-                  </button>
-                  <button className="b b-blu" disabled={w.disponibili === 0}
-                          onClick={() => apriCalendario?.(c)}>
-                    Alloca ore
-                  </button>
-                </div>
-                {ricaricaApertaPer === c.id && (
-                  <div className="offerteGrid">
-                    {c.offerte.map((o, i) => (
-                      <div className="offertaCard" key={i}>
-                        <div className="kval" style={{ fontSize: 22 }}>{o.ore} ore</div>
-                        <div className="ccsm">{o.prezzo.toFixed(2)} € totali</div>
-                        <button className="b b-blu" style={{ marginTop: 10, width: "100%" }}
-                                onClick={() => apriAcquistoOre(c, o)}>
-                          Compra
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </>
-      )}
-
+      <div className="paginaTesta"><h1 className="paginaTitolo">Il mio percorso</h1></div>
+      <div className="percorsoGrid">
+      <div className="percorsoMain">
       {/* 5. calendario — sessioni di coaching e gare pianificate, due liste separate */}
       <div className="stit"><span>Prossime sessioni di coaching</span></div>
       <div className="blocco">
@@ -3591,6 +3414,204 @@ function Percorso({
             </div>
           );
         })}
+      </div>
+      </div>
+      <aside className="percorsoLato">
+      {/* 1. riga-titolo: sintesi del percorso — solo dati CORDA finché non c'è iRacing */}
+      <div className="stit"><span>Il tuo percorso</span></div>
+      <div className="metric">
+        <div className="eyebrow">Da quando fai coaching</div>
+        <div style={{ display: "flex", gap: 32, flexWrap: "wrap", marginTop: 12, alignItems: "baseline" }}>
+          <div>
+            <div className="kval" style={{ fontSize: 34 }}>{sessioniTotali}</div>
+            <div className="ccsm">sessioni</div>
+          </div>
+          <div>
+            <div className="kval" style={{ fontSize: 34 }}>{oreUsate}</div>
+            <div className="ccsm">ore di coaching</div>
+          </div>
+        </div>
+        <p className="nota">
+          Il guadagno di iRating comparirà qui appena colleghi il tuo account iRacing.
+        </p>
+      </div>
+
+      {/* 2. coach attuale + storico — il tuo percorso, non una classifica */}
+      <div className="stit"><span>Il tuo coach</span></div>
+      <div className="blocco">
+        {coachAttuale ? (
+          <>
+            <div className="cctop">
+              <Identita numero={coachAttuale.numero} foto={coachAttuale.foto} cat={coachAttuale.cat[0]} nome={coachAttuale.nome} taglia="lg" />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="ccnome">{coachAttuale.nome}</div>
+                <div className="ccsub">
+                  Dal {fmtData(PERCORSO.dalCoachAttuale)} · {PERCORSO.sessioniConAttuale} sessioni insieme
+                </div>
+              </div>
+            </div>
+            <p className="nota">
+              <b className="mn" style={{ color: walletDi(coachAttuale.id).disponibili > 0 ? "var(--verde)" : "var(--distr2)" }}>
+                {walletDi(coachAttuale.id).disponibili} ore disponibili
+              </b>{" "}
+              con {coachAttuale.nome}.
+              {oreAllocateDi(coachAttuale.id) > 0 && ` ${oreAllocateDi(coachAttuale.id)} già allocate su sessioni prenotate.`}
+            </p>
+            <div style={{ marginTop: 16, display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button className="b b-blu" onClick={() => vaiScheda?.(coachAttuale)}>Vai al suo profilo</button>
+              <button className="b b-ghost" onClick={() => apriChat?.(coachAttuale.id)}>
+                Messaggia
+                {nonLettiDi?.(coachAttuale.id) > 0 && <span className="badge">{nonLettiDi(coachAttuale.id)}</span>}
+              </button>
+              <button className="b b-ghost" onClick={() => setSospendiAperto(true)}>Sospendi</button>
+            </div>
+
+            {sospendiAperto && (
+              <div className="notaBox distr" style={{ marginTop: 14 }}>
+                <p>
+                  <b>Sospendere il coaching con {coachAttuale.nome}?</b> Tutte le sessioni prenotate
+                  con lui verranno cancellate. Il vostro storico resta comunque visibile.
+                </p>
+                <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+                  <button className="b b-distr" onClick={sospendiTutto}>Conferma sospensione</button>
+                  <button className="b b-ghost" onClick={() => setSospendiAperto(false)}>Annulla</button>
+                </div>
+              </div>
+            )}
+            {sospesoMsg && (
+              <p className="nota">
+                Tutte le sessioni prenotate con {coachAttuale.nome} sono state cancellate.
+              </p>
+            )}
+            <p className="nota">
+              <button className="msgAzione" style={{ fontSize: 11.5 }}
+                      onClick={() => simulaMessaggioCoach?.(coachAttuale.id, "Ti andrebbe di anticipare la sessione a domani?")}>
+                ↻ Simula un messaggio in arrivo dal coach (demo)
+              </button>
+            </p>
+          </>
+        ) : (
+          <p className="nota" style={{ marginTop: 0 }}>Non hai ancora un coach attivo.</p>
+        )}
+      </div>
+
+      {PERCORSO.storicoCoach.length > 0 && (
+        <>
+          <div className="stit"><span>Con chi hai lavorato prima</span></div>
+          <div className="blocco">
+            {PERCORSO.storicoCoach.map((s, i) => {
+              const co = COACHES.find((c) => c.id === s.coachId);
+              if (!co) return null;
+              return (
+                <div className="storicoRiga" key={i}>
+                  <span>{co.nome} <span className="nn">· {s.periodo}</span></span>
+                  <span>
+                    <b className="mn" style={{ color: "var(--verde)" }}>+{s.irGuadagnato} iR</b>{" "}
+                    <span className="nn">· {s.sessioni} sessioni · {s.auto.join(", ")}</span>
+                  </span>
+                </div>
+              );
+            })}
+            <p className="nota">È il tuo percorso, non una classifica: questi numeri restano tuoi.</p>
+          </div>
+        </>
+      )}
+
+      {/* 4. ore acquistate — un portafoglio per coach, un'ora vale solo con
+         chi l'ha venduta. Il totale qui sotto è solo un riepilogo a colpo
+         d'occhio: quello che si spende resta sempre il saldo di un coach */}
+      <div className="stit"><span>Le tue ore per coach</span></div>
+      {coachConWallet.length === 0 ? (
+        <div className="blocco">
+          <p className="nota" style={{ marginTop: 0 }}>
+            Non hai ancora comprato ore da nessun coach. Vai sul profilo di un coach e scegli un
+            pacchetto per iniziare.
+          </p>
+        </div>
+      ) : (
+        <>
+          <p className="nota" style={{ marginTop: 0 }}>
+            <b className="mn">{oreDisponibiliTotali}</b> ore disponibili in totale su {coachConWallet.length}
+            {coachConWallet.length === 1 ? " coach" : " coach diversi"} · riepilogo, non un saldo unico:
+            ogni ora vale solo con il coach da cui è stata comprata. Tetto: {TETTO_ORE_MENSILI} ore al
+            mese in tutto.
+          </p>
+          {coachConWallet.map((c) => {
+            const w = walletDi(c.id);
+            const allocate = oreAllocateDi(c.id);
+            return (
+              <div className="blocco" key={c.id} style={{ marginBottom: 14 }}>
+                <div style={{ display: "flex", gap: 32, flexWrap: "wrap", alignItems: "baseline" }}>
+                  <div>
+                    <div className="ccbig oreSaldo mn">{w.disponibili} ore disponibili</div>
+                    <div className="ccsm">con {c.nome}, {w.acquistateTotali} acquistate in totale</div>
+                  </div>
+                  {allocate > 0 && (
+                    <div>
+                      <div className="kval" style={{ fontSize: 22 }}>{allocate}</div>
+                      <div className="ccsm">allocate su sessioni prenotate</div>
+                    </div>
+                  )}
+                </div>
+                <div className="orebar"><div className="orebarfill" style={{ width: `${Math.min(100, (w.disponibili / TETTO_ORE_MENSILI) * 100)}%` }} /></div>
+                {w.disponibili === 0 && (
+                  <p className="nota">Nessuna ora disponibile con {c.nome}: ricarica per prenotare la prossima sessione.</p>
+                )}
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
+                  <button className="b b-ghost"
+                          onClick={() => setRicaricaApertaPer((v) => (v === c.id ? 0 : c.id))}>
+                    {ricaricaApertaPer === c.id ? "Chiudi" : "Ricarica ore"}
+                  </button>
+                  <button className="b b-blu" disabled={w.disponibili === 0}
+                          onClick={() => apriCalendario?.(c)}>
+                    Alloca ore
+                  </button>
+                </div>
+                {ricaricaApertaPer === c.id && (
+                  <div className="offerteGrid">
+                    {c.offerte.map((o, i) => (
+                      <div className="offertaCard" key={i}>
+                        <div className="kval" style={{ fontSize: 22 }}>{o.ore} ore</div>
+                        <div className="ccsm">{o.prezzo.toFixed(2)} € totali</div>
+                        <button className="b b-blu" style={{ marginTop: 10, width: "100%" }}
+                                onClick={() => apriAcquistoOre(c, o)}>
+                          Compra
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </>
+      )}
+
+      {/* 3. dati iRacing — strato 2 */}
+      <div className="stit"><span>I tuoi dati iRacing</span></div>
+      {iracingCollegato ? (
+        <div className="blocco">
+          <div className="riga"><span>Account iRacing</span><b className="mn" style={{ color: "var(--verde)" }}>Collegato</b></div>
+          <p className="nota">
+            Il tuo iR in alto ora è verificato via API. Curva iRating, ultime gare con overlay
+            coaching e licenza/Safety Rating arriveranno qui appena l'integrazione è pronta.
+          </p>
+        </div>
+      ) : (
+        <div className="lockbox">
+          <div className="eyebrow">Da collegare</div>
+          <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6 }}>
+            Collega il tuo account iRacing per sbloccare qui la tua curva iRating, le ultime gare —
+            con il confronto prima/dopo ogni sessione di coaching — e la tua licenza e Safety Rating.
+            Il tuo iR qui sopra è per ora autodichiarato: appena colleghi l'account diventa verificato.
+          </p>
+          <button className="b b-blu" style={{ marginTop: 14 }} onClick={() => setIracingCollegato?.(true)}>
+            Collega il tuo account iRacing
+          </button>
+        </div>
+      )}
+
+      </aside>
       </div>
     </div>
   );
