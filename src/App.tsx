@@ -1365,6 +1365,13 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .legenda i[data-stato="aperto"]{background:var(--nero3);border-color:var(--viola)}
 .legenda i[data-stato="occupato"]{background:var(--verdeSoft);border-color:var(--verde)}
 
+.msgRiga[data-da="coach"] .msgBolla{background:var(--bianco);color:var(--suPieno);border-color:var(--bianco)}
+.msgBolla{border-radius:3px;background:var(--nero3);border-color:var(--bordo)}
+.msg{border-radius:3px}
+.pianoCard{border-radius:4px}
+.pianoCard[data-corrente="1"]{border-color:var(--viola);box-shadow:inset 0 3px 0 var(--viola)}
+.filtriNote button,.tabsVista button{border-radius:3px}
+
 /* @@SCHERMATE@@ */
 
 @media (prefers-reduced-motion:reduce){.crd *{transition:none!important}}
@@ -4107,8 +4114,13 @@ function AreaCoach({
   if (allievo)
     return <CoachAllievo a={allievo} {...comune} chiudi={() => setAllievoId("")} />;
 
+  const TITOLI_VISTA = { allievi: "Allievi", agenda: "Agenda", offerte: "Offerte", messaggi: "Messaggi",
+    compensi: "Compensi", risultati: "Risultati", piani: "Piani" };
   return (
     <>
+      {TITOLI_VISTA[vista] && (
+        <div className="w"><div className="paginaTesta" style={{ marginBottom: 0 }}><h1 className="paginaTitolo">{TITOLI_VISTA[vista]}</h1></div></div>
+      )}
       {vista === "oggi" && <CoachOggi {...comune} />}
       {vista === "allievi" && <CoachAllievi {...comune} />}
       {vista === "agenda" && <CoachAgenda disponibilita={disponibilita} setDisponibilita={setDisponibilita} prossime={prossime} nomeAllievo={nomeAllievo} />}
@@ -5337,7 +5349,7 @@ function CoachMessaggi({ allievi, allieviAttivi, chatMessaggi, aggiornaMessaggi 
 
   return (
     <div className="w">
-      <div className="stit" style={{ marginTop: 26 }}><span>Messaggi</span><span>{allieviAttivi.length} allievi attivi</span></div>
+      <div className="stit" style={{ marginTop: 26 }}><span>Conversazioni</span><span>{allieviAttivi.length} allievi attivi</span></div>
       <div className="filtriNote">
         {allievi.map((x) => (
           <button key={x.id} data-on={aperto === x.id ? "1" : "0"} onClick={() => setAperto(x.id)}>{x.nome}</button>
@@ -5662,7 +5674,7 @@ function CoachRisultati({ coach, allievi, allieviAttivi, aRischio, compensiAnno,
 function CoachPiani() {
   return (
     <div className="w">
-      <div className="stit" style={{ marginTop: 26 }}><span>Piani</span><span>prezzi indicativi</span></div>
+      <div className="stit" style={{ marginTop: 26 }}><span>Scegli il piano</span><span>prezzi indicativi</span></div>
       <div className="notaBox ambra">
         <p>
           <b>Niente di tutto questo è attivo.</b> I prezzi sono indicativi e servono a raccogliere
