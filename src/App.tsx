@@ -15,7 +15,7 @@ import { BASI, PEDALIERE, POSTAZIONI, ALTRO, tipoDi } from "./periferiche";
    ================================================================== */
 
 const MEDIA = {
-  V02: null, // come funziona, passo 1 — schermata di ricerca coach
+  V02: "media/v02.mp4", // come funziona, passo 1 — ricerca coach, registrazione da telefono (verticale)
   V03: null, // come funziona, passo 2 — sessione live vista dal coach
   V04: null, // come funziona, passo 3 — curva iRating che sale
   V05: "media/v05.mp4", // chiusura — montaggio gare, loop (720p, senza audio)
@@ -1168,6 +1168,8 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .slot code{font-family:var(--fT);font-weight:700;letter-spacing:.02em;border-radius:2px}
 .slot span{color:var(--grigio2);letter-spacing:0}
 .media{border-radius:4px}
+.media.telefono{display:flex;justify-content:center;padding:18px 0}
+.media.telefono video{width:auto;height:100%;max-width:100%;object-fit:contain;border-radius:14px;border:1px solid var(--bordo)}
 
 /* ---- accesso e candidatura ---- */
 .auth{min-height:calc(100vh - 60px)}
@@ -1636,11 +1638,13 @@ function fraseDichiarazione(coach) {
   return `Dichiara di rivolgersi a piloti ${dichiarata}, ma i risultati migliori li ottiene con piloti ${FASCE_FRASE[migliore]}.`;
 }
 
-function Media({ id, ratio = "16 / 9", nota, tipo = "video" }) {
+// telefono: registrazione verticale da smartphone, mostrata intera (non
+// ritagliata) al centro del riquadro, con gli angoli dello schermo
+function Media({ id, ratio = "16 / 9", nota, tipo = "video", telefono = false }) {
   const src = MEDIA[id];
   if (src)
     return (
-      <div className="media" style={{ aspectRatio: ratio }}>
+      <div className={telefono ? "media telefono" : "media"} style={{ aspectRatio: ratio }}>
         {tipo === "video" ? (
           <video src={src} autoPlay muted loop playsInline />
         ) : (
@@ -1819,7 +1823,7 @@ function Home({ vaiLogin, vaiCandidatura }) {
           <div className="passi">
             <div className="passo">
               <div className="num">01</div>
-              <Media id="V02" ratio="4 / 3" nota="Schermata di ricerca coach, con i filtri che si muovono." />
+              <Media id="V02" ratio="3 / 4" telefono nota="Schermata di ricerca coach, con i filtri che si muovono." />
               <h3>Da dove partiamo</h3>
               <p>Categorie, vetture e obiettivi. Ti mostriamo i coach più adatti al tuo livello, non i più veloci in assoluto.</p>
             </div>
