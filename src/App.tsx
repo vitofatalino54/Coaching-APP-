@@ -18,7 +18,7 @@ const MEDIA = {
   V02: null, // come funziona, passo 1 — schermata di ricerca coach
   V03: null, // come funziona, passo 2 — sessione live vista dal coach
   V04: null, // come funziona, passo 3 — curva iRating che sale
-  V05: null, // chiusura — montaggio gare, loop lungo
+  V05: "media/v05.mp4", // chiusura — montaggio gare, loop (720p, senza audio)
 };
 
 // badge "Funziona su iRacing": MODALITA_BADGE vive più sotto, subito sopra
