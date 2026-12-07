@@ -1155,7 +1155,8 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 /* riquadri */
 .blocco,.kbox,.filtri,.metric,.porta,.authbox,.pianoCard,.chatBox{border-radius:4px;border-color:var(--bordo)}
 .notaBox{border-radius:3px}
-.notaBox.ambra{border-color:rgba(242,200,75,.45);background:var(--ambraSoft)}
+.notaBox.ambra{border:0;border-left:3px solid var(--ambra);background:var(--nero3);border-radius:0 3px 3px 0}
+.notaBox.ambra b{color:var(--ambra)}
 .notaBox.rossa{border-color:var(--bordoForte);background:var(--nero2)}
 .notaBox.rossa b{color:var(--bianco)}
 .ok{border-color:rgba(76,201,138,.5);background:var(--verdeSoft);border-radius:4px}
@@ -1187,6 +1188,73 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .settori li span{color:inherit;margin-right:4px}
 .settori li[data-stato="fatto"]{border-top-color:var(--verde);color:var(--grigio)}
 .settori li[data-stato="ora"]{border-top-color:var(--viola);color:var(--bianco)}
+
+/* gli slider non sono campi: niente bordo/fondo dei campi testo */
+.crd .rangewrap input[type="range"]{border:0;background:transparent;padding:0;min-height:0;box-shadow:none}
+.rangetrack{background:var(--bordoForte)}
+
+/* ---- testata di pagina dell'area pilota/coach ---- */
+.paginaTesta{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;
+  margin:36px 0 22px;padding-bottom:14px;border-bottom:1px solid var(--bordo)}
+.paginaTitolo{font-size:clamp(28px,3.4vw,40px)}
+.paginaConta{color:var(--grigio);font-size:15px}
+
+/* ---- cerca coach: filtri a lato, risultati come classifica ---- */
+.lockRiga{display:flex;gap:16px 24px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  border:1px solid rgba(242,200,75,.4);background:var(--ambraSoft);border-radius:4px;padding:16px 18px;margin-bottom:24px}
+.lockRiga p{margin:0;color:var(--grigio);font-size:14.5px;line-height:1.55;max-width:70ch}
+.lockRiga b{color:var(--bianco)}
+.cercaGrid{display:grid;gap:24px;grid-template-columns:1fr;align-items:start;margin-bottom:56px}
+@media(min-width:960px){.cercaGrid{grid-template-columns:290px minmax(0,1fr);gap:32px}}
+.filtriLato{margin:0}
+@media(min-width:960px){.filtriLato{position:sticky;top:124px}}
+.filtriLato .frow{flex-direction:column;align-items:stretch;gap:8px;padding:14px}
+.filtriLato .frow > label{width:auto;display:flex;justify-content:space-between;gap:8px}
+.filtriLato .frow .nn{color:var(--grigio2);font-weight:500}
+.checkLista{flex-direction:column;gap:2px;margin:0}
+.checkLista label{border:0;padding:6px 8px;margin:0 -8px;white-space:normal;flex-shrink:1;min-height:0;width:auto}
+.checkLista label:has(input:checked){background:var(--violaSoft)}
+.checkLista label:has(input:disabled){opacity:.45;cursor:not-allowed}
+@media(max-width:959.98px){
+  .crd .checkLista{flex-direction:row;flex-wrap:wrap;gap:6px}
+  .crd .checkLista label{border:1px solid var(--bordoForte);border-radius:3px;margin:0;padding:6px 10px;
+    min-height:40px;width:auto;flex:0 1 auto;font-size:13px}
+  .crd .checkLista label:has(input:checked){border-color:var(--viola)}
+  .crd .checkLista .opz{min-height:40px;align-items:center}
+  .crd .checkLista input{height:18px;min-height:0;width:18px;margin:0}
+}
+
+.classifica{margin:0}
+.classRiga{border-bottom:1px solid var(--bordoTenue)}
+.classRiga:last-child{border-bottom:0}
+.classRiga .notaBox{margin:0 16px 16px}
+.classifica .cc{display:grid;grid-template-columns:22px auto minmax(0,1fr) auto;gap:6px 16px;align-items:start;
+  border:0;border-radius:0;background:none;padding:18px 16px;transform:none;transition:background .12s}
+.classifica .cc:hover{background:var(--nero3);transform:none}
+.classifica .cc:focus-visible{outline:2px solid var(--viola);outline-offset:-2px}
+.classifica .cc[data-primo="1"]{box-shadow:inset 3px 0 0 var(--viola)}
+.classifica .torrePos{padding-top:10px}
+.ccCorpo{display:flex;flex-direction:column;gap:4px;min-width:0}
+.classifica .ccnome{font-size:19px;font-weight:700;font-variation-settings:"wdth" 110}
+.classifica .ccsub{font-size:13px;color:var(--grigio2);line-height:1.45}
+.classifica .fit{margin-top:6px;border:0;background:none;padding:0;font-size:13.5px;color:var(--grigio);
+  display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.classifica .fit b{color:var(--verde)}
+.classifica .fit.no{color:var(--grigio2)}
+.classifica .fit .chip{margin:0}
+.ccDati{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
+.classifica .ccbig{font-size:26px;color:var(--verde);font-variation-settings:"wdth" 86;line-height:1}
+.classifica .cc[data-primo="1"] .ccbig{color:var(--viola)}
+.classifica .ccbig small{display:block;font-size:12.5px;color:var(--grigio2);font-weight:500;margin-top:4px;font-variation-settings:"wdth" 100}
+.classifica .prezzo{font-size:17px;font-weight:700}
+.classifica .prezzo small{font-size:12px}
+@media(max-width:640px){
+  .classifica .cc{grid-template-columns:auto minmax(0,1fr);padding:16px 14px}
+  .classifica .torrePos{display:none}
+  .ccDati{grid-column:1 / -1;flex-direction:row;align-items:baseline;justify-content:space-between;flex-wrap:wrap;
+    text-align:left;border-top:1px solid var(--bordoTenue);padding-top:10px;margin-top:4px}
+  .classifica .ccbig small{display:inline;margin-left:4px}
+}
 
 /* @@SCHERMATE@@ */
 
@@ -1753,10 +1821,10 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
                    (obi.length === 0 || obi.some((o) => c.obiettivi.includes(o))) &&
                    (c.prezzo >= prezzoMin && c.prezzo <= prezzoMax))
     .sort((a, b) => {
-      // senza iR verificato non c'e' una fascia reale su cui ordinare: niente
-      // di meglio da fare che lasciare l'ordine invariato, invece di ordinare
-      // su una fascia assunta
-      if (!iracingCollegato) return 0;
+      // senza iR verificato non c'e' una fascia reale su cui ordinare: si
+      // ordina sul risultato complessivo (iR mediano), come la classifica in
+      // home, invece che su una fascia assunta
+      if (!iracingCollegato) return b.irMed - a.irMed;
       const fa = a.fasce[mia], fb = b.fasce[mia];
       if (fa && !fb) return -1;
       if (!fa && fb) return 1;
@@ -1772,48 +1840,47 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
       calcolaStato(x, allievoIr, mia) === "consigliato").slice(0, 3);
 
   return (
-    <div className="w">
-      <div className="stit" style={{ marginTop: 26 }}>
-        <span>Trova il tuo coach</span><span>{list.length} risultati</span>
+    <div className="w cerca">
+      <div className="paginaTesta">
+        <h1 className="paginaTitolo">Trova il tuo coach</h1>
+        <span className="paginaConta mn">{list.length} coach</span>
       </div>
 
       {!iracingCollegato && (
-        <div className="lockbox" style={{ marginBottom: 20 }}>
-          <div className="eyebrow">iRating non ancora verificato</div>
-          <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6 }}>
-            Collega iRacing per vedere i coach giusti per la tua fascia. Puoi comunque guardarti
-            intorno: gli stati Consigliato/Neutro/Avviso restano spenti finché l'account non è
-            collegato.
+        <div className="lockbox lockRiga">
+          <p>
+            <b>Collega iRacing per vedere i coach giusti per la tua fascia.</b> Puoi guardarti intorno
+            anche ora, ma gli stati Consigliato, Neutro e Avviso restano spenti finché l'account non è collegato.
           </p>
-          <button className="b b-blu" style={{ marginTop: 14 }} onClick={() => setIracingCollegato?.(true)}>
-            Collega il tuo account iRacing
-          </button>
+          <button className="b b-blu" onClick={() => setIracingCollegato?.(true)}>Collega iRacing</button>
         </div>
       )}
 
-      <div className="filtri">
-        <div className="fhead"><span>Filtri</span><span>Dati da iRacing</span></div>
-        <div className="frow">
-          <label htmlFor="f0">Categoria</label>
-          <select id="f0" value={cat} onChange={(e) => cambiaCat(e.target.value)}>
-            {CATEGORIE.map((k) => <option key={k.k} value={k.k}>{k.l}</option>)}
-          </select>
-        </div>
-        <div className="frow">
-          <label htmlFor="f2">Vettura</label>
-          <select id="f2" value={auto} onChange={(e) => setAuto(e.target.value)}>
-            <option>{TUTTE}</option>
-            {gruppiDi(cat).map(([nome, vetture], i) => (
-              <optgroup label={nome} key={`${nome}-${i}`}>
-                {vetture.map((a) => <option key={a}>{a}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </div>
-        <div className="frow" style={{ alignItems: "flex-start" }}>
-          <label htmlFor="f3">Obiettivo</label>
-          <div style={{ flex: 1 }}>
-            <div className="checkgrid" id="f3">
+      <div className="cercaGrid">
+        <aside className="filtri filtriLato" aria-label="Filtri">
+          <div className="fhead"><span>Filtri</span><span>Dati da iRacing</span></div>
+          <div className="frow">
+            <label htmlFor="f0">Categoria</label>
+            <select id="f0" value={cat} onChange={(e) => cambiaCat(e.target.value)}>
+              {CATEGORIE.map((k) => <option key={k.k} value={k.k}>{k.l}</option>)}
+            </select>
+          </div>
+          <div className="frow">
+            <label htmlFor="f2">Vettura</label>
+            <select id="f2" value={auto} onChange={(e) => setAuto(e.target.value)}>
+              <option>{TUTTE}</option>
+              {gruppiDi(cat).map(([nome, vetture], i) => (
+                <optgroup label={nome} key={`${nome}-${i}`}>
+                  {vetture.map((a) => <option key={a}>{a}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+          <div className="frow">
+            <label htmlFor="f3">
+              Obiettivo <span className="nn">{obi.length === 0 ? `fino a ${MAX_OBIETTIVI}` : `${obi.length} di ${MAX_OBIETTIVI}`}</span>
+            </label>
+            <div className="checkgrid checkLista" id="f3">
               {OBIETTIVI.map((o) => {
                 const on = obi.includes(o.k);
                 return (
@@ -1824,14 +1891,9 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
                 );
               })}
             </div>
-            <p className="nn" style={{ marginTop: 8 }}>
-              {obi.length === 0 ? `Nessuno selezionato · fino a ${MAX_OBIETTIVI}` : `${obi.length}/${MAX_OBIETTIVI} selezionati`}
-            </p>
           </div>
-        </div>
-        <div className="frow" style={{ alignItems: "flex-start" }}>
-          <label htmlFor="f4">Prezzo /h</label>
-          <div style={{ flex: 1 }}>
+          <div className="frow">
+            <label htmlFor="f4">Prezzo all'ora <span className="nn mn">{prezzoMin.toFixed(0)}–{prezzoMax.toFixed(0)} €</span></label>
             <div className="rangewrap" id="f4">
               <div className="rangetrack" />
               <div className="rangefill" style={{ left: `${pctPrezzo(prezzoMin)}%`, right: `${100 - pctPrezzo(prezzoMax)}%` }} />
@@ -1840,89 +1902,70 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
               <input type="range" min={PREZZO_MIN} max={PREZZO_MAX} step="0.01" value={prezzoMax}
                      aria-label="Prezzo massimo" onChange={(e) => cambiaPrezzoMax(Number(e.target.value))} />
             </div>
-            <p className="nn" style={{ marginTop: 6 }}>
-              {prezzoMin.toFixed(2)}€ – {prezzoMax.toFixed(2)}€ /h
-            </p>
           </div>
+        </aside>
+
+        <div>
+          <p className="nota" style={{ marginTop: 0, marginBottom: 12 }}>
+            {iracingCollegato
+              ? "Ordinati per quanto fanno crescere piloti della tua fascia: chi fa numeri enormi con i principianti non è detto che li faccia con te."
+              : "Ordinati per iR mediano guadagnato dagli allievi. Collega iRacing per l'ordine nella tua fascia."}
+          </p>
+
+          {list.length === 0 && (
+            <div className="blocco"><p style={{ margin: 0 }}>Nessun coach con questi filtri. Togli un obiettivo o allarga il prezzo.</p></div>
+          )}
+
+          <div className="torre classifica">
+            {list.map((c, i) => {
+              const f = iracingCollegato ? c.fasce[mia] : undefined;
+              const stato = iracingCollegato ? calcolaStato(c, allievoIr, mia) : "neutro";
+              return (
+                <div key={c.id} className="classRiga">
+                  <button className="cc" onClick={() => apri(c)} data-primo={i === 0 ? "1" : "0"}>
+                    <span className="torrePos">{i + 1}</span>
+                    <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} taglia="lg" />
+                    <span className="ccCorpo">
+                      <span className="ccnome">{c.nome}</span>
+                      <span className="ccsub">Licenza {c.lic} · {c.ir.toLocaleString("it-IT")} iR · {c.obiettivi.map((k) => OBIETTIVI.find((o) => o.k === k)?.l || k).join(", ")}</span>
+                      <span className={f ? "fit" : "fit no"}>
+                        <span>{f ? <>Con piloti come te <b className="mn">+{f[0]} iR in {f[1]} gg</b>, {f[2]} allievi</>
+                           : iracingCollegato ? "Nessun dato nella tua fascia" : "Confronto nella tua fascia: collega iRacing"}</span>
+                        {c.patto && <span className="chip p">Patto di risultato</span>}
+                      </span>
+                    </span>
+                    <span className="ccDati">
+                      {iracingCollegato && <span className={`stato stato-${stato}`}>{STATO_LABEL[stato]}</span>}
+                      <span className="ccbig mn">+{c.irMed}<small> iR in {c.gg} gg</small></span>
+                      <span className="prezzo mn">{c.prezzo} €<small> /h</small></span>
+                    </span>
+                  </button>
+
+                  {stato === "avviso" && (() => {
+                    const alt = alternative(c);
+                    return (
+                      <div className="notaBox ambra">
+                        <p>
+                          Lavora di solito con piloti <b>{FASCE_FRASE[c.fasciaDichiarata]}</b>. Potrebbe dare
+                          per scontati fondamentali che stai ancora costruendo.
+                        </p>
+                        {alt.length > 0 && (
+                          <>
+                            <p style={{ marginTop: 8 }}>Questi hanno risultati migliori con piloti come te:</p>
+                            <div className="altList">
+                              {alt.map((a) => <button key={a.id} onClick={() => apri(a)}>{a.nome}</button>)}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
+              );
+            })}
+          </div>
+          <p className="nota">iR mediano degli allievi dopo la prima sessione, aggiornato dai loro account iRacing.</p>
         </div>
-      </div>
-
-      <p className="nota" style={{ marginTop: 0 }}>
-        {iracingCollegato
-          ? "L'ordine cambia con la tua fascia: chi fa numeri enormi con i principianti non è detto che li faccia con te. Consigliato / Neutro / Avviso confrontano il tuo iR con quello del coach."
-          : "Consigliato / Neutro / Avviso confrontano il tuo iR con quello del coach: collega l'account per vederli."}
-      </p>
-
-      <div className="lista">
-        {list.map((c) => {
-          const f = iracingCollegato ? c.fasce[mia] : undefined;
-          const stato = iracingCollegato ? calcolaStato(c, allievoIr, mia) : "neutro";
-          return (
-            <div key={c.id}>
-              <button className="cc" onClick={() => apri(c)}>
-                <div className="cctop">
-                  <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="ccnome">{c.nome}</div>
-                    <div className="ccsub">@{c.tag} · {c.ir} iR · licenza {c.lic}</div>
-                  </div>
-                  <span className={`stato stato-${stato}`}>{STATO_LABEL[stato]}</span>
-                </div>
-
-                <div className="ccmetr">
-                  <div>
-                    <div className="ccbig">+{c.irMed} iR</div>
-                    <div className="ccsm">mediana allievi · {c.gg} gg<br />{perSett(c.irMed, c.gg)} iR a settimana</div>
-                  </div>
-                </div>
-
-                {f ? (
-                  <div className="fit">Con piloti come te: <b>+{f[0]} iR in {f[1]} gg</b> · {f[2]} allievi</div>
-                ) : (
-                  <div className="fit no">
-                    {iracingCollegato ? "Nessun dato nella tua fascia." : "Collega iRacing per il confronto nella tua fascia."}
-                  </div>
-                )}
-
-                <div className="specbox">
-                  {c.obiettivi.map((k) => (
-                    <div className="specbox-item" key={k}>{OBIETTIVI.find((o) => o.k === k)?.l || k}</div>
-                  ))}
-                </div>
-                {c.patto && (
-                  <div className="chips" style={{ marginTop: 8 }}>
-                    <span className="chip p">Patto di risultato</span>
-                  </div>
-                )}
-
-                <div className="ccfoot">
-                  <span className="ccsm">{c.tracciati} allievi tracciati · agg. {c.agg}</span>
-                  <span className="prezzo lg">{c.prezzo}€ <small>/h</small></span>
-                </div>
-              </button>
-
-              {stato === "avviso" && (() => {
-                const alt = alternative(c);
-                return (
-                  <div className="notaBox ambra">
-                    <p>
-                      Lavora di solito con piloti <b>{FASCE_FRASE[c.fasciaDichiarata]}</b>. Potrebbe dare
-                      per scontati fondamentali che stai ancora costruendo.
-                    </p>
-                    {alt.length > 0 && (
-                      <>
-                        <p style={{ marginTop: 8 }}>Questi hanno risultati migliori con piloti come te:</p>
-                        <div className="altList">
-                          {alt.map((a) => <button key={a.id} onClick={() => apri(a)}>{a.nome}</button>)}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                );
-              })()}
-            </div>
-          );
-        })}
       </div>
     </div>
   );
