@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from "react";
+import { CALENDARI } from "./calendari";
+import { BASI, PEDALIERE, POSTAZIONI, ALTRO, tipoDi } from "./periferiche";
 
 /* ==================================================================
    CORDA — baseline sito v3
@@ -171,24 +173,13 @@ const COACHES = [
 /* ---------------------- "Il mio percorso" — dati pilota (mock) ----------------------
    Tre fonti tenute separate, come da spec:
    - PERCORSO: dati CORDA (interni) — disponibili subito, nessuna API esterna.
-   - CALENDARIO_STAGIONE: PLACEHOLDER del calendario ufficiale iRacing. Da sostituire
-     con corda-vetture-2026s2.js / la schedule reale quando arriva — per ora piste e
-     date sono inventate solo per popolare la selezione "gare che pensi di fare".
+   - Calendari di stagione iRacing: reali, in src/calendari.ts (filtro in Trova
+     coach e "Serie che corri" nella Scheda Pilota).
    - I riquadri "strato 2" (curva iRating, ultime gare, licenza/SR) non hanno dati
      mock qui apposta: restano nello stato "Collega il tuo account iRacing" finché
      l'integrazione vera non c'è.
    ------------------------------------------------------------------------------- */
 
-const CALENDARIO_STAGIONE = [
-  { id: "s1", data: "2026-09-06", pista: "Monza", auto: "Ferrari 296 GT3" },
-  { id: "s2", data: "2026-09-13", pista: "Spa-Francorchamps", auto: "Porsche 911 GT3 R (992)" },
-  { id: "s3", data: "2026-09-20", pista: "Silverstone", auto: "BMW M4 GT3 EVO" },
-  { id: "s4", data: "2026-09-27", pista: "Watkins Glen", auto: "Lamborghini Huracán GT3 EVO" },
-  { id: "s5", data: "2026-10-04", pista: "Road Atlanta", auto: "Ferrari 296 GT3" },
-  { id: "s6", data: "2026-10-11", pista: "Nürburgring", auto: "Mercedes-AMG GT3 2020" },
-  { id: "s7", data: "2026-10-18", pista: "Sebring", auto: "Audi R8 LMS EVO II GT3" },
-  { id: "s8", data: "2026-10-25", pista: "Charlotte", auto: "Ferrari 296 GT3" },
-];
 
 // il pilota mostrato nella demo (header, "Pilota" nella stanza sessione, Scheda
 // Pilota, ecc.). Tutto qui sotto arriva dall'account iRacing collegato: senza
@@ -213,7 +204,6 @@ const PERCORSO = {
     { id: "p1", data: "2026-09-05", coachId: 1, orario: "20:30" },
     { id: "p2", data: "2026-09-19", coachId: 1, orario: "21:00" },
   ],
-  garePianificateIds: ["s1", "s3", "s5"],
   // origine: "coach" = consiglio scritto dal coach in sessione, "chat" = riga
   // di chat che il pilota si è segnato — restano distinguibili in lista (punto 4)
   note: [
@@ -289,7 +279,7 @@ const AUTO_PER_CAT = {
       "Hyundai Elantra N TCR", "Hyundai Veloster N TCR",
     ],
     "Cup e monomarca": [
-      "BMW M2 CS Racing", "Ferrari 296 Challenge", "Global Mazda MX-5 Cup",
+      "BMW M2 CS Racing", "BMW M2 Racing (G87)", "Ferrari 296 Challenge", "Global Mazda MX-5 Cup",
       "Porsche 911 Cup (992.2)", "Porsche Mission R", "Renault Clio",
       "SCCA Spec Racer Ford", "Toyota GR86", "Legends Ford '34 Coupe",
     ],
@@ -1077,8 +1067,8 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
   background:var(--targa);color:var(--suTarga);border-radius:3px;overflow:hidden;
   font-weight:900;font-style:italic;font-size:17px;letter-spacing:-.02em;line-height:1;
   font-variation-settings:"wdth" 112}
-.targa::before{content:"";align-self:stretch;width:5px;margin-right:8px;background:var(--catGT)}
-.targa[data-cat="f"]::before{background:var(--catF)}
+.targa::before{content:"";align-self:stretch;width:5px;margin-right:8px;background:var(--banda,var(--catGT))}
+.targa[data-cat="f"]::before{background:var(--banda,var(--catF))}
 .targa[data-taglia="sm"]{height:24px;min-width:42px;font-size:14px}
 .targa[data-taglia="lg"]{height:44px;min-width:72px;font-size:26px;padding-right:12px}
 .targa[data-taglia="lg"]::before{width:7px;margin-right:11px}
@@ -1212,6 +1202,17 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .filtriLato .frow{flex-direction:column;align-items:stretch;gap:8px;padding:14px}
 .filtriLato .frow > label{width:auto;display:flex;justify-content:space-between;gap:8px}
 .filtriLato .frow .nn{color:var(--grigio2);font-weight:500}
+.filtriLato .fhead{align-items:center}
+.crd .azzera{min-height:0;padding:2px 8px;font-size:12.5px;font-weight:700;color:var(--viola);background:none;border:1px solid var(--bordo);border-radius:2px;cursor:pointer}
+.calSerie{border:1px solid var(--bordo);background:var(--nero);border-radius:3px;padding:10px 12px}
+.calOra{margin:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.calOra .nn{font-size:12px}
+.calSerie details{margin-top:8px;font-size:13px}
+.calSerie summary{cursor:pointer;color:var(--grigio);font-weight:600}
+.calLista{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px}
+.calLista li{display:grid;grid-template-columns:34px 52px 1fr;gap:6px;padding:4px 6px;border-radius:2px;color:var(--grigio)}
+.calLista li[data-fatta="1"]{opacity:.55}
+.calLista li[data-ora="1"]{background:var(--violaSoft);color:var(--bianco);box-shadow:inset 2px 0 0 var(--viola)}
 .checkLista{flex-direction:column;gap:2px;margin:0}
 .checkLista label{border:0;padding:6px 8px;margin:0 -8px;white-space:normal;flex-shrink:1;min-height:0;width:auto}
 .checkLista label:has(input:checked){background:var(--violaSoft)}
@@ -1325,6 +1326,30 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .editorId{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
 .editorIdCampi{flex:1;min-width:220px}
 .editorIdAzioni{display:flex;gap:8px;flex-wrap:wrap}
+.aiuto{margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--grigio2)}
+.serieRiga .aiuto{margin:0}
+.duoSelect{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:560px){.duoSelect{grid-template-columns:1fr}}
+.completa{border:1px solid var(--bordo);background:var(--nero2);border-radius:3px;padding:14px 16px;margin:4px 0 8px}
+.completa[data-piena="1"]{border-color:rgba(76,201,138,.45)}
+.completaTesta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.completaBarra{height:6px;background:var(--nero3);border-radius:3px;margin-top:10px;overflow:hidden}
+.completaBarra span{display:block;height:100%;background:var(--verde);transition:width .25s}
+.completaManca{margin:10px 0 0}
+.completaManca a{color:var(--bianco);text-decoration:underline;text-underline-offset:3px}
+.serieCorse{display:grid;gap:6px;margin-bottom:6px}
+.serieRiga{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--bordo);
+  background:var(--nero2);border-radius:3px;padding:10px 12px}
+.serieRiga > div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.serieRiga .apri{flex:none}
+.colonna .stit[id]{scroll-margin-top:90px}
+.bandaScelta{border:0;margin:0 0 14px;padding:0}
+.bandaScelta legend{font-size:13px;font-weight:600;color:var(--grigio);margin-bottom:8px;padding:0}
+.bandaLista{display:flex;flex-wrap:wrap;gap:8px}
+.crd .bandaPunto{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:2px solid transparent;
+  box-shadow:inset 0 0 0 2px var(--nero);cursor:pointer}
+.crd .bandaPunto[aria-pressed="true"]{border-color:var(--bianco)}
+.crd .bandaPunto:focus-visible{outline:2px solid var(--viola);outline-offset:2px}
 .fileBtn{position:relative;display:inline-flex;align-items:center;cursor:pointer}
 .fileBtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
 .fileBtn:focus-within{outline:2px solid var(--viola);outline-offset:2px}
@@ -1389,11 +1414,22 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
    persona carica una sua foto (Profilo coach, Scheda Pilota) la foto
    prende il posto della targa, con la stessa sagoma e lo stesso ingombro. */
 const numeroDa = (nome = "") => String([...nome].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 89, 7) + 10);
-function Identita({ numero, foto = null, cat = "coperte", nome = "", taglia = "md" }) {
+// colori della banda accanto al numero, scelti da pilota e coach nel profilo.
+// Tutti leggibili sul fondo scuro e distinti fra loro; senza una scelta la banda
+// resta quella della categoria (blu ruote coperte, arancio monoposto).
+const BANDE = [
+  { k: "#3B7BF0", l: "Blu" }, { k: "#E8862E", l: "Arancio" }, { k: "#EF5A52", l: "Rosso" },
+  { k: "#4CC98A", l: "Verde" }, { k: "#F2C84B", l: "Giallo" }, { k: "#B08BFF", l: "Viola" },
+  { k: "#2EC4C9", l: "Turchese" }, { k: "#FF6FB5", l: "Rosa" }, { k: "#E9EBEE", l: "Bianco" },
+  { k: "#8A939E", l: "Grigio" },
+];
+
+function Identita({ numero, foto = null, cat = "coperte", nome = "", taglia = "md", banda = "" }) {
   const n = numero || numeroDa(nome);
   if (foto) return <img className="idFoto" data-taglia={taglia} src={foto} alt={nome ? `Foto di ${nome}` : ""} />;
   return (
     <span className="targa mn" data-taglia={taglia} data-cat={cat === "scoperte" ? "f" : "gt"}
+          style={anyOf(banda ? { "--banda": banda } : undefined)}
           aria-label={nome ? `${nome}, numero ${n}` : `Numero ${n}`}>{n}</span>
   );
 }
@@ -1648,7 +1684,7 @@ function Spark({ curva, start, w = 110, h = 36 }) {
    e' la targa col numero di gara (marchio anonimo); la foto e' una scelta
    personale e facoltativa, che si puo' sempre togliere per tornare alla
    targa. Nella demo la foto resta nel browser, non viene caricata. */
-function EditorIdentita({ numero, setNumero, foto, setFoto, cat = "coperte", nome = "" }) {
+function EditorIdentita({ numero, setNumero, foto, setFoto, cat = "coperte", nome = "", banda = "", setBanda = anyOf(null) }) {
   const scegliFoto = (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -1659,7 +1695,7 @@ function EditorIdentita({ numero, setNumero, foto, setFoto, cat = "coperte", nom
   };
   return (
     <div className="editorId">
-      <Identita numero={numero} foto={foto} cat={cat} nome={nome} taglia="xl" />
+      <Identita numero={numero} foto={foto} cat={cat} nome={nome} taglia="xl" banda={banda} />
       <div className="editorIdCampi">
         <div className="campo" style={{ marginBottom: 10 }}>
           <label htmlFor="idNumero">Numero di gara</label>
@@ -1667,6 +1703,18 @@ function EditorIdentita({ numero, setNumero, foto, setFoto, cat = "coperte", nom
                  style={{ maxWidth: 96 }}
                  onChange={(e) => setNumero(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
         </div>
+        {setBanda && !foto && (
+          <fieldset className="bandaScelta">
+            <legend>Colore della banda</legend>
+            <div className="bandaLista">
+              {BANDE.map((b) => (
+                <button key={b.k} type="button" className="bandaPunto" style={{ background: b.k }}
+                        aria-label={b.l} title={b.l} aria-pressed={banda === b.k}
+                        onClick={() => setBanda(banda === b.k ? "" : b.k)} />
+              ))}
+            </div>
+          </fieldset>
+        )}
         <div className="editorIdAzioni">
           <label className="b b-ghost fileBtn">
             {foto ? "Cambia foto" : "Usa una tua foto"}
@@ -1949,14 +1997,81 @@ function Login({ ruolo, setRuolo, entra }) {
 
 /* ------------------------------- AREA PILOTA ------------------------------- */
 
+// ---- calendari di stagione (dati in src/calendari.ts) ----
+const CLASSI_LICENZA = ["R", "D", "C", "B", "A"];
+const PROSSIMA_STAGIONE = "2027 Season 1"; // annunciata, calendario non ancora pubblicato
+const stagioneDi = (k) => CALENDARI.find((x) => x.k === k) || CALENDARI[0];
+const dataBreve = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("it-IT", { day: "numeric", month: "short" });
+// l'indice della settimana in corso (l'ultima già iniziata), -1 se la serie non è ancora partita
+function settimanaInCorso(serie, oggiIso = dataIso(new Date())) {
+  let i = -1;
+  serie.sett.forEach(([, data], j) => { if (data <= oggiIso) i = j; });
+  return i;
+}
+
+/* Select delle serie di una stagione, raggruppate per licenza come nel
+   calendario ufficiale. cat restringe a ruote coperte/scoperte. */
+function SelectSerie({ id, stagione, cat = "tutte", value, onChange, vuota = "Tutte le serie", escludi = anyOf([]) }) {
+  const serie = stagione.serie.filter((x) => (cat === "tutte" || x.cat === cat) && !escludi.includes(x.id));
+  return (
+    <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{vuota}</option>
+      {CLASSI_LICENZA.map((cl) => {
+        const del = serie.filter((x) => x.classe === cl);
+        return del.length > 0 && (
+          <optgroup key={cl} label={cl === "R" ? "Licenza Rookie" : `Licenza ${cl}`}>
+            {del.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+          </optgroup>
+        );
+      })}
+    </select>
+  );
+}
+
+/* Le settimane di una serie: in evidenza quella in corso, il resto a richiesta. */
+function CalendarioSerie({ serie }) {
+  const ora = settimanaInCorso(serie);
+  const corrente = ora >= 0 ? serie.sett[ora] : null;
+  return (
+    <div className="calSerie">
+      {corrente ? (
+        <p className="calOra"><span className="nn">Settimana {corrente[0]} · in corso</span><b>{corrente[2]}</b></p>
+      ) : (
+        <p className="calOra"><span className="nn">Parte il {dataBreve(serie.sett[0][1])}</span><b>{serie.sett[0][2]}</b></p>
+      )}
+      <details>
+        <summary>Tutte le {serie.sett.length} settimane</summary>
+        <ol className="calLista">
+          {serie.sett.map(([n, data, pista], j) => (
+            <li key={`${n}-${data}`} data-ora={j === ora ? "1" : "0"} data-fatta={j < ora ? "1" : "0"}>
+              <span className="mn">S{n}</span><span className="mn">{dataBreve(data)}</span><span>{pista}</span>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </div>
+  );
+}
+
 function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
   const [cat, setCat] = useState("tutte");
   const [auto, setAuto] = useState(TUTTE);
+  const [stagioneK, setStagioneK] = useState(CALENDARI[0].k);
+  const [serieId, setSerieId] = useState("");
+  const stagione = stagioneDi(stagioneK);
+  const serie = stagione.serie.find((x) => x.id === serieId);
   const [obi, setObi] = useState(OBIETTIVI.map((o) => o.k).slice(0, 0));
   const [prezzoMin, setPrezzoMin] = useState(PREZZO_MIN);
   const [prezzoMax, setPrezzoMax] = useState(PREZZO_MAX);
 
-  const cambiaCat = (k) => { setCat(k); setAuto(TUTTE); };
+  const cambiaCat = (k) => { setCat(k); setAuto(TUTTE); setSerieId(""); };
+  const cambiaSerie = (id) => { setSerieId(id); setAuto(TUTTE); };
+  const cambiaStagione = (k) => { setStagioneK(k); setSerieId(""); setAuto(TUTTE); };
+  const filtriAttivi = cat !== "tutte" || auto !== TUTTE || serieId !== "" || obi.length > 0 ||
+    prezzoMin !== PREZZO_MIN || prezzoMax !== PREZZO_MAX;
+  const azzeraFiltri = () => {
+    setCat("tutte"); setAuto(TUTTE); setSerieId(""); setObi([]); setPrezzoMin(PREZZO_MIN); setPrezzoMax(PREZZO_MAX);
+  };
 
   const cambiaPrezzoMin = (v) => setPrezzoMin(Math.min(v, prezzoMax - 1));
   const cambiaPrezzoMax = (v) => setPrezzoMax(Math.max(v, prezzoMin + 1));
@@ -1974,6 +2089,7 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
   const list = [...COACHES]
     .filter((c) => (cat === "tutte" || c.cat.includes(cat)) &&
                    (auto === TUTTE || c.auto.includes(auto)) &&
+                   (!serie || c.auto.some((a) => serie.auto.includes(a))) &&
                    (obi.length === 0 || obi.some((o) => c.obiettivi.includes(o))) &&
                    (c.prezzo >= prezzoMin && c.prezzo <= prezzoMax))
     .sort((a, b) => {
@@ -2014,7 +2130,10 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
 
       <div className="cercaGrid">
         <aside className="filtri filtriLato" aria-label="Filtri">
-          <div className="fhead"><span>Filtri</span><span>Dati da iRacing</span></div>
+          <div className="fhead">
+            <span>Filtri</span>
+            {filtriAttivi ? <button type="button" className="azzera" onClick={azzeraFiltri}>Azzera</button> : <span>Dati da iRacing</span>}
+          </div>
           <div className="frow">
             <label htmlFor="f0">Categoria</label>
             <select id="f0" value={cat} onChange={(e) => cambiaCat(e.target.value)}>
@@ -2022,10 +2141,23 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
             </select>
           </div>
           <div className="frow">
+            <label htmlFor="fs">Serie iRacing</label>
+            <select aria-label="Stagione" value={stagioneK} onChange={(e) => cambiaStagione(e.target.value)}>
+              {CALENDARI.map((x) => <option key={x.k} value={x.k}>{x.nome}</option>)}
+              <option disabled>{PROSSIMA_STAGIONE} · in arrivo</option>
+            </select>
+            <SelectSerie id="fs" stagione={stagione} cat={cat} value={serieId} onChange={cambiaSerie} />
+            {serie && <CalendarioSerie serie={serie} />}
+          </div>
+          <div className="frow">
             <label htmlFor="f2">Vettura</label>
             <select id="f2" value={auto} onChange={(e) => setAuto(e.target.value)}>
               <option>{TUTTE}</option>
-              {gruppiDi(cat).map(([nome, vetture], i) => (
+              {serie ? (
+                <optgroup label="Vetture della serie">
+                  {serie.auto.map((a) => <option key={a}>{a}</option>)}
+                </optgroup>
+              ) : gruppiDi(cat).map(([nome, vetture], i) => (
                 <optgroup label={nome} key={`${nome}-${i}`}>
                   {vetture.map((a) => <option key={a}>{a}</option>)}
                 </optgroup>
@@ -2069,7 +2201,10 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
           </p>
 
           {list.length === 0 && (
-            <div className="blocco"><p style={{ margin: 0 }}>Nessun coach con questi filtri. Togli un obiettivo o allarga il prezzo.</p></div>
+            <div className="blocco">
+              <p style={{ margin: 0 }}>Nessun coach con questi filtri.</p>
+              <button className="b b-ghost" style={{ marginTop: 12 }} onClick={azzeraFiltri}>Azzera i filtri</button>
+            </div>
           )}
 
           <div className="torre classifica">
@@ -2923,14 +3058,50 @@ function StanzaSessione({ prenotazione, coach, chiudi, onTermina, vaiScheda = nu
 // sintesi di sola lettura: quello che vede il coach quando siete abbinati —
 // email e dati di fatturazione non compaiono qui perché non fanno parte del
 // profilo che il coach vede, restano un dato di account privato
+/* Scelta di una periferica in due passi: marca, poi modello. Il tipo (direct
+   drive, cella di carico...) si ricava dal modello e si mostra sotto, così il
+   pilota non deve saperlo da sé. valore = { marca, modello }. */
+function SceltaPeriferica({ id, etichetta, catalogo, valore, setValore }) {
+  const marca = catalogo.find((x) => x.marca === valore.marca);
+  const tipo = tipoDi(catalogo, valore.marca, valore.modello);
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{etichetta}</label>
+      <div className="duoSelect">
+        <select id={id} value={valore.marca} onChange={(e) => setValore({ marca: e.target.value, modello: "" })}>
+          <option value="">Marca</option>
+          {catalogo.map((x) => <option key={x.marca}>{x.marca}</option>)}
+          <option>{ALTRO}</option>
+        </select>
+        {marca && (
+          <select aria-label={`${etichetta}: modello`} value={valore.modello}
+                  onChange={(e) => setValore({ ...valore, modello: e.target.value })}>
+            <option value="">Modello</option>
+            {marca.modelli.map((x) => <option key={x.m}>{x.m}</option>)}
+            <option>{ALTRO}</option>
+          </select>
+        )}
+      </div>
+      {tipo && <p className="aiuto">Tipo: {tipo}</p>}
+    </div>
+  );
+}
+
+const testoPeriferica = (catalogo, v) => {
+  if (!v.marca) return "";
+  const tipo = tipoDi(catalogo, v.marca, v.modello);
+  return [v.marca, v.modello].filter(Boolean).join(" ") + (tipo ? ` (${tipo})` : "");
+};
+
 function AnteprimaScheda({
-  iracingCollegato, vetture, obiettivi, irTarget, fasceOrarie, lingua, fuso, volante, cellaDiCarico, base, notaCoach,
-  numero = "", foto = null,
+  iracingCollegato, vetture, serieCorse, obiettivi, irTarget, fasceOrarie, lingua, fuso, base, pedali, postazione, notaCoach,
+  numero = "", foto = null, banda = "",
 }) {
+  const postazioneTesto = [testoPeriferica(BASI, base), testoPeriferica(PEDALIERE, pedali), postazione].filter(Boolean);
   return (
     <div className="blocco">
       <div className="acqTesta" style={{ marginBottom: 0 }}>
-        <Identita numero={numero || PILOTA_DEMO.numero} foto={foto} nome={PILOTA_DEMO.nome} taglia="lg" />
+        <Identita numero={numero || PILOTA_DEMO.numero} foto={foto} nome={PILOTA_DEMO.nome} taglia="lg" banda={banda} />
         <div><b style={{ fontSize: 18 }}>{PILOTA_DEMO.nome}</b><div className="nota" style={{ marginTop: 2 }}>Quello che vede il coach quando siete abbinati</div></div>
       </div>
 
@@ -2945,6 +3116,11 @@ function AnteprimaScheda({
           ? vetture.map((v) => <span className="chip" key={v}>{v}</span>)
           : <span className="nn">Nessuna vettura indicata</span>}
       </div>
+      {serieCorse.length > 0 && (
+        <p className="nn" style={{ marginTop: 8 }}>
+          Corre in: {serieCorse.map((id) => CALENDARI[0].serie.find((x) => x.id === id)?.nome).filter(Boolean).join(" · ")}
+        </p>
+      )}
 
       <div className="stit" style={{ marginTop: 18 }}><span>Obiettivi</span></div>
       <div className="chips">
@@ -2964,10 +3140,10 @@ function AnteprimaScheda({
         {LINGUE.find((l) => l.k === lingua)?.l} · {fuso}
       </p>
 
-      {(volante || cellaDiCarico || base) && (
+      {postazioneTesto.length > 0 && (
         <>
           <div className="stit" style={{ marginTop: 18 }}><span>Postazione</span></div>
-          <p className="nn">{[volante, cellaDiCarico, base].filter(Boolean).join(" · ")}</p>
+          <p className="nn">{postazioneTesto.join(" · ")}</p>
         </>
       )}
 
@@ -2989,6 +3165,7 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato }) {
   const [anteprima, setAnteprima] = useState(false);
   const [numero, setNumero] = useState(PILOTA_DEMO.numero);
   const [foto, setFoto] = useState(anyOf(PILOTA_DEMO.foto));
+  const [banda, setBanda] = useState("");
 
   // 2. cosa guido — dichiarate dal pilota, alimentano il matching
   const [vetture, setVetture] = useState(["Ferrari 296 GT3"]);
@@ -2998,6 +3175,21 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato }) {
       setVetture((prev) => [...prev, vetturaDaAggiungere]);
   };
   const rimuoviVettura = (v) => setVetture((prev) => prev.filter((x) => x !== v));
+
+  // serie della stagione in corso che il pilota corre: il coach sa su che
+  // piste preparare le sessioni. Aggiungere una serie propone anche le sue
+  // vetture, se il pilota non ne ha ancora indicata nessuna di quelle.
+  const stagione = CALENDARI[0];
+  const [serieCorse, setSerieCorse] = useState(
+    stagione.serie.filter((x) => x.nome.startsWith("GT Sprint Series")).map((x) => x.id));
+  const aggiungiSerie = (id) => {
+    const sr = stagione.serie.find((x) => x.id === id);
+    if (!sr || serieCorse.includes(id)) return;
+    setSerieCorse((prev) => [...prev, id]);
+    if (!sr.auto.some((a) => vetture.includes(a)) && sr.auto.length === 1)
+      setVetture((prev) => [...prev, sr.auto[0]]);
+  };
+  const rimuoviSerie = (id) => setSerieCorse((prev) => prev.filter((x) => x !== id));
 
   // 3. obiettivi — stessa tassonomia e stesso limite del filtro coach
   const [obiettivi, setObiettivi] = useState(["gomme", "passo_gara"]);
@@ -3017,15 +3209,27 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato }) {
   const [fuso, setFuso] = useState("Europe/Rome");
 
   // 5. postazione, opzionale
-  const [volante, setVolante] = useState("");
-  const [cellaDiCarico, setCellaDiCarico] = useState("");
-  const [base, setBase] = useState("");
+  const [base, setBase] = useState({ marca: "", modello: "" });
+  const [pedali, setPedali] = useState({ marca: "", modello: "" });
+  const [postazione, setPostazione] = useState("");
 
   // 6. nota libera per il coach
   const [notaCoach, setNotaCoach] = useState("");
 
   // 7. mini-riepilogo: rimanda a "Il mio percorso", non lo duplica
   const coachAttuale = COACHES.find((c) => c.id === PERCORSO.coachAttualeId);
+
+  // completezza: le voci che servono davvero al coach per preparare la prima
+  // sessione. Ogni voce mancante è un link alla sua sezione.
+  const voci = [
+    { id: "sp-iracing", l: "Collega iRacing", ok: iracingCollegato },
+    { id: "sp-guido", l: "Vetture e serie", ok: vetture.length > 0 && serieCorse.length > 0 },
+    { id: "sp-obiettivi", l: "Obiettivi", ok: obiettivi.length > 0 },
+    { id: "sp-quando", l: "Quando puoi", ok: fasceOrarie.length > 0 },
+    { id: "sp-postazione", l: "Postazione", ok: !!(base.marca || pedali.marca) },
+    { id: "sp-nota", l: "Nota per il coach", ok: notaCoach.trim().length > 0 },
+  ];
+  const fatte = voci.filter((v) => v.ok).length;
 
   if (anteprima)
     return (
@@ -3036,9 +3240,9 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato }) {
         </div>
         <AnteprimaScheda
           iracingCollegato={iracingCollegato} vetture={vetture} obiettivi={obiettivi} irTarget={irTarget}
-          fasceOrarie={fasceOrarie} lingua={lingua} fuso={fuso} volante={volante}
-          cellaDiCarico={cellaDiCarico && `pedali con cella di carico: ${cellaDiCarico}`} base={base}
-          notaCoach={notaCoach} numero={numero} foto={foto}
+          fasceOrarie={fasceOrarie} lingua={lingua} fuso={fuso} serieCorse={serieCorse}
+          base={base} pedali={pedali} postazione={postazione}
+          notaCoach={notaCoach} numero={numero} foto={foto} banda={banda}
         />
       </div>
     );
@@ -3051,20 +3255,30 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato }) {
       </div>
       <p className="nota" style={{ marginTop: 0 }}>
         Chi sei, cosa guidi e cosa vuoi dal coaching: è quello che il coach vede quando siete
-        abbinati. Per i tuoi progressi c'è "Il mio percorso".
+        abbinati. Le modifiche si salvano da sole.
       </p>
 
-      <div className="stit"><span>Come compari</span></div>
-      <EditorIdentita numero={numero} setNumero={setNumero} foto={foto} setFoto={setFoto} nome={PILOTA_DEMO.nome} />
-
-      <div style={{ margin: "16px 0" }}>
-        <button className="b b-ghost" onClick={() => setAnteprima(true)}>
-          Anteprima come la vede il coach
-        </button>
+      <div className="completa" data-piena={fatte === voci.length ? "1" : "0"}>
+        <div className="completaTesta">
+          <b>{fatte === voci.length ? "Scheda completa" : `Scheda completa al ${Math.round((fatte / voci.length) * 100)}%`}</b>
+          <button className="b b-ghost" onClick={() => setAnteprima(true)}>Vedi come la vede il coach</button>
+        </div>
+        <div className="completaBarra" aria-hidden="true"><span style={{ width: `${(fatte / voci.length) * 100}%` }} /></div>
+        {fatte < voci.length && (
+          <p className="nn completaManca">
+            Manca: {voci.filter((v) => !v.ok).map((v, i) => (
+              <React.Fragment key={v.id}>{i > 0 && " · "}<a href={`#${v.id}`}>{v.l}</a></React.Fragment>
+            ))}
+          </p>
+        )}
       </div>
 
+      <div className="stit"><span>Come compari</span></div>
+      <EditorIdentita numero={numero} setNumero={setNumero} foto={foto} setFoto={setFoto} nome={PILOTA_DEMO.nome}
+                      banda={banda} setBanda={setBanda} />
+
       {/* 1. identità verificata — strato 2 */}
-      <div className="stit"><span>Identità verificata</span></div>
+      <div className="stit" id="sp-iracing"><span>Identità verificata</span></div>
       {iracingCollegato ? (
         <div className="blocco">
           <div className="riga"><span>Account iRacing</span><b className="mn" style={{ color: "var(--verde)" }}>Collegato</b></div>
@@ -3087,7 +3301,7 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato }) {
       )}
 
       {/* 2. cosa guido — strato 1, in parte dichiarato */}
-      <div className="stit"><span>Cosa guido</span></div>
+      <div className="stit" id="sp-guido"><span>Cosa guidi</span></div>
       <div className="campo">
         <label>Aggiungi una vettura</label>
         <div style={{ display: "flex", gap: 8 }}>
@@ -3112,10 +3326,36 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato }) {
           ))}
         </div>
       )}
-      <p className="nn">Alimenta il matching con i coach della tua categoria.</p>
+      <p className="aiuto">Serve a mostrarti i coach che conoscono le tue vetture.</p>
+
+      <div className="campo" style={{ marginTop: 16 }}>
+        <label htmlFor="spSerie">Serie che corri · {stagione.nome}</label>
+        <SelectSerie id="spSerie" stagione={stagione} value="" onChange={aggiungiSerie}
+                     vuota="Aggiungi una serie" escludi={serieCorse} />
+      </div>
+      {serieCorse.length > 0 ? (
+        <div className="serieCorse">
+          {serieCorse.map((id) => {
+            const sr = stagione.serie.find((x) => x.id === id);
+            if (!sr) return null;
+            const ora = settimanaInCorso(sr);
+            return (
+              <div className="serieRiga" key={id}>
+                <div>
+                  <b>{sr.nome}</b>
+                  <span className="aiuto">
+                    {ora >= 0 ? `Settimana ${sr.sett[ora][0]}: ${sr.sett[ora][2]}` : `Parte il ${dataBreve(sr.sett[0][1])}: ${sr.sett[0][2]}`}
+                  </span>
+                </div>
+                <button className="apri" onClick={() => rimuoviSerie(id)} aria-label={`Togli ${sr.nome}`}>Togli</button>
+              </div>
+            );
+          })}
+        </div>
+      ) : <p className="aiuto">Nessuna serie. Indicale: il coach saprà su che piste prepararti.</p>}
 
       {/* 3. obiettivi — strato 1 */}
-      <div className="stit"><span>Obiettivi</span></div>
+      <div className="stit" id="sp-obiettivi"><span>Obiettivi</span></div>
       <div className="campo">
         <label>Cosa vuoi dal coaching · fino a {MAX_OBIETTIVI}</label>
         <div className="checkgrid">
@@ -3140,9 +3380,9 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato }) {
       </div>
 
       {/* 4. logistica — strato 1, critica per l'abbinamento */}
-      <div className="stit"><span>Logistica per l'abbinamento</span></div>
+      <div className="stit" id="sp-quando"><span>Quando puoi allenarti</span></div>
       <div className="campo">
-        <label>Fasce orarie disponibili</label>
+        <label>Fasce orarie</label>
         <div className="checkgrid">
           {FASCE_ORARIE.map((v) => (
             <OpzioneCheck key={v} checked={fasceOrarie.includes(v)} onChange={() => toggleFasciaOraria(v)}>
@@ -3165,39 +3405,20 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato }) {
       </div>
 
       {/* 5. postazione — strato 1, opzionale */}
-      <div className="stit"><span>Postazione <span className="nn">· opzionale</span></span></div>
+      <div className="stit" id="sp-postazione"><span>Postazione <span className="nn">· opzionale</span></span></div>
+      <SceltaPeriferica id="spBase" etichetta="Base volante" catalogo={BASI} valore={base} setValore={setBase} />
+      <SceltaPeriferica id="spPedali" etichetta="Pedaliera" catalogo={PEDALIERE} valore={pedali} setValore={setPedali} />
       <div className="campo">
-        <label>Volante / base</label>
-        <select value={volante} onChange={(e) => setVolante(e.target.value)}>
+        <label htmlFor="spPostazione">Dove guidi</label>
+        <select id="spPostazione" value={postazione} onChange={(e) => setPostazione(e.target.value)}>
           <option value="">Preferisco non dirlo</option>
-          <option value="Logitech G29/G923">Logitech G29/G923</option>
-          <option value="Thrustmaster T300/TX">Thrustmaster T300/TX</option>
-          <option value="Fanatec CSL DD">Fanatec CSL DD</option>
-          <option value="Fanatec Podium DD">Fanatec Podium DD</option>
-          <option value="Simucube 2">Simucube 2</option>
-          <option value="Altro">Altro</option>
-        </select>
-      </div>
-      <div className="campo">
-        <label>Pedali con cella di carico</label>
-        <select value={cellaDiCarico} onChange={(e) => setCellaDiCarico(e.target.value)}>
-          <option value="">Non lo so</option>
-          <option value="sì">Sì</option>
-          <option value="no">No</option>
-        </select>
-      </div>
-      <div className="campo">
-        <label>Base</label>
-        <select value={base} onChange={(e) => setBase(e.target.value)}>
-          <option value="">Preferisco non dirlo</option>
-          <option value="Scrivania / postazione da tavolo">Scrivania / postazione da tavolo</option>
-          <option value="Rig fisso dedicato">Rig fisso dedicato</option>
-          <option value="Altro">Altro</option>
+          {POSTAZIONI.map((x) => <option key={x}>{x}</option>)}
+          <option>{ALTRO}</option>
         </select>
       </div>
 
       {/* 6. nota per il coach — strato 1 */}
-      <div className="stit"><span>Nota per il coach</span></div>
+      <div className="stit" id="sp-nota"><span>Nota per il coach</span></div>
       <div className="campo">
         <label>Cosa vuoi migliorare</label>
         <textarea value={notaCoach} onChange={(e) => setNotaCoach(e.target.value)}
@@ -3236,12 +3457,10 @@ function Percorso({
   spostaSessione, cancellaSessione, sospendiTuttoConCoach, segnalaNoShow, risolviContestazione, onTerminaSessione,
   apriAcquistoOre, apriCalendario,
 }) {
-  const [gareIds, setGareIds] = useState(PERCORSO.garePianificateIds);
   // i compiti assegnati dal coach sono note con tipo "compito": si spuntano,
   // il resto resta archivio in lettura
   const compiti = note.filter((n) => n.tipo === "compito");
   const archivio = note.filter((n) => n.tipo !== "compito");
-  const [pickerAperto, setPickerAperto] = useState(false);
   const [ricaricaApertaPer, setRicaricaApertaPer] = useState(0); // coachId con il pannello offerte aperto, 0 = nessuno (gli id coach partono da 1)
   const [spostaAperto, setSpostaAperto] = useState(""); // id della prenotazione in modifica, "" = nessuna
   const [spostaScelto, setSpostaScelto] = useState(""); // slot scelto, in attesa di conferma
@@ -3252,9 +3471,6 @@ function Percorso({
   // la prenotazione della stanza aperta, o null se nessuna — il cast JSDoc dà a
   // TS la forma vera dell'oggetto invece di bloccarlo su "null"
   const [sessioneAttiva, setSessioneAttiva] = useState(null);
-
-  const toggleGara = (id) =>
-    setGareIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const chiediCancella = (id) => setCancellaConferma(id);
   const annullaCancella = () => setCancellaConferma("");
@@ -3283,9 +3499,6 @@ function Percorso({
   const sessioniAllocate = prenotazioni.filter((p) => p.stato === "allocata");
   const sessioniInSospeso = prenotazioni.filter((p) => p.stato === "contestazione" || p.stato === "cancellata-addebitata");
   const prossimeSessioni = [...sessioniAllocate].sort((a, b) => a.data.localeCompare(b.data));
-  const garePianificate = CALENDARIO_STAGIONE
-    .filter((g) => gareIds.includes(g.id))
-    .sort((a, b) => a.data.localeCompare(b.data));
   // ogni coach con cui il pilota ha mai avuto ore (disponibili o comprate):
   // un'ora vale solo con il coach da cui è stata comprata, quindi la barra
   // "ore a disposizione" è per coach, non un saldo unico
@@ -3445,37 +3658,6 @@ function Percorso({
           </div>
         </>
       )}
-
-      <div className="stit"><span>Gare che hai in programma</span></div>
-      <div className="blocco">
-        {garePianificate.length === 0 && (
-          <p className="nota" style={{ marginTop: 0 }}>Non hai ancora selezionato gare dal calendario di stagione.</p>
-        )}
-        {garePianificate.map((g) => (
-          <div className="riga" key={g.id}>
-            <span><span className="dot" style={{ background: "var(--oro)" }} />{fmtData(g.data)} · {g.pista}</span>
-            <span className="nn">{g.auto}</span>
-          </div>
-        ))}
-        <button className="apri" onClick={() => setPickerAperto((v) => !v)}>
-          {pickerAperto ? "▾ Chiudi il calendario di stagione" : "▸ Aggiungi una gara dal calendario di stagione"}
-        </button>
-        {pickerAperto && (
-          <div style={{ marginTop: 4, borderTop: "1px solid var(--bordo)", paddingTop: 6 }}>
-            {CALENDARIO_STAGIONE.map((g) => (
-              <label className="riga" style={{ cursor: "pointer" }} key={g.id}>
-                <span>
-                  <input type="checkbox" checked={gareIds.includes(g.id)} onChange={() => toggleGara(g.id)}
-                         style={{ marginRight: 10 }} />
-                  {fmtData(g.data)} · {g.pista}
-                </span>
-                <span className="nn">{g.auto}</span>
-              </label>
-            ))}
-            <p className="nota">Calendario di stagione provvisorio — verrà sostituito con quello ufficiale.</p>
-          </div>
-        )}
-      </div>
 
       {/* 6a. compiti assegnati dal coach — spuntabili, non un archivio.
          Sono le STESSE voci che il coach vede nella sua area (tipo:
@@ -4033,7 +4215,7 @@ function AreaCoach({
   const [riepiloghi, setRiepiloghi] = useState(anyOf({})); // { [sessioneId]: { fatto, migliorare, compito } }
   const [obiettiviSessione, setObiettiviSessione] = useState(anyOf({})); // { [sessioneId]: testo }
   const [profilo, setProfilo] = useState({
-    nome: coach.nome, numero: coach.numero, foto: anyOf(coach.foto), bio: coach.bio, auto: coach.auto.join(", "),
+    nome: coach.nome, numero: coach.numero, foto: anyOf(coach.foto), banda: "", bio: coach.bio, auto: coach.auto.join(", "),
     lingue: "Italiano, Inglese", fuso: coach.fuso, fasciaDichiarata: coach.fasciaDichiarata,
   });
   const [offerte, setOfferte] = useState(() =>
@@ -5214,7 +5396,7 @@ function CoachProfilo({ coach, profilo, setProfilo }) {
         </div>
 
         <div className="acqTesta" style={{ marginTop: 20 }}>
-          <Identita numero={profilo.numero} foto={profilo.foto} cat={coach.cat[0]} nome={profilo.nome} taglia="lg" />
+          <Identita numero={profilo.numero} foto={profilo.foto} cat={coach.cat[0]} nome={profilo.nome} taglia="lg" banda={profilo.banda} />
           <div><h2 style={{ fontSize: 26 }}>{profilo.nome}</h2><div className="nota" style={{ marginTop: 4 }}>{coach.ir} iR</div></div>
         </div>
         <div className="blocco">
@@ -5259,7 +5441,8 @@ function CoachProfilo({ coach, profilo, setProfilo }) {
       <div className="paginaTesta"><h1 className="paginaTitolo">Profilo</h1><span className="paginaConta">quello che vede il pilota</span></div>
       <div className="blocco" style={{ marginBottom: 14 }}>
         <EditorIdentita numero={profilo.numero} setNumero={(v) => set("numero", v)}
-                        foto={profilo.foto} setFoto={(v) => set("foto", v)} cat={coach.cat[0]} nome={profilo.nome} />
+                        foto={profilo.foto} setFoto={(v) => set("foto", v)} cat={coach.cat[0]} nome={profilo.nome}
+                        banda={profilo.banda} setBanda={(v) => set("banda", v)} />
       </div>
       <div className="blocco">
         <div className="campo">
