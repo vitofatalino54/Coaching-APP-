@@ -182,3 +182,28 @@ describe("nomi dei file da iPhone/iPad", () => {
     expect(f.nome_file).toBe("HYMO_992R 2.sto");
   });
 });
+
+describe("guida in app", () => {
+  it("i primi passi si spuntano da soli e lo stato resta nel profilo", async () => {
+    const g0 = (await s.C("GET", "/api/io/guida")).body;
+    const coach0 = Object.fromEntries(g0.passi.coach.map((x: any) => [x.k, x.fatto]));
+    expect(coach0.offerta).toBe(true); // lo scenario crea offerte e agenda
+    expect(coach0.agenda).toBe(true);
+    expect(coach0.post).toBe(false);
+    await s.C("POST", "/api/coach-area/post", { titolo: "Primo", visibilita: "pubblico" });
+    const g1 = (await s.C("GET", "/api/io/guida")).body;
+    expect(g1.passi.coach.find((x: any) => x.k === "post").fatto).toBe(true);
+
+    const p0 = (await s.P("GET", "/api/io/guida")).body;
+    expect(p0.passi.coach).toBeUndefined();
+    expect(p0.passi.pilota.every((x: any) => !x.fatto)).toBe(true);
+    await compra();
+    const r = await s.P("PUT", "/api/io/guida", { nascosta: { pilota: true }, visite: { p_scheda: 1 }, capiti: ["file"] });
+    expect(r.status).toBe(200);
+    const p1 = (await s.P("GET", "/api/io/guida")).body;
+    expect(p1.stato.nascosta.pilota).toBe(true);
+    expect(p1.passi.pilota.filter((x: any) => x.fatto).map((x: any) => x.k)).toEqual(["scheda", "pacchetto"]);
+    // niente chiavi strane
+    expect((await s.P("PUT", "/api/io/guida", { visite: { "<script>": 1 } })).status).toBe(400);
+  });
+});

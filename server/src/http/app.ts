@@ -20,6 +20,7 @@ import { FirmaNonValida, trattaEvento, verificaFirma } from "../stripe/webhook.j
 import { inviaNotifiche, type Inviatore } from "../email/invio.js";
 import type { Archivio } from "../archivio/archivio.js";
 import { registraMateriali } from "./materiali.js";
+import { registraGuida } from "./guida.js";
 
 declare module "fastify" {
   interface FastifyRequest { utente?: Utente; token?: string }
@@ -654,6 +655,7 @@ export async function creaApp(d: Dipendenze) {
   });
 
   registraMateriali(app, { db: d.db, archivio: d.archivio ?? null, adesso, io, conRuolo });
+  registraGuida(app, { db: d.db, io });
 
   /* Regole correnti, pubbliche: il front-end le mostra, non le decide. */
   app.get("/api/regole", async () => ({

@@ -1263,6 +1263,32 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .homeNumVal{font-size:22px;font-weight:700;font-variation-settings:"wdth" 112;line-height:1.15}
 .homeNumNota{font-size:13px;color:var(--grigio2)}
 .homeGriglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+/* guida in app */
+.primiPassi{border:1px solid var(--blu2);background:var(--bluSoft);padding:16px 18px;margin:0 0 18px}
+.ppTesta{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ppTesta h2{font-size:18px;margin:0;color:var(--bianco)}
+.ppLista{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column}
+.ppLista li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bordo)}
+.ppLista li:first-child{border-top:0}
+.ppNum{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;border:1px solid var(--bordoForte);color:var(--grigio2)}
+.ppLista li[data-fatto="1"] .ppNum{background:var(--blu2);border-color:var(--blu2);color:var(--suPieno)}
+.ppLista li[data-fatto="1"] .ppTesto b{color:var(--grigio);text-decoration:line-through}
+.ppLista li[data-prossimo="1"] .ppNum{border-color:var(--blu2);color:var(--blu2)}
+.ppTesto{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13.5px;line-height:1.45}
+.ppTesto b{color:var(--bianco)}
+.ppTesto span{color:var(--grigio2)}
+.ppLista .b{flex:none}
+.suggerimento{border:1px solid var(--viola);background:var(--violaSoft);padding:12px 14px;margin-top:16px;font-size:13.5px;line-height:1.55}
+.suggerimento b{color:var(--viola)}
+.suggAzioni{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:8px}
+.suggAzioni .linkBtn{margin-top:0}
+.guidaBtn{min-width:44px;font-weight:800}
+.guidaBtn[aria-pressed="true"]{border-color:var(--viola);color:var(--viola)}
+.faq{border-top:1px solid var(--bordo);padding:12px 0}
+.faq:first-child{border-top:0;padding-top:0}
+.faq summary{cursor:pointer;font-weight:700;color:var(--bianco);min-height:28px}
+.faq p{margin-top:8px;color:var(--grigio2);line-height:1.6;font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* materiali: pagina della settimana e archivio file */
 .post{border-top:1px solid var(--bordo);padding:16px 0}
 .post:first-child{border-top:0;padding-top:0}
@@ -5087,6 +5113,171 @@ function VuotoEsplicito({ children }) {
 /* ------------------------------ HOME (pilota e coach) ------------------------------
    Dopo l'accesso si parte da qui: in alto i numeri che contano oggi, sotto le
    sezioni dell'area, ognuna con una riga che dice a cosa serve. */
+/* ------------------------------ GUIDA IN APP ------------------------------ */
+/* Tre livelli: "Primi passi" nella Home (si spuntano da soli), un suggerimento
+   in cima a ogni sezione le prime 3 volte, e il pannello "?" per ritrovare tutto.
+   Lo stato sta nel profilo sul server: uguale su ogni dispositivo. */
+
+const GuidaCtx = React.createContext(anyOf(null));
+const VISITE_SUGGERIMENTO = 3;
+
+const PASSI_GUIDA = {
+  coach: {
+    profilo: { titolo: "Completa il profilo", desc: "Presentazione e vetture: è la prima cosa che leggono i piloti.", vai: "profilo" },
+    link: { titolo: "Indica dove fai le sessioni", desc: "Il link di Discord, Zoom o Google Meet che i piloti aprono all'ora della sessione.", vai: "profilo" },
+    agenda: { titolo: "Apri l'agenda", desc: "Le ore della settimana in cui i piloti possono prenotarti.", vai: "agenda" },
+    offerta: { titolo: "Crea un pacchetto di ore", desc: "Quante ore e a che prezzo: è quello che i piloti comprano.", vai: "offerte" },
+    pagamenti: { titolo: "Attiva i pagamenti", desc: "Collega il conto con Stripe per ricevere i compensi.", vai: "compensi" },
+    post: { titolo: "Pubblica il primo post", desc: "Un consiglio sulla pista della settimana: fa conoscere il tuo modo di lavorare.", vai: "pagina" },
+  },
+  pilota: {
+    scheda: { titolo: "Compila la Scheda Pilota", desc: "Obiettivi, auto e orari: il coach la legge prima della prima sessione.", vai: "scheda" },
+    pacchetto: { titolo: "Scegli un coach e compra un pacchetto", desc: "Confronta i coach dai risultati dei loro allievi, poi compra le ore dalla sua scheda.", vai: "cerca" },
+    prenota: { titolo: "Prenota la prima sessione", desc: "Scegli uno slot libero nel calendario del coach.", vai: "percorso" },
+    scrivi: { titolo: "Scrivi al tuo coach", desc: "Raccontagli cosa vuoi migliorare: la chat resta dentro CORDA.", vai: "percorso" },
+    conferma: { titolo: "Conferma la sessione svolta", desc: "Dopo la sessione confermala: è così che il coach viene pagato.", vai: "percorso" },
+  },
+};
+
+const SUGGERIMENTI = {
+  p_cerca: "Qui trovi i coach. Ognuno mostra quanto sono cresciuti i suoi allievi su iRacing: scegli chi fa crescere piloti come te, poi compra un pacchetto di ore dalla sua scheda.",
+  p_percorso: "Le tue ore e le sessioni con ogni coach. Puoi spostare o cancellare gratis fino a {0} ore prima; dopo la sessione confermala qui, così il coach viene pagato.",
+  p_materiali: "Setup, giri, replay e telemetria che i tuoi coach condividono con te. Tocca Scarica per salvarli sul dispositivo.",
+  p_risultati: "Come cambiano iRating e risultati nel tempo, prima e dopo il lavoro con il coach.",
+  p_scheda: "Racconta al coach chi sei: obiettivi, auto e quando puoi allenarti. La legge prima della prima sessione.",
+  c_allievi: "Chi segui: ore rimaste, sessioni, note e compiti. Le note e i compiti li vede anche il pilota.",
+  c_agenda: "Le ore in cui sei disponibile ogni settimana: i piloti prenotano solo lì. Puoi chiudere singoli slot o metterti in pausa per qualche giorno.",
+  c_offerte: "I pacchetti di ore che vendi. Se cambi un prezzo, chi ha già comprato resta alle condizioni di allora. La commissione di CORDA scende con le ore fatte con lo stesso allievo.",
+  c_profilo: "La tua scheda pubblica. Il link di Discord, Zoom o Meet è dove i piloti ti trovano all'ora della sessione.",
+  c_pagina: "Consigli della settimana, onboard e immagini. I post per tutti fanno da vetrina ai nuovi piloti; quelli solo per allievi premiano chi lavora con te.",
+  c_file: "Setup, giri, replay e telemetria per i tuoi allievi, anche per uno solo. Massimo 500 MB per file e 5 GB in tutto; per più file insieme usa uno .zip.",
+  c_messaggi: "Le conversazioni con i tuoi allievi. Tieni accordi e pagamenti dentro CORDA: è ciò che ti tutela in caso di contestazione.",
+  c_compensi: "Quanto hai maturato. Una sessione ti viene pagata quando il pilota la conferma, o da sola dopo qualche giorno senza segnalazioni.",
+  c_risultati: "I progressi dei tuoi allievi su iRacing: è il numero che i piloti guardano per scegliere un coach.",
+};
+
+function useGuida(attiva) {
+  const [g, setG] = useState(anyOf(null)); // { stato, passi }
+  const inVolo = useRef(Promise.resolve());
+  const ricarica = () => { if (attiva) api("GET", "/api/io/guida").then(setG).catch(() => {}); };
+  useEffect(() => { if (attiva) ricarica(); else setG(null); }, [attiva]);
+  const salva = (muta) => setG((prec) => {
+    if (!prec) return prec;
+    const stato = muta(JSON.parse(JSON.stringify(prec.stato)));
+    // i salvataggi partono in fila, l'ultimo vince
+    inVolo.current = inVolo.current.then(() => api("PUT", "/api/io/guida", { corpo: stato }).then((r) => setG((x) => (x ? { ...x, passi: r.passi } : x))).catch(() => {}));
+    return { ...prec, stato };
+  });
+  const visitate = useRef(new Set());
+  return g && {
+    ...g, ricarica,
+    nascondi: (area, v = true) => salva((s) => ({ ...s, nascosta: { ...s.nascosta, [area]: v } })),
+    visita: (k) => { if (visitate.current.has(k)) return; visitate.current.add(k);
+      salva((s) => ({ ...s, visite: { ...s.visite, [k]: Math.min(1000, (s.visite[k] || 0) + 1) } })); },
+    capito: (k) => salva((s) => ({ ...s, capiti: [...new Set([...s.capiti, k])].slice(-60) })),
+    ricomincia: () => { visitate.current = new Set(); salva(() => ({ nascosta: {}, visite: {}, capiti: [] })); },
+  };
+}
+
+function PrimiPassi({ area, vai }) {
+  const g = React.useContext(GuidaCtx);
+  useEffect(() => { g?.ricarica(); }, []);
+  if (!g || g.stato.nascosta[area]) return null;
+  const passi = g.passi[area] || [];
+  if (!passi.length) return null;
+  const fatti = passi.filter((p) => p.fatto).length;
+  const tutti = fatti === passi.length;
+  const prossimo = passi.find((p) => !p.fatto);
+  return (
+    <section className="primiPassi" aria-labelledby="ppTit">
+      <div className="ppTesta">
+        <h2 id="ppTit">{tutti ? t("Tutto pronto!") : t("Primi passi")}</h2>
+        <span className="mn">{t("{0} di {1}", fatti, passi.length)}</span>
+      </div>
+      <BarraProgresso valore={fatti / passi.length} etichetta={t("Primi passi completati")} />
+      {tutti ? (
+        <p className="nota">{area === "coach" ? t("Il tuo profilo è completo: i piloti possono trovarti, prenotarti e pagarti.") : t("Hai fatto il primo giro completo. Da qui in avanti la Home ti mostra solo quello che serve.")}</p>
+      ) : (
+        <ol className="ppLista">
+          {passi.map((p, i) => {
+            const d = PASSI_GUIDA[area][p.k];
+            if (!d) return null;
+            return (
+              <li key={p.k} data-fatto={p.fatto ? "1" : "0"} data-prossimo={prossimo === p ? "1" : "0"}>
+                <span className="ppNum" aria-hidden="true">{p.fatto ? "✓" : i + 1}</span>
+                <span className="ppTesto"><b>{t(d.titolo)}</b>{!p.fatto && <span>{t(d.desc)}</span>}
+                  <span className="sr">{p.fatto ? t("fatto") : t("da fare")}</span></span>
+                {!p.fatto && <button className={`b ${prossimo === p ? "b-blu" : "b-ghost"}`} onClick={() => vai(d.vai)}>{t("Vai")}</button>}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      <button className="linkBtn" onClick={() => g.nascondi(area)}>{tutti ? t("Chiudi") : t("Nascondi la guida")}</button>
+    </section>
+  );
+}
+
+/* Suggerimento in cima alla sezione: le prime volte, finché non si chiude. */
+function Suggerimento({ sezione }) {
+  const g = React.useContext(GuidaCtx);
+  useEffect(() => { if (g && SUGGERIMENTI[sezione]) g.visita(sezione); }, [sezione, !!g]);
+  if (!g || !SUGGERIMENTI[sezione] || g.stato.nascosta.suggerimenti || g.stato.capiti.includes(sezione)) return null;
+  if ((g.stato.visite[sezione] || 0) > VISITE_SUGGERIMENTO) return null;
+  return (
+    <div className="w">
+      <div className="suggerimento" role="note">
+        <p><b>{t("Come funziona")}</b>{" "}{t(SUGGERIMENTI[sezione], FINESTRA_CANCELLAZIONE_ORE)}</p>
+        <div className="suggAzioni">
+          <button className="b b-ghost" onClick={() => g.capito(sezione)}>{t("Ho capito")}</button>
+          <button className="linkBtn" onClick={() => g.nascondi("suggerimenti")}>{t("Non mostrare più suggerimenti")}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PannelloGuida({ area, chiudi, vai }) {
+  const g = React.useContext(GuidaCtx);
+  const [fatto, setFatto] = useState("");
+  const DOMANDE = area === "coach" ? [
+    [t("Quando vengo pagato?"), t("Una sessione ti viene riconosciuta quando il pilota la conferma, o da sola dopo qualche giorno senza segnalazioni. Il trasferimento sul tuo conto parte entro pochi giorni lavorativi.")],
+    [t("Quanto trattiene CORDA?"), COMMISSIONE_SCAGLIONI.length > 1 ? t("La commissione scende con le ore fatte con lo stesso allievo: {0}.", testoScaglioni()) : t("Una commissione su ogni ora svolta, indicata nella sezione Offerte.")],
+    [t("Posso cambiare i prezzi?"), t("Sì, quando vuoi. Chi ha già comprato un pacchetto resta alle condizioni di allora.")],
+    [t("E se un pilota non si presenta?"), t("La sessione si conferma da sola dopo qualche giorno e il compenso ti spetta. Se il pilota contesta, decide CORDA guardando i fatti.")],
+  ] : [
+    [t("Come funzionano le ore?"), t("Compri un pacchetto da un coach: le ore restano nel tuo portafoglio con lui e le usi prenotando dal suo calendario.")],
+    [t("Posso cancellare o spostare una sessione?"), t("Sì, gratis fino a {0} ore prima: l'ora torna nel portafoglio. Più tardi, l'ora viene usata.", FINESTRA_CANCELLAZIONE_ORE)],
+    [t("E se il coach non si presenta?"), t("Segnalalo dalla sessione: se il coach non contesta, l'ora ti torna; altrimenti decide CORDA.")],
+    [t("Posso avere un rimborso?"), t("Le ore non usate si possono rimborsare dal tuo percorso. Prima di confermare ti mostriamo l'importo esatto.")],
+  ];
+  return (
+    <div className="w colonna">
+      <button className="indietro" onClick={chiudi}>{t("← Torna indietro")}</button>
+      <div className="paginaTesta"><h1 className="paginaTitolo">{t("Guida")}</h1><span className="paginaConta">{t("Come si usa CORDA")}</span></div>
+      {fatto && <div className="notaBox" role="status"><p>{fatto}</p></div>}
+      {g && (
+        <div className="blocco">
+          <div className="riga"><span>{t("Primi passi nella Home")}</span>
+            {g.stato.nascosta[area]
+              ? <button className="b b-ghost" onClick={() => { g.nascondi(area, false); setFatto(t("Primi passi di nuovo visibili nella Home.")); }}>{t("Mostra")}</button>
+              : <button className="b b-ghost" onClick={() => vai("home")}>{t("Vai alla Home")}</button>}
+          </div>
+          <div className="riga"><span>{t("Suggerimenti nelle sezioni")}</span>
+            <button className="b b-ghost" onClick={() => { g.ricomincia(); setFatto(t("Fatto: rivedrai la guida dall'inizio.")); }}>{t("Rivedi dall'inizio")}</button>
+          </div>
+        </div>
+      )}
+      <div className="stit"><span>{t("Domande frequenti")}</span></div>
+      <div className="blocco" style={{ marginBottom: 40 }}>
+        {DOMANDE.map(([d, r]) => (
+          <details key={d} className="faq"><summary>{d}</summary><p>{r}</p></details>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function HomeNumeri({ voci }) {
   return (
     <div className="homeNumeri">
@@ -5148,6 +5339,8 @@ function HomePilota({ nome, walletPerCoach, prenotazioni, note, vai }) {
           <button className="b b-blu" style={{ marginTop: 8 }} onClick={() => vai("cerca")}>{t("Cerca un coach")}</button>
         </div>
       )}
+
+      {modoLive && <PrimiPassi area="pilota" vai={vai} />}
 
       <HomeNumeri voci={[
         { k: "ore", etichetta: t("Ore disponibili"), valore: tr(oreTot), nota: oreTot === 0 ? t("compra un pacchetto") : t("da prenotare"), vai: () => vai(oreTot === 0 ? "cerca" : "percorso") },
@@ -5839,6 +6032,8 @@ function ContenutiSegnalati({ lista, invio, azione }) {
 
 function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
   const [errore, setErrore] = useState(anyOf(null));
+  const guidaCtx = React.useContext(GuidaCtx);
+  const guidaVisibile = !!guidaCtx && !guidaCtx.stato.nascosta.coach && !!guidaCtx.passi.coach;
   const [salvato, setSalvato] = useState("");
   const [invio, setInvio] = useState(false);
   const [dati, setDati] = useState(anyOf(null)); // { profilo, sessioni, allievi, stripe }
@@ -6044,11 +6239,12 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
       {candidatura && candidatura !== "approvata" && (
         <div className="notaBox ambra"><p><b>{t("Candidatura in revisione.")}</b>{" "}{t("Il tuo profilo non è ancora visibile ai piloti: intanto puoi preparare agenda, offerte e verifica dei pagamenti.")}</p></div>
       )}
-      {dati && !dati.profilo.link_sessione && (
+      <PrimiPassi area="coach" vai={(k) => { setVista(k); window.scrollTo(0, 0); }} />
+      {dati && !dati.profilo.link_sessione && !guidaVisibile && (
         <div className="notaBox ambra"><p><b>{t("Indica dove fai le sessioni.")}</b>{" "}{t("Aggiungi il link di Discord, Zoom o Google Meet: i piloti lo aprono da CORDA all'ora della sessione.")}</p>
           <button className="b b-ghost" style={{ marginTop: 8 }} onClick={() => setVista("profilo")}>{t("Vai al profilo")}</button></div>
       )}
-      {dati && !dati.stripe.puo_essere_liquidato && (
+      {dati && !dati.stripe.puo_essere_liquidato && !guidaVisibile && (
         <div className="notaBox"><p>{tr(dati.stripe.messaggio)}</p><button className="b b-ghost" style={{ marginTop: 8 }} onClick={() => setVista("compensi")}>{t("Vai ai compensi")}</button></div>
       )}
       {dati && (
@@ -8029,6 +8225,8 @@ export default function App() {
   const [tab, setTab] = useState("home");
   const [identitaPilota, setIdentitaPilota] = useState({ numero: PILOTA_DEMO.numero, foto: anyOf(PILOTA_DEMO.foto), banda: "" });
   const [tabCoach, setTabCoach] = useState("oggi");
+  const [guidaAperta, setGuidaAperta] = useState(false);
+  useEffect(() => { setGuidaAperta(false); }, [tab, tabCoach, ruolo, pagina]);
   // lingua del sito: i testi passano da t()/tr(), che leggono la lingua
   // corrente; cambiare questo stato fa ridisegnare tutto nella nuova lingua
   const [lingua, setLingua] = useState(linguaCorrente());
@@ -8367,7 +8565,10 @@ export default function App() {
     : undefined;
   const chiudiBanner = (coachId) => setBannerChiuso((prev) => ({ ...prev, [coachId]: nonLettiPer(coachId) }));
 
+  const guida = useGuida(modoLive && !!utente && pagina === "app" && ruolo !== "admin");
+  const sezioneGuida = ruolo === "pilota" ? (tab !== "home" && !coach ? `p_${tab}` : "") : ruolo === "coach" && !stanzaCoach && tabCoach !== "oggi" ? `c_${tabCoach}` : "";
   return (
+    <GuidaCtx.Provider value={guida}>
     <div className="crd">
       <style>{CSS}</style>
 
@@ -8400,6 +8601,9 @@ export default function App() {
                       onChange={(e) => { const r = e.target.value; if (r === "pilota") avviaSessione(utente, "pilota"); else { setRuolo(r); setTabCoach("oggi"); setCoach(null); } }}>
                 {utente.ruoli.map((r) => <option key={r} value={r}>{r === "pilota" ? t("Area pilota") : r === "coach" ? t("Area coach") : t("Amministrazione")}</option>)}
               </select>
+            )}
+            {pagina === "app" && guida && (
+              <button className="b b-ghost guidaBtn" aria-label={t("Guida")} aria-pressed={guidaAperta} onClick={() => { setGuidaAperta(!guidaAperta); window.scrollTo(0, 0); }}>?</button>
             )}
             {pagina === "app" ? (
               <button className="b b-ghost" onClick={esci}>{t("Esci")}</button>
@@ -8458,6 +8662,12 @@ export default function App() {
             </div>
           </div>
 
+          {guidaAperta && guida && (
+            <PannelloGuida area={ruolo === "coach" ? "coach" : "pilota"} chiudi={() => setGuidaAperta(false)}
+                           vai={() => { setGuidaAperta(false); setTab("home"); setTabCoach("oggi"); setCoach(null); }} />
+          )}
+          <div style={guidaAperta ? { display: "none" } : undefined}>
+          {sezioneGuida && <Suggerimento key={sezioneGuida} sezione={sezioneGuida} />}
           {!modoLive && ruolo === "pilota" && coachDaNotificare && (
             <div className="emailBanner">
               <div className="w emailBannerin">
@@ -8543,9 +8753,11 @@ export default function App() {
                          walletPerCoach={walletPerCoach}
                          disponibilita={dispCoach} setDisponibilita={setDispCoach}
                          apriStanza={(s) => setStanzaCoach(anyOf(s))} />)}
+          </div>
         </>
       )}
     </div>
+    </GuidaCtx.Provider>
   );
 }
 
