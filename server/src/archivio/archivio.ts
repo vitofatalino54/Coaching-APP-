@@ -50,9 +50,10 @@ export function archivioR2(p: { accountId: string; chiaveId: string; segreto: st
     async diagnosi(origine) {
       const out: Passo[] = [];
       const errore = (e: any) => [e?.name || e?.Code, e?.$metadata?.httpStatusCode, e?.cause?.code || e?.code].filter(Boolean).join(" · ") || String(e?.message || e);
-      out.push({ passo: "configurazione", ok: /^[0-9a-f]{32}$/i.test(p.accountId) && p.chiaveId.length >= 16 && p.segreto.length >= 32 && !!p.bucket,
+      out.push({ passo: "configurazione", ok: /^[0-9a-f]{32}$/i.test(p.accountId) && p.chiaveId.length === 32 && p.segreto.length === 64 && p.segreto !== p.chiaveId && !!p.bucket,
         dettaglio: `account id ${/^[0-9a-f]{32}$/i.test(p.accountId) ? "nel formato giusto" : `NON nel formato giusto (${p.accountId.length} caratteri, ne servono 32 esadecimali)`}; ` +
-          `access key ${p.chiaveId.length} caratteri; secret ${p.segreto.length} caratteri; bucket "${p.bucket}"` });
+          `access key ${p.chiaveId.length} caratteri (ne servono 32); secret ${p.segreto.length} caratteri (ne servono 64)` +
+          `${p.segreto === p.chiaveId ? "; ATTENZIONE: secret uguale all'access key" : ""}; bucket "${p.bucket}"` });
       const chiave = `diagnosi/${Date.now()}.txt`;
       try {
         await s3.send(new PutObjectCommand({ Bucket: p.bucket, Key: chiave, Body: "ok", ContentType: "text/plain" }));
