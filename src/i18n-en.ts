@@ -1287,4 +1287,7 @@ export const EN: Record<string, string> = {
   "Scegli «Sono un pilota» e accedi di nuovo.": "Choose “I'm a driver” and sign in again.",
   "Questo account non ha accesso a quest'area.": "This account can't access this area.",
   "Scegli l'altra sezione e accedi di nuovo.": "Choose the other section and sign in again.",
+  "Inserisci ore e prezzo per salvare questo pacchetto.": "Enter hours and price to save this package.",
+  "Alcuni pacchetti hanno campi vuoti.": "Some packages have empty fields.",
+  "Inserisci nome, ore e prezzo per ogni pacchetto, poi salva di nuovo.": "Enter a name, hours and price for every package, then save again.",
 };

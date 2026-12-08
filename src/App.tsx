@@ -5074,6 +5074,8 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
   }, t("Agenda salvata: i piloti vedono già i nuovi slot."));
 
   const salvaOfferte = () => prova(async () => {
+    if (offerte.some((o) => o.ore == null || o.prezzo == null || !String(o.nome || "").trim()))
+      throw { cosa: t("Alcuni pacchetti hanno campi vuoti."), azione: t("Inserisci nome, ore e prezzo per ogni pacchetto, poi salva di nuovo.") };
     const orig = new Map<string, any>(offerteOrig.current.map((o) => [o.id, o]));
     for (const o of offerte) {
       const p = orig.get(o.id);
@@ -6188,9 +6190,9 @@ function CoachAgenda({ disponibilita, setDisponibilita, prossime, nomeAllievo })
   );
 }
 
-/* Campo numerico: mentre scrivi puoi svuotarlo o correggerlo liberamente;
-   il valore passa fuori solo se è valido, e uscendo dal campo torna
-   all'ultimo valore valido (entro min e max). Accetta anche la virgola. */
+/* Campo numerico: si può svuotare e lasciare vuoto (passa fuori null, e chi
+   lo usa blocca il salvataggio finché non è compilato). Un numero fuori dai
+   limiti viene riportato entro min e max uscendo dal campo. Accetta la virgola. */
 function CampoNumero({ id, valore, min = 0, max = Infinity, intero = false, onValore }) {
   const [testo, setTesto] = useState(String(valore ?? ""));
   const [attivo, setAttivo] = useState(false);
@@ -6207,14 +6209,16 @@ function CampoNumero({ id, valore, min = 0, max = Infinity, intero = false, onVa
              if (!/^[0-9]*([.,][0-9]{0,2})?$/.test(v) || (intero && /[.,]/.test(v))) return;
              setTesto(v);
              const n = leggi(v);
-             if (n !== null && n >= min && n <= max) onValore(n);
+             if (n === null) onValore(null);
+             else if (n >= min && n <= max) onValore(n);
            }}
            onBlur={() => {
              setAttivo(false);
              const n = leggi(testo);
-             const ok = n === null ? valore : Math.min(max, Math.max(min, intero ? Math.round(n) : n));
+             if (n === null) { setTesto(""); return; }
+             const ok = Math.min(max, Math.max(min, intero ? Math.round(n) : n));
              if (ok !== valore) onValore(ok);
-             setTesto(String(ok ?? ""));
+             setTesto(String(ok));
            }} />
   );
 }
@@ -6238,7 +6242,7 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
   const duplica = (o) =>
     setOfferte((prev) => [...prev, { ...o, id: `o-${Date.now()}`, nome: t("{0} (copia)", o.nome), attiva: false }]);
   const crea = () => {
-    if (!bozza.nome.trim() || bozza.ore < 1 || bozza.prezzo <= 0) return;
+    if (!bozza.nome.trim() || bozza.ore == null || bozza.prezzo == null || bozza.ore < 1 || bozza.prezzo <= 0) return;
     setOfferte((prev) => [...prev, { id: `o-${Date.now()}`, nome: bozza.nome.trim(), ore: Number(bozza.ore), prezzo: Number(bozza.prezzo), attiva: true }]);
     setBozza({ nome: "", ore: 4, prezzo: 170 });
   };
@@ -6253,8 +6257,9 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
       <p className="nota" style={{ marginTop: 0 }}>{t("Il prezzo orario è un'informazione, non il prodotto: l'allievo compra un pacchetto, e le ore valgono solo con te. Ogni ora prenotata scala 1 ora dal suo portafoglio.")}</p>
 
       {offerte.map((o, i) => {
-        const orario = o.prezzo / o.ore;
-        const netto = nettoCoach(o.prezzo, PIANO_COACH_DEMO);
+        const completa = o.ore != null && o.prezzo != null;
+        const orario = completa ? o.prezzo / o.ore : 0;
+        const netto = completa ? nettoCoach(o.prezzo, PIANO_COACH_DEMO) : 0;
         return (
           <div className="blocco" key={o.id} style={{ marginBottom: 12, opacity: o.attiva ? 1 : 0.62 }}>
             <div className="campiAffiancati">
@@ -6271,9 +6276,10 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
                 <CampoNumero id={`prezzo-${o.id}`} valore={o.prezzo} min={1} onValore={(n) => aggiorna(o.id, "prezzo", n)} />
               </div>
             </div>
-            <div className="riga"><span>{t("Prezzo orario implicito")}</span><b className="mn">{tr(eur(orario))}{" "}{t("/ ora")}</b></div>
-            <div className="riga"><span>{t("Commissione CORDA (")}{tr(Math.round(commissione * 100))}%)</span><span className="mn">− {tr(eur(o.prezzo - netto))}</span></div>
-            <div className="riga"><span>{t("Netto per te")}</span><b className="mn" style={{ color: "var(--verde)" }}>{tr(eur(netto))}</b></div>
+            <div className="riga"><span>{t("Prezzo orario implicito")}</span><b className="mn">{completa ? <>{tr(eur(orario))}{" "}{t("/ ora")}</> : "—"}</b></div>
+            <div className="riga"><span>{t("Commissione CORDA (")}{tr(Math.round(commissione * 100))}%)</span><span className="mn">{completa ? <>− {tr(eur(o.prezzo - netto))}</> : "—"}</span></div>
+            <div className="riga"><span>{t("Netto per te")}</span><b className="mn" style={{ color: "var(--verde)" }}>{completa ? tr(eur(netto)) : "—"}</b></div>
+            {!completa && <p className="nota" style={{ color: "var(--ambra)" }}>{t("Inserisci ore e prezzo per salvare questo pacchetto.")}</p>}
             <div className="azioni">
               <button className="b b-ghost" onClick={() => aggiorna(o.id, "attiva", !o.attiva)}>{o.attiva ? t("Disattiva") : t("Attiva")}</button>
               <button className="b b-ghost" onClick={() => duplica(o)}>{t("Duplica")}</button>
@@ -6301,7 +6307,7 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
           </div>
         </div>
         <div className="azioni">
-          <button className="b b-blu" onClick={crea} disabled={!bozza.nome.trim()}>{t("Crea il pacchetto")}</button>
+          <button className="b b-blu" onClick={crea} disabled={!bozza.nome.trim() || bozza.ore == null || bozza.prezzo == null}>{t("Crea il pacchetto")}</button>
         </div>
       </div>
 
@@ -6351,7 +6357,7 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
             )}
             <div className="azioni">
               <button className="b b-blu" onClick={() => setPromo(nuovaPromo)}
-                      disabled={nuovaPromo.tipo === "riservata" ? !nuovaPromo.allievoId : !nuovaPromo.fino}>{t("Attiva la promozione")}</button>
+                      disabled={nuovaPromo.tipo === "riservata" ? !nuovaPromo.allievoId : (!nuovaPromo.fino || nuovaPromo.valore == null)}>{t("Attiva la promozione")}</button>
             </div>
           </>
         )}
