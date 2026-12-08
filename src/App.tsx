@@ -1483,20 +1483,33 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .calGridHeadCell,.calGridOra{background:var(--nero2);letter-spacing:0;font-size:12px}
 .calGridHeadCell b{font-size:17px;font-weight:800;font-variation-settings:"wdth" 90}
 .calCell{background:var(--nero);font-size:11px;min-height:36px}
-.calCell[data-stato="libero"]{background:var(--nero3);box-shadow:inset 0 0 0 1px var(--bordoForte)}
-.calCell[data-stato="libero"]:hover{background:var(--nero3);box-shadow:inset 0 0 0 2px var(--viola)}
-.calCell[data-stato="libero"]:focus-visible{outline:2px solid var(--viola);outline-offset:-2px}
-.calCell[data-stato="selezionato"]{background:var(--viola);color:var(--suPieno);font-weight:800}
-.calCell[data-stato="occupato"]{background:var(--nero);color:var(--grigio2);opacity:1}
-.calCell[data-stato="non-disponibile"]{background:var(--nero);opacity:1}
-.calCell[data-stato="passato"]{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--trama) 6px 12px),var(--nero);opacity:1}
+/* colori del calendario, una regola per stato, uguali in griglia, agenda e legenda:
+   verde = libero (si puo' prenotare), viola pieno = scelto da te,
+   scuro e vuoto = non prenotabile, tratteggio = gia' passato */
+.calCell[data-stato="libero"]{background:var(--verdeSoft);color:var(--verde);font-weight:700;
+  box-shadow:inset 0 0 0 1px rgba(76,201,138,.55)}
+.calCell[data-stato="libero"]:hover{background:rgba(76,201,138,.24);box-shadow:inset 0 0 0 2px var(--verde)}
+.calCell[data-stato="libero"]:focus-visible{outline:2px solid var(--verde);outline-offset:-2px}
+.calCell[data-stato="selezionato"]{background:var(--viola);color:var(--suPieno);font-weight:800;
+  box-shadow:inset 0 0 0 2px var(--viola)}
+.calCell[data-stato="occupato"],.calCell[data-stato="non-disponibile"]{background:var(--nero);color:transparent;opacity:1;cursor:not-allowed}
+.calCell[data-stato="passato"]{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--trama) 6px 12px),var(--nero);opacity:1;cursor:not-allowed}
 .calAgendaRow{border-radius:3px;font-size:14px}
+.calAgendaRow[data-stato="libero"]{background:var(--verdeSoft);border-color:rgba(76,201,138,.55);color:var(--bianco)}
+.calAgendaRow[data-stato="libero"] .ccsm{color:var(--verde);font-weight:700}
 .calAgendaRow[data-stato="selezionato"]{background:var(--viola);color:var(--suPieno);border-color:var(--viola)}
+.calAgendaRow[data-stato="selezionato"] .ccsm{color:var(--suPieno);font-weight:700}
+.calAgendaRow[data-stato="occupato"],.calAgendaRow[data-stato="non-disponibile"],
+.calAgendaRow[data-stato="passato"]{min-height:34px;padding:6px 14px;font-size:12.5px;margin-bottom:3px}
+.calAgendaRow[data-stato="passato"]{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--trama) 6px 12px),var(--nero)}
 .calNavLabel{font-size:13.5px;color:var(--grigio)}
+.calConta{font-size:13.5px;color:var(--grigio);margin:0 0 6px}
+.calConta b{color:var(--verde)}
 
-.calLegenda i[data-stato="libero"]{background:var(--nero3);border-color:var(--bordoForte)}
+.calLegenda i[data-stato="libero"]{background:var(--verdeSoft);border-color:var(--verde)}
 .calLegenda i[data-stato="selezionato"]{background:var(--viola);border-color:var(--viola)}
-.calLegenda i[data-stato="spento"]{background:var(--nero);border-color:var(--bordoTenue)}
+.calLegenda i[data-stato="spento"]{background:var(--nero);border-color:var(--bordo)}
+.calLegenda i[data-stato="passato"]{background:repeating-linear-gradient(135deg,transparent 0 3px,rgba(255,255,255,.18) 3px 5px),var(--nero);border-color:var(--bordo)}
 .legenda{font-size:13px;color:var(--grigio)}
 @media(max-width:640px){.calLegenda{display:none}}
 
@@ -2970,6 +2983,8 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
    coach vero, si sostituisce quella funzione e questo componente non cambia. */
 function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, onConferma, chiudi, vaiPercorso, disponibilita }) {
   const [dataRif, setDataRif] = useState(() => new Date());
+  // sul telefono si vedono solo le ore prenotabili; le altre a richiesta
+  const [tutteLeOre, setTutteLeOre] = useState(false);
   const [selezionati, setSelezionati] = useState(anyOf([])); // [{ giornoIso, ora }]
   const [motivo, setMotivo] = useState(""); // spiegazione mostrata al tocco di uno slot non selezionabile
   const [step, setStep] = useState("selezione"); // selezione | riepilogo | successo
@@ -3175,6 +3190,12 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
           <span className="calNavLabel mn">{tr(fmtData(dataIso(giorniSettimana[0])))} – {tr(fmtData(dataIso(giorniSettimana[6])))}</span>
           <button className="b b-ghost" onClick={() => setDataRif((d) => addGiorni(d, 7))} aria-label={t("Settimana successiva")}>{t("Settimana ›")}</button>
         </div>
+        {(() => {
+          const n = giorniSettimana.reduce((a, g) => a + ORE.filter((o) => statoSlot(g, o) === "libero").length, 0);
+          return <p className="calConta">{n > 0
+            ? <><b>{tr(n)}</b>{" "}{n === 1 ? t("slot libero questa settimana") : t("slot liberi questa settimana")}</>
+            : t("Nessuno slot libero questa settimana: prova la successiva.")}</p>;
+        })()}
         <div className="calGrid">
           <div className="calGridHeadCell" />
           {giorniSettimana.map((g, i) => (
@@ -3191,8 +3212,10 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
                 return (
                   <button key={i} className="calCell" data-stato={stato}
                           title={stato === "libero" || stato === "selezionato" ? undefined : motivoBlocco(stato, g)}
+                          aria-label={`${GIORNI_SETTIMANA[i]} ${g.getDate()}, ${String(ora).padStart(2, "0")}:00 — ${stato === "libero" ? t("Libero") : stato === "selezionato" ? t("Scelto da te") : motivoBlocco(stato, g)}`}
+                          aria-disabled={stato !== "libero" && stato !== "selezionato"}
                           onClick={() => clickSlot(g, ora)}>
-                    {stato === "selezionato" ? "✓" : ""}
+                    {stato === "selezionato" ? `✓ ${String(ora).padStart(2, "0")}:00` : stato === "libero" ? `${String(ora).padStart(2, "0")}:00` : ""}
                     {(stato === "libero" || stato === "selezionato") && oraCoach && <small> ({tr(oraCoach)})</small>}
                   </button>
                 );
@@ -3205,7 +3228,8 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
       <div className="legenda calLegenda">
         <span><i data-stato="libero" />{t("Libero")}</span>
         <span><i data-stato="selezionato" />{t("Scelto da te")}</span>
-        <span><i data-stato="spento" />{t("Non disponibile o occupato")}</span>
+        <span><i data-stato="spento" />{t("Non prenotabile")}</span>
+        <span><i data-stato="passato" />{t("Passato")}</span>
       </div>
 
       {/* agenda — mobile, un giorno alla volta, righe a piena larghezza */}
@@ -3215,18 +3239,37 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
           <span className="calNavLabel mn">{tr(fmtData(dataIso(dataRif)))}</span>
           <button className="b b-ghost" onClick={() => setDataRif((d) => addGiorni(d, 1))} aria-label={t("Giorno successivo")}>›</button>
         </div>
+        {(() => {
+          const n = ORE.filter((o) => statoSlot(dataRif, o) === "libero" || statoSlot(dataRif, o) === "selezionato").length;
+          let prossimo: Date | null = null;
+          for (let k = 1; k <= 28 && !prossimo; k++) {
+            const g = addGiorni(dataRif, k);
+            if (ORE.some((o) => statoSlot(g, o) === "libero")) prossimo = g;
+          }
+          return (
+            <div className="calConta">
+              {n > 0 ? <><b>{tr(n)}</b>{" "}{n === 1 ? t("slot libero in questo giorno") : t("slot liberi in questo giorno")}</>
+                : t("Nessuno slot libero in questo giorno.")}
+              {prossimo && n === 0 && <>{" "}<button className="linkBtn" onClick={() => setDataRif(prossimo)}>{t("Vai a {0} ›", fmtData(dataIso(prossimo)))}</button></>}
+            </div>
+          );
+        })()}
         {ORE.map((ora) => {
           const stato = statoSlot(dataRif, ora);
+          if (!tutteLeOre && stato !== "libero" && stato !== "selezionato") return null;
           const oraCoach = fusoDiverso ? oraLocaleCoach(ora, c.fuso, fusoPilota) : null;
           return (
             <button key={ora} className="calAgendaRow" data-stato={stato} onClick={() => clickSlot(dataRif, ora)}>
               <span>{tr(String(ora).padStart(2, "0"))}:00{(stato === "libero" || stato === "selezionato") && oraCoach ? t(" (coach {0})", oraCoach) : ""}</span>
               <span className="ccsm">
-                {stato === "selezionato" ? t("✓ selezionato") : stato === "libero" ? "libero" : motivoBlocco(stato, dataRif)}
+                {stato === "selezionato" ? t("✓ selezionato") : stato === "libero" ? t("Libero · tocca per scegliere") : stato === "passato" ? t("Passato") : t("Non prenotabile")}
               </span>
             </button>
           );
         })}
+        <button className="linkBtn" style={{ marginTop: 6 }} onClick={() => setTutteLeOre((v) => !v)}>
+          {tutteLeOre ? t("Mostra solo le ore libere") : t("Mostra tutte le ore del giorno")}
+        </button>
       </div>
 
       <div style={{ margin: "16px 0 40px" }}>
