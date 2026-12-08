@@ -5637,7 +5637,7 @@ function CoachFile({ allievi }) {
   };
   if (!d && !errore) return <Caricamento />;
   const est = d?.estensioni?.[f.cartella] || [];
-  const extFile = file ? (file.name.match(/\.([A-Za-z0-9]+)$/)?.[1] || "").toLowerCase() : "";
+  const extFile = file ? (file.name.match(/\.([A-Za-z0-9]{1,10})(?: \d{1,3})?$/)?.[1] || "").toLowerCase() : "";
   const extOk = !file || est.includes(extFile);
   const troppoGrande = file && d && file.size > d.limite_file;
   const carica1 = () => prova(async () => {
@@ -5674,7 +5674,7 @@ function CoachFile({ allievi }) {
                 {CARTELLE_FILE.map((c) => <option key={c.k} value={c.k}>{tr(c.nome)} — {tr(c.desc)}</option>)}
               </select></div>
             <div className="campo"><label htmlFor="ffile">{t("File (max {0})", pesoFile(d.limite_file))}</label>
-              <input id="ffile" ref={inputRef} type="file" accept={est.map((x) => "." + x).join(",")} disabled={!d.attivo || invio}
+              <input id="ffile" ref={inputRef} type="file" disabled={!d.attivo || invio}
                      onChange={(e) => setFile(e.target.files?.[0] || null)} />
               <span className="nota" style={{ marginTop: 4 }}>{t("Formati: {0}. Per più file insieme, usa uno .zip.", est.map((x) => "." + x).join(", "))}</span>
               {!extOk && <span className="errCampo">{t("Questo formato non va nella cartella {0}.", nomeCartella(f.cartella))}</span>}

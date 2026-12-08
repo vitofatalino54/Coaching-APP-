@@ -45,7 +45,9 @@ export function tipoDa(ext: string): string {
   if (ext === "pdf") return "application/pdf";
   return "application/octet-stream";
 }
-const nomePulito = (n: string) => n.replace(/[\u0000-\u001f\u007f/\\]/g, "_").trim().slice(0, 200);
+/* iOS rinomina le copie "giro.sto" in "giro.sto 2": l'estensione torna in fondo */
+const nomePulito = (n: string) => n.replace(/[\u0000-\u001f\u007f/\\]/g, "_").trim()
+  .replace(/\.([A-Za-z0-9]{1,10}) (\d{1,3})$/, " $2.$1").slice(-200);
 
 /* Identificativo YouTube da un indirizzo o dall'identificativo stesso. */
 export function idYoutube(v: string): string | null {

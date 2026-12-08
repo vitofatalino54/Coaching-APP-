@@ -173,3 +173,12 @@ describe("pagina della settimana", () => {
     expect((await altro.P("GET", "/api/admin/segnalazioni")).body.find((x: any) => x.id === mia.id)).toBeUndefined();
   });
 });
+
+describe("nomi dei file da iPhone/iPad", () => {
+  it("\"setup.sto 2\" (copia di iOS) è accettato come .sto", async () => {
+    const r = await s.C("POST", "/api/coach-area/file", { nome_file: "HYMO_992R.sto 2", dimensione: 2000, cartella: "setup" });
+    expect(r.status).toBe(201);
+    const f = (await db.query("select nome_file from file_coach where id = $1", [r.body.id])).rows[0];
+    expect(f.nome_file).toBe("HYMO_992R 2.sto");
+  });
+});
