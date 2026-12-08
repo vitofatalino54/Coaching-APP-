@@ -46,6 +46,8 @@ export const Registrazione = z.object({
   lingua: z.enum(["it", "en"]).default("it"),
   fuso: Fuso.default("Europe/Rome"),
   fiscale: DatiFiscali.optional(),
+  // obbligatorio: senza accettazione di Termini e Privacy non si crea l'account
+  accetto_termini: z.literal(true, { message: "per registrarti devi accettare i Termini di servizio e aver letto l'Informativa privacy" }),
 }).refine((r) => r.ruolo !== "coach" || r.fiscale, {
   message: "per registrarti come coach servono i dati fiscali", path: ["fiscale"],
 });
@@ -59,14 +61,19 @@ async function creaSessione(q: Q, utenteId: string) {
   return token;
 }
 
+/* Versione corrente dei documenti legali (data di pubblicazione). Va
+   aggiornata insieme a src/legale.tsx quando i testi cambiano davvero. */
+export const TERMINI_VERSIONE = "2026-12-08";
+
 export async function registra(db: Db, input: z.infer<typeof Registrazione>) {
   const password_hash = await hash(input.password, ARGON);
   return inTx(db, async (tx) => {
     const gia = await tx.query("select 1 from utente where email = $1", [input.email]);
     if (gia.rowCount) throw err.conflitto("email_in_uso", "Esiste già un account con questa email.", "Accedi, oppure recupera la password.");
     const u = await tx.query(
-      `insert into utente (email, password_hash, nome, ruoli, lingua, fuso) values ($1,$2,$3,$4,$5,$6) returning id`,
-      [input.email, password_hash, input.nome, [input.ruolo], input.lingua, input.fuso],
+      `insert into utente (email, password_hash, nome, ruoli, lingua, fuso, termini_versione, termini_accettati_il)
+       values ($1,$2,$3,$4,$5,$6,$7, now()) returning id`,
+      [input.email, password_hash, input.nome, [input.ruolo], input.lingua, input.fuso, TERMINI_VERSIONE],
     );
     const id: string = u.rows[0].id;
     if (input.ruolo === "pilota") {

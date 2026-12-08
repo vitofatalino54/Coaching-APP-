@@ -3,6 +3,7 @@ import { CALENDARI } from "./calendari";
 import { t, tr, locale, linguaCorrente, impostaLingua } from "./i18n";
 import { BASI, PEDALIERE, POSTAZIONI, ALTRO, tipoDi } from "./periferiche";
 import { api, modoLive, salvaToken, haToken, suUscita } from "./api";
+import { PaginaLegale, LinkLegali, DOCUMENTI, type ChiaveDoc } from "./legale";
 import { adattaCoach, adattaSessione, adattaDisponibilita, regoleVersoServer, slotVersoIso, isoLocale } from "./live";
 
 /* ==================================================================
@@ -1511,6 +1512,23 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .calLegenda i[data-stato="spento"]{background:var(--nero);border-color:var(--bordo)}
 .calLegenda i[data-stato="passato"]{background:repeating-linear-gradient(135deg,transparent 0 3px,rgba(255,255,255,.18) 3px 5px),var(--nero);border-color:var(--bordo)}
 .legenda{font-size:13px;color:var(--grigio)}
+/* ---- pagine legali ---- */
+.legale{max-width:760px;padding-bottom:40px}
+.legale h2{font-size:18px;margin:28px 0 8px}
+.legale p,.legale li{font-size:15px;line-height:1.6;color:var(--grigio)}
+.legale ul{padding-left:20px;margin:8px 0}
+.legale li{margin:4px 0}
+.legaleNav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 18px}
+.legaleNav button{min-height:40px;padding:6px 14px;border:1px solid var(--bordo);background:var(--nero);color:var(--grigio);border-radius:3px;font-size:14px;cursor:pointer}
+.legaleNav button[data-on="1"]{border-color:var(--viola);color:var(--bianco);background:var(--violaSoft)}
+.legaleBozza{border-color:var(--ambra);margin-bottom:22px}
+.piedeLegale{padding:22px 0 34px;border-top:1px solid var(--bordo);margin-top:30px}
+.linkLegali{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px}
+.linkLegali a{color:var(--grigio2);text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
+.linkLegali a:hover{color:var(--bianco);text-decoration:underline}
+.accettaTermini{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;font-size:13.5px;line-height:1.5;color:var(--grigio);cursor:pointer}
+.accettaTermini input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--viola)}
+.accettaTermini a{color:var(--bianco)}
 @media(max-width:640px){.calLegenda{display:none}}
 
 /* ---- il mio percorso: a sinistra cosa succede, a destra con chi e con quante ore ---- */
@@ -2151,12 +2169,24 @@ function Home({ vaiLogin, vaiCandidatura }) {
         <div className="footgrid">
           <div>
             <div className="brand" style={{ cursor: "default", marginBottom: 10 }}><span className="targa" aria-hidden="true">C</span>{t("CORDA")}</div>
-            <div>{t("Coaching per iRacing.")}<br />{t("Demo: dati inventati, nessun pagamento reale.")}</div>
+            <div>{t("Coaching per iRacing.")}{!modoLive && <><br />{t("Demo: dati inventati, nessun pagamento reale.")}</>}</div>
           </div>
-          <div style={{ fontSize: 12.5, lineHeight: 1.9 }}>{t("Media da caricare (vedi MEDIA in cima al file)")}<br />{t("V02 ricerca, V03 sessione, V04 curva iRating, V05 chiusura")}</div>
+          <div style={{ fontSize: 12.5, lineHeight: 1.9 }}>{t("CORDA non è affiliata né approvata da iRacing.com Motorsport Simulations.")}</div>
         </div>
       </footer>
     </>
+  );
+}
+
+/* Casella obbligatoria alla registrazione. I link aprono i testi in una
+   nuova scheda, così il modulo già compilato non si perde. */
+function AccettaTermini({ ok, setOk }: { ok: boolean; setOk: (v: boolean) => void }) {
+  return (
+    <label className="accettaTermini">
+      <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
+      <span>{t("Accetto i")}{" "}<a href="#termini" target="_blank" rel="noopener">{t("Termini di servizio")}</a>{" "}
+        {t("e la pagina")}{" "}<a href="#rimborsi" target="_blank" rel="noopener">{t("Rimborsi e cancellazioni")}</a>{t(", e ho letto l'")}<a href="#privacy" target="_blank" rel="noopener">{t("Informativa privacy")}</a>.</span>
+    </label>
   );
 }
 
@@ -2428,6 +2458,7 @@ function Login({ ruolo, setRuolo, entra, accedi = anyOf(null), registraPilota = 
   const [password, setPassword] = useState("");
   const [nome, setNome] = useState("");
   const [nuovo, setNuovo] = useState(false);
+  const [accetto, setAccetto] = useState(false);
   const [errore, setErrore] = useState(anyOf(null));
   const [invio, setInvio] = useState(false);
   const [recupero, setRecupero] = useState(false); // modulo "password dimenticata"
@@ -2441,6 +2472,7 @@ function Login({ ruolo, setRuolo, entra, accedi = anyOf(null), registraPilota = 
     if (!modoLive) return entra();
     setErrore(null); setInvio(true);
     try {
+      if (nuovo && !accetto) throw { cosa: t("Per creare l'account devi accettare i Termini di servizio."), azione: t("Spunta la casella sotto la password.") };
       if (nuovo) await registraPilota({ nome, email, password });
       else await accedi({ email, password });
     } catch (e) { setErrore(e); } finally { setInvio(false); }
@@ -2504,6 +2536,7 @@ function Login({ ruolo, setRuolo, entra, accedi = anyOf(null), registraPilota = 
             <div style={{ fontSize: 12, color: "var(--grigio2)", marginTop: 4 }}>{t("Almeno 10 caratteri per la password.")}</div>
           </div>
         )}
+        {modoLive && nuovo && ruolo === "pilota" && <AccettaTermini ok={accetto} setOk={setAccetto} />}
         {errore && <ErroreBox e={errore} />}
 
         <button className={ruolo === "coach" ? "b b-rosso b-lg" : "b b-blu b-lg"} disabled={invio}
@@ -7994,9 +8027,12 @@ function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
     via: "", citta: "", cap: "", provincia: "", paese: "IT" });
   const [erroreAcc, setErroreAcc] = useState(anyOf(null));
   const [invioAcc, setInvioAcc] = useState(false);
+  const [accettoAcc, setAccettoAcc] = useState(false);
   const setA = (k) => (e) => setAcc((prev) => ({ ...prev, [k]: e.target.value }));
   const inviaAccount = async () => {
-    setErroreAcc(null); setInvioAcc(true);
+    setErroreAcc(null);
+    if (!accettoAcc) { setErroreAcc({ cosa: t("Per inviare la candidatura devi accettare i Termini di servizio."), azione: t("Spunta la casella qui sopra.") }); return; }
+    setInvioAcc(true);
     try {
       await registraCoach({
         nome: acc.nome, email: acc.email, password: acc.password,
@@ -8088,6 +8124,7 @@ function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
             {["IT", "SM", "CH", "FR", "DE", "ES", "AT", "GB", "NL", "BE", "PT", "US"].map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
+        <AccettaTermini ok={accettoAcc} setOk={setAccettoAcc} />
         {erroreAcc && <ErroreBox e={erroreAcc} onChiudi={() => setErroreAcc(null)} />}
         <div style={{ margin: "16px 0 40px" }}>
           <button className="b b-rosso b-lg" style={{ width: "100%" }} disabled={invioAcc} onClick={inviaAccount}>
@@ -8263,7 +8300,23 @@ function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
 /* ---------------------------------- APP ---------------------------------- */
 
 export default function App() {
-  const [pagina, setPagina] = useState("home"); // home | login | app | candidatura
+  const [pagina, setPagina] = useState("home"); // home | login | app | candidatura | legale
+  // pagine legali: raggiungibili anche da indirizzo diretto (#termini, #privacy…)
+  const docDaHash = () => (DOCUMENTI as string[]).includes(location.hash.slice(1)) ? (location.hash.slice(1) as ChiaveDoc) : null;
+  const [docLegale, setDocLegale] = useState<ChiaveDoc | null>(docDaHash);
+  useEffect(() => {
+    const suHash = () => setDocLegale(docDaHash());
+    window.addEventListener("hashchange", suHash);
+    return () => window.removeEventListener("hashchange", suHash);
+  }, []);
+  const apriLegale = (k: ChiaveDoc) => {
+    if (location.hash !== `#${k}`) history.pushState(null, "", `#${k}`);
+    setDocLegale(k); window.scrollTo(0, 0);
+  };
+  const chiudiLegale = () => {
+    history.pushState(null, "", location.pathname + location.search);
+    setDocLegale(null); window.scrollTo(0, 0);
+  };
   const [ruolo, setRuolo] = useState("pilota");
   const [tab, setTab] = useState("home");
   const [identitaPilota, setIdentitaPilota] = useState({ numero: PILOTA_DEMO.numero, foto: anyOf(PILOTA_DEMO.foto), banda: "" });
@@ -8536,13 +8589,13 @@ export default function App() {
     await avviaSessione(r.utente, ruolo);
   };
   const registraPilota = async ({ nome, email, password }) => {
-    const r = await api("POST", "/api/auth/registrazione", { corpo: { nome, email, password, ruolo: "pilota", lingua: lingua === "en" ? "en" : "it",
+    const r = await api("POST", "/api/auth/registrazione", { corpo: { nome, email, password, accetto_termini: true, ruolo: "pilota", lingua: lingua === "en" ? "en" : "it",
       fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Rome" } });
     salvaToken(r.token);
     await avviaSessione(r.utente, "pilota");
   };
   const registraCoach = async (dati) => {
-    const r = await api("POST", "/api/auth/registrazione", { corpo: { ...dati, ruolo: "coach", lingua: lingua === "en" ? "en" : "it",
+    const r = await api("POST", "/api/auth/registrazione", { corpo: { ...dati, accetto_termini: true, ruolo: "coach", lingua: lingua === "en" ? "en" : "it",
       fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Rome" } });
     salvaToken(r.token);
     setUtente(r.utente);
@@ -8663,6 +8716,9 @@ export default function App() {
       {erroreLive && (
         <div className="w erroreFisso"><ErroreBox e={erroreLive} onChiudi={() => setErroreLive(null)} /></div>
       )}
+      {docLegale && <PaginaLegale doc={docLegale} vai={apriLegale} indietro={chiudiLegale} />}
+      {/* il resto resta montato (moduli compilati compresi) mentre si leggono i testi legali */}
+      <div style={docLegale ? { display: "none" } : undefined}>
       {avvio && <Caricamento />}
       {!avvio && tokenReimposta && <ReimpostaPassword token={tokenReimposta} fatto={() => { setTokenReimposta(""); vaiLogin("pilota"); }} />}
       {!avvio && !tokenReimposta && esitoAcquisto && (
@@ -8799,6 +8855,8 @@ export default function App() {
           </div>
         </>
       )}
+      </div>
+      <footer className="w piedeLegale"><LinkLegali vai={apriLegale} /></footer>
     </div>
     </GuidaCtx.Provider>
   );

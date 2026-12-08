@@ -55,7 +55,7 @@ export const chiave = () => `k-${randomUUID()}`;
 /* Crea pilota, coach approvato con offerte e disponibilità. */
 export async function scenario(app: Awaited<ReturnType<typeof creaApp>>, db: Db) {
   const reg = async (body: any) => {
-    const r = await app.inject({ method: "POST", url: "/api/auth/registrazione", payload: body });
+    const r = await app.inject({ method: "POST", url: "/api/auth/registrazione", payload: { accetto_termini: true, ...body } });
     if (r.statusCode !== 201) throw new Error(r.body);
     return r.json() as { token: string; utente: { id: string } };
   };

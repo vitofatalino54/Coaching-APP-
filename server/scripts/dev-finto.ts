@@ -93,7 +93,7 @@ app.get("/__onboarding", async (req, rep) => rep.redirect(String((req.query as a
 
 if (process.argv.includes("--semina")) {
   const reg = async (body: any) => {
-    const r = await app.inject({ method: "POST", url: "/api/auth/registrazione", payload: body });
+    const r = await app.inject({ method: "POST", url: "/api/auth/registrazione", payload: { accetto_termini: true, ...body } });
     if (r.statusCode !== 201) { if (r.statusCode === 409) return null; throw new Error(r.body); }
     return r.json() as { token: string; utente: { id: string } };
   };

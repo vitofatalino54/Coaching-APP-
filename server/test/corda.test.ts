@@ -68,9 +68,19 @@ describe("autenticazione e ruoli", () => {
 
   it("il coach deve dare i dati fiscali alla registrazione", async () => {
     const r = await app.inject({ method: "POST", url: "/api/auth/registrazione",
-      payload: { email: "c2@corda.test", password: "password-lunga-3", nome: "Coach Senza Dati", ruolo: "coach" } });
+      payload: { email: "c2@corda.test", password: "password-lunga-3", nome: "Coach Senza Dati", ruolo: "coach", accetto_termini: true } });
     expect(r.statusCode).toBe(400);
     expect(JSON.stringify(r.json())).toContain("fiscale");
+  });
+
+  it("senza accettare i Termini non ci si registra; accettandoli si salva versione e data", async () => {
+    const no = await app.inject({ method: "POST", url: "/api/auth/registrazione",
+      payload: { email: "t1@corda.test", password: "password-lunga-3", nome: "Pilota Senza Ok", ruolo: "pilota" } });
+    expect(no.statusCode).toBe(400);
+    expect(JSON.stringify(no.json())).toContain("accetto_termini");
+    const u = (await db.query("select termini_versione, termini_accettati_il from utente where id = $1", [s.pilota.utente.id])).rows[0];
+    expect(u.termini_versione).toBe(auth.TERMINI_VERSIONE);
+    expect(u.termini_accettati_il).toBeInstanceOf(Date);
   });
 
   it("nel database ci sono solo hash di password e token", async () => {
@@ -259,7 +269,7 @@ describe("sessioni e finestra delle 24 ore", () => {
     clock.vai("2026-12-20T00:00:00Z");
     await confermaAutomatica(db, clock.adesso(), env.regole);
     expect((await db.query("select stato from sessione where id = $1", [id])).rows[0].stato).toBe("in_contestazione");
-    const admin = await auth.registra(db, { email: "admin@corda.test", password: "password-admin-1", nome: "Admin", ruolo: "pilota", lingua: "it", fuso: "Europe/Rome" });
+    const admin = await auth.registra(db, { email: "admin@corda.test", password: "password-admin-1", nome: "Admin", ruolo: "pilota", lingua: "it", fuso: "Europe/Rome", accetto_termini: true });
     await db.query("update utente set ruoli = '{admin}' where id = $1", [admin.utenteId]);
     const ris = await app.inject({ method: "POST", url: `/api/admin/contestazioni/${id}`, payload: { esito: "favore_pilota" },
       headers: { authorization: `Bearer ${admin.token}`, "idempotency-key": chiave() } });
