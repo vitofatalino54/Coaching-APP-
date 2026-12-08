@@ -3454,7 +3454,118 @@ function Chat({ coachId, chiudi, note, setNote, messaggi: tuttiMessaggi, setMess
    il coach preferisce condurla altrove.
    Niente registrazione: fuori scope per questo giro (consenso di entrambe le
    parti, storage, obblighi GDPR aggiuntivi — si valuta a parte). */
-function StanzaSessione({ prenotazione, coach, chiudi, onTermina, vaiScheda = null, lato = "pilota", allievoNome = "" }) {
+/* Piattaforma di un link di sessione (stesso elenco che accetta il server). */
+function piattaformaDi(link) {
+  try {
+    const u = new URL(String(link || ""));
+    if (u.protocol !== "https:") return null;
+    const h = u.hostname.toLowerCase();
+    if (["discord.gg", "discord.com", "www.discord.com", "discordapp.com", "www.discordapp.com"].includes(h)) return "Discord";
+    if (h === "zoom.us" || h.endsWith(".zoom.us")) return "Zoom";
+    if (h === "meet.google.com") return "Google Meet";
+  } catch { /* non è un indirizzo */ }
+  return null;
+}
+
+/* Stanza della sessione, versione collegata al server. La videochiamata si fa
+   sulla piattaforma indicata dal coach; qui si apre il link e, a fine
+   sessione, il pilota la conferma davvero (è la conferma che fa maturare il
+   compenso del coach). Niente "sessione registrata" finta. */
+function StanzaSessioneLive({ prenotazione, coach, chiudi, lato, allievoNome, onConferma, vaiScheda }) {
+  const daCoach = lato === "coach";
+  const [chiedi, setChiedi] = useState(false);
+  const [invio, setInvio] = useState(false);
+  const [errore, setErrore] = useState(anyOf(null));
+  const [fatto, setFatto] = useState(false);
+  const [, setTick] = useState(0);
+  useEffect(() => { const x = setInterval(() => setTick((n) => n + 1), 30000); return () => clearInterval(x); }, []);
+  const link = prenotazione.coachLink ?? prenotazione.link ?? null;
+  const piatt = piattaformaDi(link);
+  const fine = new Date(prenotazione.fineIso || new Date(new Date(prenotazione.inizioIso).getTime() + 3600000).toISOString());
+  const finita = Date.now() >= fine.getTime();
+  const oraFine = `${String(fine.getHours()).padStart(2, "0")}:${String(fine.getMinutes()).padStart(2, "0")}`;
+  const dataOrario = prenotazione.orario.includes("·") ? prenotazione.orario : `${fmtData(prenotazione.data)} · ${prenotazione.orario}`;
+  const altro = daCoach ? (prenotazione.allievoNome || allievoNome) : coach?.nome;
+
+  const conferma = async () => {
+    setInvio(true); setErrore(null);
+    try { await onConferma(prenotazione.id); setFatto(true); }
+    catch (e) { setErrore(e); }
+    finally { setInvio(false); setChiedi(false); }
+  };
+
+  if (fatto)
+    return (
+      <div className="w colonna">
+        <div className="ok" style={{ marginTop: 26 }}>
+          <h2 style={{ fontSize: 22, color: "var(--verde)" }}>{t("Sessione confermata")}</h2>
+          <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>{t("L'ora è stata scalata dal tuo portafoglio e il compenso del coach è maturato.")}</p>
+        </div>
+        <div style={{ margin: "20px 0 40px", display: "flex", gap: 10, flexWrap: "wrap" }}>
+          {vaiScheda && <button className="b b-blu" onClick={() => { chiudi(); vaiScheda(coach); }}>{t("Prenota la prossima sessione")}</button>}
+          <button className="b b-ghost" onClick={chiudi}>{t("Torna al percorso")}</button>
+        </div>
+      </div>
+    );
+
+  return (
+    <div className="w colonna">
+      <button className="indietro" onClick={chiudi}>{daCoach ? t("← Torna all'area coach") : t("← Torna al percorso")}</button>
+      <div className="paginaTesta">
+        <h1 className="paginaTitolo" style={{ fontSize: 26 }}>{t("Sessione con")}{" "}{altro}</h1>
+        <span className="paginaConta">{tr(dataOrario)} – {oraFine}</span>
+      </div>
+
+      <div className="blocco">
+        {piatt ? (
+          <>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6 }}>
+              {daCoach ? t("Le tue sessioni si svolgono su {0}.", piatt) : t("{0} fa le sessioni su {1}.", coach?.nome || t("Il coach"), piatt)}
+            </p>
+            <a className="b b-blu b-lg" style={{ display: "block", textAlign: "center", marginTop: 14, textDecoration: "none" }}
+               href={link} target="_blank" rel="noopener noreferrer">{t("Apri {0}", piatt)}</a>
+            <p className="nota">{t("Si apre in una nuova scheda o nell'app. Quando avete finito, torna qui.")}</p>
+          </>
+        ) : daCoach ? (
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6 }}>
+            <b>{t("Non hai ancora indicato dove fai le sessioni.")}</b>{" "}{t("Aggiungi il link di Discord, Zoom o Google Meet in Profilo: il pilota lo troverà qui.")}</p>
+        ) : (
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6 }}>
+            <b>{t("Il coach non ha ancora indicato dove si fa la sessione.")}</b>{" "}{t("Scrivigli in chat dal tuo percorso per avere il link.")}</p>
+        )}
+      </div>
+
+      {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+
+      {daCoach ? (
+        <p className="nota">{t("A fine sessione la conferma il pilota; se non lo fa, si conferma da sola dopo qualche giorno. Alla conferma il compenso matura.")}</p>
+      ) : !finita ? (
+        <div className="notaBox" style={{ marginTop: 14 }}>
+          <p>{t("La sessione finisce alle {0}: da quel momento potrai confermare che si è svolta.", oraFine)}</p>
+        </div>
+      ) : chiedi ? (
+        <div className="notaBox ambra" style={{ marginTop: 14 }}>
+          <p><b>{t("Confermi che la sessione si è svolta?")}</b>{" "}{t("L'ora viene scalata dal tuo portafoglio e il coach riceve il compenso. Dopo la conferma non si può più segnalare un problema.")}</p>
+          <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
+            <button className="b b-blu" disabled={invio} onClick={conferma}>{invio ? t("Invio…") : t("Sì, confermo")}</button>
+            <button className="b b-ghost" disabled={invio} onClick={() => setChiedi(false)}>{t("Annulla")}</button>
+          </div>
+        </div>
+      ) : (
+        <div style={{ margin: "20px 0 0" }}>
+          <button className="b b-rosso b-lg" style={{ width: "100%" }} onClick={() => setChiedi(true)}>{t("Conferma che si è svolta")}</button>
+          <p className="nota">{t("Se c'è stato un problema, torna al percorso e usa «Il coach non si è presentato?».")}</p>
+        </div>
+      )}
+      <div style={{ height: 40 }} />
+    </div>
+  );
+}
+
+function StanzaSessione({ prenotazione, coach, chiudi, onTermina, vaiScheda = null, lato = "pilota", allievoNome = "", onConferma = anyOf(null) }) {
+  if (prenotazione.live)
+    return <StanzaSessioneLive prenotazione={prenotazione} coach={coach} chiudi={chiudi} lato={lato}
+                               allievoNome={allievoNome} onConferma={onConferma} vaiScheda={vaiScheda} />;
   const daCoach = lato === "coach";
   const [terminata, setTerminata] = useState(false);
   const [confermaTermina, setConfermaTermina] = useState(false);
@@ -4130,7 +4241,7 @@ function Percorso({
   vaiScheda, apriChat, nonLettiDi, note, setNote, iracingCollegato, setIracingCollegato, simulaMessaggioCoach,
   walletPerCoach, oreDisponibiliTotali, oreAllocateDi, prenotazioni, sessioniTotali,
   spostaSessione, cancellaSessione, sospendiTuttoConCoach, segnalaNoShow, risolviContestazione, onTerminaSessione,
-  apriAcquistoOre, apriCalendario, confermaSessione = anyOf(null), ricarica = anyOf(null),
+  apriAcquistoOre, apriCalendario, confermaSessione = anyOf(null), ricarica = anyOf(null), confermaStanza = anyOf(null),
 }) {
   // live: slot liberi per lo spostamento (dal server, prossimi 14 giorni)
   const [slotSposta, setSlotSposta] = useState(anyOf(null));
@@ -4239,6 +4350,7 @@ function Percorso({
         coach={COACHES.find((c) => c.id === s.coachId)}
         chiudi={() => setSessioneAttiva(null)}
         onTermina={() => onTerminaSessione(s.id)}
+        onConferma={confermaStanza}
         vaiScheda={vaiScheda}
       />
     );
@@ -5198,7 +5310,7 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
       api("GET", "/api/coach-area/allievi"), api("GET", "/api/coach-area/stripe"),
     ]);
     setDati({ profilo, sessioni, allievi, stripe });
-    setProf({ bio: profilo.bio || "", vetture: (profilo.vetture || []).join(", "), lingue: (profilo.lingue || []).join(", "), fascia: profilo.fascia_dichiarata || "" });
+    setProf({ bio: profilo.bio || "", vetture: (profilo.vetture || []).join(", "), lingue: (profilo.lingue || []).join(", "), fascia: profilo.fascia_dichiarata || "", link: profilo.link_sessione || "" });
   });
   const caricaDisp = () => prova(async () => {
     const d = adattaDisponibilita(await api("GET", "/api/coach-area/disponibilita"));
@@ -5275,7 +5387,9 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
 
   const lista = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
   const salvaProfilo = () => prova(async () => {
-    await api("PUT", "/api/coach-area/profilo", { corpo: { bio: prof.bio, vetture: lista(prof.vetture), lingue: lista(prof.lingue), fascia_dichiarata: prof.fascia || null } });
+    await api("PUT", "/api/coach-area/profilo", { corpo: { bio: prof.bio, vetture: lista(prof.vetture), lingue: lista(prof.lingue), fascia_dichiarata: prof.fascia || null,
+      link_sessione: prof.link.trim() || null } });
+    await caricaBase();
   }, t("Profilo salvato."));
 
   const avviaVerifica = () => prova(async () => {
@@ -5367,6 +5481,10 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
       {candidatura && candidatura !== "approvata" && (
         <div className="notaBox ambra"><p><b>{t("Candidatura in revisione.")}</b>{" "}{t("Il tuo profilo non è ancora visibile ai piloti: intanto puoi preparare agenda, offerte e verifica dei pagamenti.")}</p></div>
       )}
+      {dati && !dati.profilo.link_sessione && (
+        <div className="notaBox ambra"><p><b>{t("Indica dove fai le sessioni.")}</b>{" "}{t("Aggiungi il link di Discord, Zoom o Google Meet: i piloti lo aprono da CORDA all'ora della sessione.")}</p>
+          <button className="b b-ghost" style={{ marginTop: 8 }} onClick={() => setVista("profilo")}>{t("Vai al profilo")}</button></div>
+      )}
       {dati && !dati.stripe.puo_essere_liquidato && (
         <div className="notaBox"><p>{tr(dati.stripe.messaggio)}</p><button className="b b-ghost" style={{ marginTop: 8 }} onClick={() => setVista("compensi")}>{t("Vai ai compensi")}</button></div>
       )}
@@ -5388,7 +5506,8 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
             <span>{tr(quando(s.inizio))} · {s.pilota_nome}</span>
             <span style={{ display: "flex", gap: 8 }}>
               <button className="b b-ghost" onClick={() => setAllievoId(s.pilota_id)}>{t("Scheda allievo")}</button>
-              <button className="b b-rosso" onClick={() => apriStanza({ id: s.id, allievoId: s.pilota_id, data: dataIso(new Date(s.inizio)), orario: quando(s.inizio).split(" · ")[1] })}>{t("Apri stanza")}</button>
+              <button className="b b-rosso" onClick={() => apriStanza({ id: s.id, allievoId: s.pilota_id, allievoNome: s.pilota_nome, data: dataIso(new Date(s.inizio)), orario: quando(s.inizio).split(" · ")[1],
+                  inizioIso: s.inizio, fineIso: s.fine, link: dati?.profilo?.link_sessione || null, live: true })}>{t("Apri stanza")}</button>
             </span>
           </div>
         ))}
@@ -5460,7 +5579,18 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
               <option value="b3">2.5k – 4k</option><option value="b4">{t("Sopra 4k")}</option>
             </select>
           </div>
-          <button className="b b-rosso b-lg" style={{ width: "100%" }} disabled={invio} onClick={salvaProfilo}>{t("Salva profilo")}</button>
+          <div className="campo">
+            <label htmlFor="plink">{t("Dove fai le sessioni")}</label>
+            <input id="plink" type="url" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={prof.link}
+                   placeholder="https://discord.gg/… · https://zoom.us/j/… · https://meet.google.com/…"
+                   onChange={(e) => setProf({ ...prof, link: e.target.value })} />
+            <p className="nota" style={{ marginTop: 6 }}>
+              {prof.link.trim() === "" ? t("Incolla il link fisso del tuo canale Discord, della tua stanza Zoom o di Google Meet. Lo vedono solo i piloti che hanno prenotato con te.")
+                : piattaformaDi(prof.link.trim()) ? <span style={{ color: "var(--verde)" }}>✓ {piattaformaDi(prof.link.trim())}</span>
+                : <span style={{ color: "var(--ambra)" }}>{t("Serve un link https:// di Discord, Zoom o Google Meet.")}</span>}
+            </p>
+          </div>
+          <button className="b b-rosso b-lg" style={{ width: "100%" }} disabled={invio || (prof.link.trim() !== "" && !piattaformaDi(prof.link.trim()))} onClick={salvaProfilo}>{t("Salva profilo")}</button>
         </div>
       )}
     </div>
@@ -7614,6 +7744,11 @@ export default function App() {
     esegui(() => api("POST", `/api/sessioni/${id}/sposta`, { corpo: { inizio: nuovoInizioIso }, idempotente: true })).catch(() => {});
   const cancellaLive = (id) => esegui(() => api("POST", `/api/sessioni/${id}/cancella`, { corpo: {}, idempotente: true })).catch(() => {});
   const noShowLive = (id) => esegui(() => api("POST", `/api/sessioni/${id}/contesta`, { corpo: { no_show: true, motivo: "" }, idempotente: true })).catch(() => {});
+  // dalla stanza: l'errore torna a chi chiama, che lo mostra lì
+  const confermaStanza = async (id) => {
+    await api("POST", `/api/sessioni/${id}/conferma`, { corpo: {}, idempotente: true });
+    await caricaPilota().catch(setErroreLive);
+  };
   const confermaLive = (id) => esegui(() => api("POST", `/api/sessioni/${id}/conferma`, { corpo: {}, idempotente: true })).catch(() => {});
   const sospendiLive = async (coachId) => {
     for (const p of prenotazioni.filter((x) => x.coachId === coachId && x.stato === "allocata"))
@@ -7809,6 +7944,7 @@ export default function App() {
                       spostaSessione={modoLive ? spostaLive : spostaSessione} cancellaSessione={modoLive ? cancellaLive : cancellaSessione}
                       sospendiTuttoConCoach={modoLive ? sospendiLive : sospendiTuttoConCoach} segnalaNoShow={modoLive ? noShowLive : segnalaNoShow}
                       confermaSessione={confermaLive} ricarica={() => caricaPilota().catch(setErroreLive)}
+                      confermaStanza={confermaStanza}
                       risolviContestazione={risolviContestazione} onTerminaSessione={onTerminaSessione}
                       apriAcquistoOre={apriAcquistoOre} apriCalendario={apriCalendarioAllocazione} />
           )}

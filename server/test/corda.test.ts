@@ -353,6 +353,31 @@ describe("rimborsi", () => {
   });
 });
 
+describe("link della sessione (Discord, Zoom, Meet)", () => {
+  it("il coach salva solo link delle tre piattaforme; il pilota lo vede sulle sue sessioni", async () => {
+    for (const cattivo of ["http://discord.gg/abc", "https://discord.gg.evil.com/x", "https://example.com/meet.google.com", "javascript:alert(1)", "https://user:pw@zoom.us/j/1"]) {
+      const r = await s.C("PUT", "/api/coach-area/profilo", { link_sessione: cattivo });
+      expect(r.status, cattivo).toBe(422);
+      expect(r.body.errore.codice).toBe("link_non_valido");
+    }
+    for (const buono of ["https://discord.gg/abc123", "https://us05web.zoom.us/j/123?pwd=x", "https://meet.google.com/abc-defg-hij"])
+      expect((await s.C("PUT", "/api/coach-area/profilo", { link_sessione: buono })).status, buono).toBe(200);
+    // salvare il resto del profilo non tocca il link
+    await s.C("PUT", "/api/coach-area/profilo", { bio: "Ciao" });
+    expect((await s.C("GET", "/api/coach-area/profilo")).body.link_sessione).toBe("https://meet.google.com/abc-defg-hij");
+
+    await compra(0);
+    await s.P("POST", "/api/pilota/sessioni", { coach_id: s.coach.utente.id, inizi: ["2026-12-09T17:00:00Z"] }, chiave());
+    const sess = (await s.P("GET", "/api/pilota/sessioni")).body;
+    expect(sess[0].coach_link).toBe("https://meet.google.com/abc-defg-hij");
+    // il link non è nel catalogo pubblico dei coach
+    expect(JSON.stringify((await s.P("GET", "/api/coach")).body)).not.toContain("meet.google.com");
+    // stringa vuota = nessun link
+    await s.C("PUT", "/api/coach-area/profilo", { link_sessione: "" });
+    expect((await s.P("GET", "/api/pilota/sessioni")).body[0].coach_link).toBeNull();
+  });
+});
+
 describe("guadagni di CORDA (admin)", () => {
   it("commissioni sulle sessioni svolte, costi Stripe, ore ancora da svolgere", async () => {
     expect((await s.P("GET", "/api/admin/guadagni")).status).toBe(403);

@@ -23,6 +23,19 @@ declare module "fastify" {
   interface FastifyRequest { utente?: Utente; token?: string }
 }
 
+/* Link della sessione: solo https e solo Discord, Zoom o Google Meet
+   (un link qualsiasi aprirebbe al pilota un sito scelto da altri). */
+export function piattaformaSessione(link: string): "discord" | "zoom" | "meet" | null {
+  let u: URL;
+  try { u = new URL(link); } catch { return null; }
+  if (u.protocol !== "https:" || u.username || u.password || u.port) return null;
+  const h = u.hostname.toLowerCase();
+  if (["discord.gg", "discord.com", "www.discord.com", "discordapp.com", "www.discordapp.com"].includes(h)) return "discord";
+  if (h === "zoom.us" || h.endsWith(".zoom.us")) return "zoom";
+  if (h === "meet.google.com") return "meet";
+  return null;
+}
+
 export type Dipendenze = { db: Db; gw: Gateway; cfg: Config; regole: Regole; adesso?: () => Date; invia?: Inviatore | null };
 
 const Uuid = z.string().uuid();
@@ -202,8 +215,10 @@ export async function creaApp(d: Dipendenze) {
     const r = await d.db.query(
       `select s.id, s.coach_id, u.nome as coach_nome, s.inizio, s.fine, s.stato, s.confermata_il, s.rif_finestra,
               (select m.tipo from movimento m where m.sessione_id = s.id and m.tipo like 'cancellazione%' limit 1) as cancellazione,
-              s.fine + make_interval(hours => $2) as conferma_automatica_il
-         from sessione s join utente u on u.id = s.coach_id where s.pilota_id = $1 order by s.inizio desc limit 200`, [u.id, d.regole.confermaAutomaticaOre]);
+              s.fine + make_interval(hours => $2) as conferma_automatica_il,
+              pc.link_sessione as coach_link
+         from sessione s join utente u on u.id = s.coach_id join profilo_coach pc on pc.utente_id = s.coach_id
+        where s.pilota_id = $1 order by s.inizio desc limit 200`, [u.id, d.regole.confermaAutomaticaOre]);
     return r.rows;
   });
   app.post("/api/pilota/sessioni", async (req, rep) => {
@@ -302,18 +317,28 @@ export async function creaApp(d: Dipendenze) {
     const u = conRuolo(req, "coach");
     const r = await d.db.query(
       `select bio, vetture, lingue, fascia_dichiarata, candidatura, nome_fiscale, codice_fiscale, partita_iva, indirizzo, paese,
-              stripe_verifica, stripe_trasferimenti_attivi from profilo_coach where utente_id = $1`, [u.id]);
+              stripe_verifica, stripe_trasferimenti_attivi, link_sessione from profilo_coach where utente_id = $1`, [u.id]);
     return r.rows[0];
   });
   app.put("/api/coach-area/profilo", async (req) => {
     const u = conRuolo(req, "coach");
     const Lista = z.array(z.string().trim().min(1).max(100)).max(50);
     const b = leggi(z.object({ bio: z.string().max(4000).optional(), vetture: Lista.optional(), lingue: Lista.optional(),
-      fascia_dichiarata: z.string().max(10).nullable().optional() }), req.body);
+      fascia_dichiarata: z.string().max(10).nullable().optional(),
+      // stringa vuota o null = nessun link
+      link_sessione: z.string().trim().max(300).nullable().optional() }), req.body);
+    let link: string | null | undefined = undefined;
+    if (b.link_sessione !== undefined) {
+      link = b.link_sessione ? b.link_sessione : null;
+      if (link && !piattaformaSessione(link))
+        throw err.regola("link_non_valido", "Il link deve essere di Discord, Zoom o Google Meet e iniziare con https://.",
+          "Copia il link d'invito dalla piattaforma, per esempio https://discord.gg/…, https://zoom.us/j/… o https://meet.google.com/….");
+    }
     await d.db.query(
       `update profilo_coach set bio = coalesce($2, bio), vetture = coalesce($3, vetture), lingue = coalesce($4, lingue),
-              fascia_dichiarata = coalesce($5, fascia_dichiarata) where utente_id = $1`,
-      [u.id, b.bio ?? null, b.vetture ?? null, b.lingue ?? null, b.fascia_dichiarata ?? null]);
+              fascia_dichiarata = coalesce($5, fascia_dichiarata),
+              link_sessione = case when $6 then $7 else link_sessione end where utente_id = $1`,
+      [u.id, b.bio ?? null, b.vetture ?? null, b.lingue ?? null, b.fascia_dichiarata ?? null, link !== undefined, link ?? null]);
     return { ok: true };
   });
 

@@ -31,7 +31,7 @@ export function adattaCoach(c: CoachServer) {
 
 export type SessioneServer = {
   id: string; coach_id: string; coach_nome: string; inizio: string; fine: string; stato: string;
-  rif_finestra: string; cancellazione: string | null; conferma_automatica_il: string;
+  rif_finestra: string; cancellazione: string | null; conferma_automatica_il: string; coach_link?: string | null;
 };
 
 /* Sessione del server nella forma delle prenotazioni del Percorso.
@@ -47,7 +47,8 @@ export function adattaSessione(s: SessioneServer, ora = new Date()) {
   if (!stato) return null;
   return {
     id: s.id, coachId: s.coach_id, coachNome: s.coach_nome, data: isoLocale(inizio), orario: oraLocale(inizio), ore: 1,
-    stato, inizioIso: s.inizio, rifFinestra: s.rif_finestra, confermaAutomaticaIl: s.conferma_automatica_il, live: true,
+    stato, inizioIso: s.inizio, fineIso: s.fine, rifFinestra: s.rif_finestra, confermaAutomaticaIl: s.conferma_automatica_il,
+    coachLink: s.coach_link ?? null, live: true,
   };
 }
 
