@@ -50,7 +50,7 @@ services:
         sync: false
       # archivio file (Cloudflare R2): chiavi solo qui, mai nel repository
       - key: R2_BUCKET
-        value: "corda-file"
+        value: "cordafile"
       - key: R2_ACCOUNT_ID
         sync: false
       - key: R2_ACCESS_KEY_ID
