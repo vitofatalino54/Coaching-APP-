@@ -2,6 +2,9 @@
 # Configurazione DI PROVA: piani gratuiti, Stripe solo sandbox, coach
 # approvati automaticamente. Le chiavi Stripe non stanno qui: Render le chiede
 # alla creazione (sync: false) e le tiene nelle sue impostazioni.
+# Gli indirizzi pubblici sono scritti per esteso: la proprietà "host" di
+# fromService dà il nome sulla rete privata di Render, che il browser non
+# raggiunge.
 databases:
   - name: corda-db
     plan: free
@@ -27,15 +30,9 @@ services:
           name: corda-db
           property: connectionString
       - key: APP_URL
-        fromService:
-          type: web
-          name: corda-sito
-          property: host
+        value: "https://corda-sito.onrender.com"
       - key: CORS_ORIGINS
-        fromService:
-          type: web
-          name: corda-sito
-          property: host
+        value: "https://corda-sito.onrender.com"
       - key: TRUST_PROXY
         value: "true"
       - key: LAVORI_INTERNI
@@ -64,7 +61,4 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: VITE_API_URL
-        fromService:
-          type: web
-          name: corda-api
-          property: host
+        value: "https://corda-api.onrender.com"
