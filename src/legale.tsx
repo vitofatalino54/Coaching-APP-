@@ -18,7 +18,7 @@ export const TITOLARE = {
   nome: "[Nome e cognome o ragione sociale del titolare]",
   sede: "[Indirizzo completo]",
   piva: "[Partita IVA]",
-  email: "[Email di contatto]",
+  email: "info@cordaracingacademy.com",
   pec: "[PEC, se presente]",
 };
 
