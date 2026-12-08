@@ -6,6 +6,7 @@ import { creaApp } from "./http/app.js";
 import { eseguiLavori } from "./jobs/tutti.js";
 import { inviatoreResend } from "./email/invio.js";
 import { concediAdmin } from "./auth/auth.js";
+import { archivioR2 } from "./archivio/archivio.js";
 
 const cfg = leggiConfig();
 await migra(cfg.DATABASE_URL);
@@ -14,7 +15,11 @@ const gw = cfg.STRIPE_SECRET_KEY ? gatewayStripe(cfg.STRIPE_SECRET_KEY) : gatewa
 const regole = regoleDa(cfg);
 const invia = cfg.RESEND_API_KEY ? inviatoreResend(cfg.RESEND_API_KEY, cfg.EMAIL_MITTENTE) : null;
 await concediAdmin(db, cfg.ADMIN_EMAILS);
-const app = await creaApp({ db, gw, cfg, regole, invia });
+const archivio = cfg.R2_ACCOUNT_ID && cfg.R2_ACCESS_KEY_ID && cfg.R2_SECRET_ACCESS_KEY && cfg.R2_BUCKET
+  ? archivioR2({ accountId: cfg.R2_ACCOUNT_ID, chiaveId: cfg.R2_ACCESS_KEY_ID, segreto: cfg.R2_SECRET_ACCESS_KEY, bucket: cfg.R2_BUCKET })
+  : null;
+if (!archivio) console.log("archivio file spento: mancano le variabili R2_*");
+const app = await creaApp({ db, gw, cfg, regole, invia, archivio });
 await app.listen({ port: cfg.PORT, host: "0.0.0.0" });
 
 if (cfg.LAVORI_INTERNI) {

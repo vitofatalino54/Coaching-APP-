@@ -13,6 +13,7 @@ import { migra } from "../src/migrate.js";
 import { creaApp } from "../src/http/app.js";
 import type { Gateway } from "../src/stripe/gateway.js";
 import { concediAdmin } from "../src/auth/auth.js";
+import { ArchivioFinto } from "../src/archivio/archivio.js";
 
 if (process.env.NODE_ENV === "production") throw new Error("dev-finto non va mai usato in produzione");
 const SEGRETO = "whsec_solo_sviluppo_locale";
@@ -38,8 +39,22 @@ const gw: Gateway = {
 // email: in sviluppo non si spediscono, si scrivono nel log (link compresi)
 const posta: Array<{ a: string; oggetto: string; testo: string }> = [];
 const invia = async (e: { a: string; oggetto: string; testo: string }) => { posta.push(e); console.log(`\n📧 a ${e.a}: ${e.oggetto}\n${e.testo}\n`); };
-const app = await creaApp({ db, gw, cfg, regole: regoleDa(cfg), invia });
+// archivio file in memoria: il browser fa PUT e GET su /__archivio come farebbe con R2
+const archivio = new ArchivioFinto(base);
+const app = await creaApp({ db, gw, cfg, regole: regoleDa(cfg), invia, archivio });
 app.get("/__posta", async () => posta);
+await app.register(async (sub) => {
+  sub.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: 600 * 1024 * 1024 }, (_r, body, done) => done(null, body));
+  sub.put("/__archivio/:chiave", async (req, rep) => {
+    archivio.oggetti.set((req.params as any).chiave, { tipo: String(req.headers["content-type"] ?? ""), dati: req.body as Buffer });
+    return rep.status(200).send();
+  });
+  sub.get("/__archivio/:chiave", async (req, rep) => {
+    const o = archivio.oggetti.get((req.params as any).chiave);
+    if (!o) return rep.status(404).send();
+    return rep.type(o.tipo || "application/octet-stream").send(o.dati);
+  });
+});
 
 const firma = (corpo: string) => {
   const t = Math.floor(Date.now() / 1000);

@@ -59,6 +59,11 @@ const Schema = z.object({
   AVVISO_CONFERMA_ORE_PRIMA: z.coerce.number().int().positive().default(24),
   GIORNI_LAVORATIVI_LIQUIDAZIONE: z.coerce.number().int().positive().default(3),
   RECESSO_GIORNI: z.coerce.number().int().min(0).default(14),
+  // archivio file (Cloudflare R2): senza queste variabili l'archivio è spento
+  R2_ACCOUNT_ID: z.string().default(""),
+  R2_ACCESS_KEY_ID: z.string().default(""),
+  R2_SECRET_ACCESS_KEY: z.string().default(""),
+  R2_BUCKET: z.string().default(""),
 });
 
 export type Config = z.infer<typeof Schema>;

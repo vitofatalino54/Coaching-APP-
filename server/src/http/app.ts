@@ -18,6 +18,8 @@ import { creditoPilota, oreTotaliPilota, portafoglioPilota } from "../domain/reg
 import { estrattoCoach } from "../domain/liquidazioni.js";
 import { FirmaNonValida, trattaEvento, verificaFirma } from "../stripe/webhook.js";
 import { inviaNotifiche, type Inviatore } from "../email/invio.js";
+import type { Archivio } from "../archivio/archivio.js";
+import { registraMateriali } from "./materiali.js";
 
 declare module "fastify" {
   interface FastifyRequest { utente?: Utente; token?: string }
@@ -36,7 +38,7 @@ export function piattaformaSessione(link: string): "discord" | "zoom" | "meet" |
   return null;
 }
 
-export type Dipendenze = { db: Db; gw: Gateway; cfg: Config; regole: Regole; adesso?: () => Date; invia?: Inviatore | null };
+export type Dipendenze = { db: Db; gw: Gateway; cfg: Config; regole: Regole; adesso?: () => Date; invia?: Inviatore | null; archivio?: Archivio | null };
 
 const Uuid = z.string().uuid();
 const Istante = z.string().datetime({ offset: true }).transform((s) => new Date(s));
@@ -650,6 +652,8 @@ export async function creaApp(d: Dipendenze) {
       return { ricevuto: true, esito };
     });
   });
+
+  registraMateriali(app, { db: d.db, archivio: d.archivio ?? null, adesso, io, conRuolo });
 
   /* Regole correnti, pubbliche: il front-end le mostra, non le decide. */
   app.get("/api/regole", async () => ({

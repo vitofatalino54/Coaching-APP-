@@ -1263,6 +1263,36 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .homeNumVal{font-size:22px;font-weight:700;font-variation-settings:"wdth" 112;line-height:1.15}
 .homeNumNota{font-size:13px;color:var(--grigio2)}
 .homeGriglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+/* materiali: pagina della settimana e archivio file */
+.post{border-top:1px solid var(--bordo);padding:16px 0}
+.post:first-child{border-top:0;padding-top:0}
+.postMeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.postMeta .chip{margin:0}
+.chipRiservato{border-color:var(--ambra);color:var(--ambra)}
+.postData{font-family:var(--fT);font-size:11px;color:var(--grigio);margin-left:auto;white-space:nowrap}
+.postTitolo{font-size:18px;margin:10px 0 6px;color:var(--bianco);overflow-wrap:anywhere}
+.postTesto{white-space:pre-wrap;line-height:1.6;font-size:14px;color:var(--grigio2);overflow-wrap:anywhere}
+.postImmagini{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:12px}
+.postImg{all:unset;box-sizing:border-box;position:relative;display:block;aspect-ratio:16/10;background:var(--nero3);cursor:zoom-in;overflow:hidden;border:1px solid var(--bordo)}
+.postImg img{width:100%;height:100%;object-fit:cover;display:block}
+.togliImg{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.75);color:#fff;font-size:18px;cursor:pointer}
+.imgGrande{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+.imgGrande img{max-width:100%;max-height:80vh;object-fit:contain}
+.videoYt{position:relative;aspect-ratio:16/9;margin-top:12px;background:#000}
+.videoYt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.progresso{height:8px;background:var(--nero3);border:1px solid var(--bordo);margin:10px 0;overflow:hidden}
+.progresso span{display:block;height:100%;background:var(--blu2);transition:width .2s}
+.sceltaVis{border:0;padding:0;margin:0 0 14px}
+.sceltaVis legend{font-family:var(--fT);font-size:14px;font-weight:600;color:var(--grigio2);margin-bottom:6px}
+.sceltaVis label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13.5px;line-height:1.5;cursor:pointer}
+.sceltaVis input{margin-top:3px;width:18px;height:18px;flex:none}
+.rigaFile{gap:12px}
+.rigaFile > span:last-child{flex:none}
+.rigaFile .b{white-space:nowrap}
+.rigaFileTesto{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
+.errCampo{display:block;color:var(--rosso2);font-size:12.5px;margin-top:4px}
+.linkBtn{all:unset;cursor:pointer;color:var(--grigio);font-size:12.5px;text-decoration:underline;margin-top:10px;display:inline-block}
+.segnala{margin-top:10px}
 .homeCartella{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;gap:6px;
   padding:16px 40px 16px 16px;background:var(--nero2);border:1px solid var(--bordo);min-height:96px}
 .homeCartella:hover,.homeCartella:focus-visible{border-color:var(--viola)}
@@ -2269,10 +2299,10 @@ function AdminLive() {
   const [invio, setInvio] = useState(false);
   const carica = async () => {
     try {
-      const [candidature, contestazioni, riepilogo, guadagni] = await Promise.all([
+      const [candidature, contestazioni, riepilogo, guadagni, segnalazioni] = await Promise.all([
         api("GET", "/api/admin/candidature"), api("GET", "/api/admin/contestazioni"), api("GET", "/api/admin/riepilogo"),
-        api("GET", "/api/admin/guadagni")]);
-      setD({ candidature, contestazioni, riepilogo, guadagni });
+        api("GET", "/api/admin/guadagni"), api("GET", "/api/admin/segnalazioni")]);
+      setD({ candidature, contestazioni, riepilogo, guadagni, segnalazioni });
     } catch (e) { setErrore(e); }
   };
   useEffect(() => { carica(); }, []);
@@ -2333,6 +2363,8 @@ function AdminLive() {
               </div>
             ))}
           </div>
+
+          <ContenutiSegnalati lista={d.segnalazioni} invio={invio} azione={azione} />
 
           <div className="stit"><span>{t("Ultimi acquisti")}</span></div>
           <div className="blocco" style={{ marginBottom: 40 }}>
@@ -2771,6 +2803,8 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
           )}
         </div>
       )}
+
+      {modoLive && c.live && <PaginaCoachPubblica coachId={c.id} nome={c.nome} />}
 
       <div className="stit"><span>{t("Risultati allievi · 90 giorni")}</span><span>{t("agg.")}{" "}{tr(c.agg)}</span></div>
       <div className="blocco">
@@ -5125,6 +5159,7 @@ function HomePilota({ nome, walletPerCoach, prenotazioni, note, vai }) {
       <HomeCartelle voci={[
         { k: "cerca", titolo: t("Cerca coach"), desc: t("Trova il coach giusto per il tuo livello, le tue vetture e le tue gare."), vai: () => vai("cerca") },
         { k: "percorso", titolo: t("Il mio percorso"), desc: t("Sessioni, ore, note e compiti del coach, messaggi."), conta: future.length || null, vai: () => vai("percorso") },
+        ...(modoLive ? [{ k: "materiali", titolo: t("Materiali"), desc: t("Setup, giri, replay e telemetria che i tuoi coach condividono con te."), vai: () => vai("materiali") }] : []),
         { k: "risultati", titolo: t("I miei risultati"), desc: t("Come stanno andando iRating e gare nel tempo."), vai: () => vai("risultati") },
         { k: "scheda", titolo: t("Scheda Pilota"), desc: t("Il tuo profilo: obiettivi, disponibilità, postazione."), vai: () => vai("scheda") },
       ]} />
@@ -5138,6 +5173,10 @@ const cartelleCoach = (vai, conta: any = {}) => [
   { k: "agenda", titolo: t("Agenda"), desc: t("Le ore in cui gli allievi possono prenotarti."), vai: () => vai("agenda") },
   { k: "offerte", titolo: t("Offerte"), desc: t("I pacchetti di ore che vendi e i loro prezzi."), vai: () => vai("offerte") },
   { k: "profilo", titolo: t("Profilo"), desc: t("La tua pagina pubblica: presentazione, vetture, lingue."), vai: () => vai("profilo") },
+  ...(modoLive ? [
+    { k: "pagina", titolo: t("Questa settimana"), desc: t("Consigli della settimana, onboard e immagini: per tutti o solo per gli allievi."), vai: () => vai("pagina") },
+    { k: "file", titolo: t("File"), desc: t("Setup, giri, replay e telemetria da condividere con gli allievi."), vai: () => vai("file") },
+  ] : []),
   { k: "messaggi", titolo: t("Messaggi"), desc: t("Le conversazioni con i tuoi allievi."), vai: () => vai("messaggi") },
   { k: "compensi", titolo: t("Compensi"), desc: t("Quanto hai maturato, i trasferimenti e il collegamento a Stripe."), vai: () => vai("compensi") },
   { k: "risultati", titolo: t("Risultati"), desc: t("I progressi dei tuoi allievi."), vai: () => vai("risultati") },
@@ -5287,6 +5326,488 @@ const offerteDaServer = (righe) => {
   const sostituite = new Set(righe.map((x) => x.sostituisce).filter(Boolean));
   return righe.filter((x) => !sostituite.has(x.id)).map((x) => ({ id: x.id, nome: x.nome, ore: x.ore, prezzo: x.prezzo_cents / 100, attiva: x.attiva }));
 };
+
+/* ------------------------------ MATERIALI: archivio file e pagina della settimana ------------------------------ */
+/* I file vanno direttamente all'archivio (R2) con un indirizzo firmato dal
+   server; il server poi controlla che siano arrivati interi. */
+
+const CARTELLE_FILE = [
+  { k: "setup", nome: "Setup", desc: "File di setup (.sto, .json, .ini)" },
+  { k: "giri", nome: "Giri", desc: "Giri di riferimento (.olap, .blap, .csv)" },
+  { k: "replay", nome: "Replay", desc: "Replay (.rpy, .acreplay)" },
+  { k: "telemetria", nome: "Telemetria", desc: "Telemetria (.ibt, .ld, .csv)" },
+  { k: "documenti", nome: "Documenti", desc: "PDF, immagini, appunti" },
+];
+const nomeCartella = (k) => tr((CARTELLE_FILE.find((c) => c.k === k) || { nome: k }).nome);
+
+function pesoFile(b) {
+  const n = Number(b) || 0;
+  if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toLocaleString(locale(), { maximumFractionDigits: 2 })} GB`;
+  if (n >= 1024 ** 2) return `${(n / 1024 ** 2).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`;
+  return `${Math.max(1, Math.round(n / 1024)).toLocaleString(locale())} KB`;
+}
+
+function putConProgresso(url, file, tipo, onProg) {
+  return new Promise((ok, ko) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", url);
+    x.setRequestHeader("Content-Type", tipo);
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onProg(e.loaded / e.total); };
+    x.onload = () => (x.status >= 200 && x.status < 300 ? ok(null)
+      : ko({ cosa: t("Il caricamento non è riuscito."), azione: t("Riprova tra poco; se il file è molto grande usa una connessione Wi-Fi.") }));
+    x.onerror = () => ko({ cosa: t("Il caricamento si è interrotto."), azione: t("Controlla la connessione e riprova.") });
+    x.send(file);
+  });
+}
+
+/* prenota → carica → completa */
+async function caricaFile(percorso, corpo, file, onProg) {
+  const p = await api("POST", percorso, { corpo: { ...corpo, nome_file: file.name, dimensione: file.size } });
+  await putConProgresso(p.url_caricamento, file, p.tipo, onProg);
+  await api("POST", `/api/coach-area/file/${p.id}/completa`);
+  return p.id;
+}
+
+/* scarica: il server dà un indirizzo valido pochi minuti */
+async function scaricaDa(percorso) {
+  const r = await api("GET", percorso);
+  window.location.assign(r.url);
+}
+
+function BarraProgresso({ valore, etichetta }) {
+  return (
+    <div className="progresso" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(valore * 100)} aria-label={etichetta}>
+      <span style={{ width: `${Math.round(valore * 100)}%` }} />
+    </div>
+  );
+}
+
+function VideoYoutube({ id, titolo }) {
+  return (
+    <div className="videoYt">
+      <iframe src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`} title={titolo || "YouTube"} loading="lazy"
+              allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+    </div>
+  );
+}
+
+/* Un post della pagina settimanale, come lo vede chi lo legge. */
+function PostSettimana({ p, azioni = anyOf(null) }) {
+  const [grande, setGrande] = useState(anyOf(null));
+  return (
+    <article className="post">
+      <div className="postMeta">
+        {p.settimana && <span className="chip">{p.settimana}</span>}
+        {p.serie && <span className="chip">{p.serie}</span>}
+        {p.pista && <span className="chip">{p.pista}</span>}
+        <span className={`chip ${p.visibilita === "allievi" ? "chipRiservato" : ""}`}>{p.visibilita === "allievi" ? t("Solo allievi") : t("Pubblico")}</span>
+        <span className="postData">{tr(fmtData(dataIso(new Date(p.creato_il))))}</span>
+      </div>
+      <h3 className="postTitolo">{p.titolo}</h3>
+      {p.testo && <p className="postTesto">{p.testo}</p>}
+      {p.immagini?.length > 0 && (
+        <div className="postImmagini">
+          {p.immagini.map((i) => i.url && (
+            <button key={i.id} className="postImg" onClick={() => setGrande(i)} aria-label={t("Ingrandisci {0}", i.nome_file)}>
+              <img src={i.url} alt={i.nome_file} loading="lazy" />
+            </button>
+          ))}
+        </div>
+      )}
+      {p.video_yt && <VideoYoutube id={p.video_yt} titolo={p.titolo} />}
+      {azioni}
+      {grande && (
+        <div className="imgGrande" role="dialog" aria-label={grande.nome_file} onClick={() => setGrande(null)}>
+          <img src={grande.url} alt={grande.nome_file} />
+          <button className="b b-ghost" onClick={() => setGrande(null)}>{t("Chiudi")}</button>
+        </div>
+      )}
+    </article>
+  );
+}
+
+/* Segnalazione di un contenuto inadatto (va all'amministratore). */
+function Segnala({ postId = "", fileId = "" }) {
+  const [aperto, setAperto] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const [stato, setStato] = useState(anyOf(null)); // null | "invio" | "fatto" | errore
+  if (stato === "fatto") return <p className="nota">{t("Grazie: la segnalazione è arrivata a CORDA.")}</p>;
+  if (!aperto) return <button className="linkBtn" onClick={() => setAperto(true)}>{t("Segnala un problema")}</button>;
+  return (
+    <div className="segnala">
+      {stato && stato !== "invio" && <ErroreBox e={stato} onChiudi={() => setStato(null)} />}
+      <div className="campo">
+        <label htmlFor={`segn-${postId || fileId}`}>{t("Cosa c'è che non va?")}</label>
+        <textarea id={`segn-${postId || fileId}`} value={motivo} maxLength={1000} onChange={(e) => setMotivo(e.target.value)} />
+      </div>
+      <div style={{ display: "flex", gap: 10 }}>
+        <button className="b b-rosso" disabled={stato === "invio" || motivo.trim().length < 3} onClick={async () => {
+          setStato("invio");
+          try { await api("POST", "/api/segnalazioni", { corpo: { ...(postId ? { post_id: postId } : { file_id: fileId }), motivo: motivo.trim() } }); setStato("fatto"); }
+          catch (e) { setStato(e); }
+        }}>{t("Invia segnalazione")}</button>
+        <button className="b b-ghost" onClick={() => { setAperto(false); setStato(null); }}>{t("Annulla")}</button>
+      </div>
+    </div>
+  );
+}
+
+/* Nella scheda del coach: la sua pagina della settimana. */
+function PaginaCoachPubblica({ coachId, nome }) {
+  const [d, setD] = useState(anyOf(null));
+  const [errore, setErrore] = useState(anyOf(null));
+  useEffect(() => {
+    setD(null);
+    api("GET", `/api/coach/${coachId}/post`).then(setD).catch(setErrore);
+  }, [coachId]);
+  if (errore) return <ErroreBox e={errore} onChiudi={() => setErrore(null)} />;
+  if (!d) return null;
+  return (
+    <>
+      <div className="stit"><span>{t("Questa settimana con {0}", nome)}</span><span>{tr(d.post.length)}</span></div>
+      <div className="blocco">
+        {d.post.length === 0 && <VuotoEsplicito>{t("Il coach non ha ancora pubblicato niente.")}</VuotoEsplicito>}
+        {d.post.map((p) => <PostSettimana key={p.id} p={p} azioni={<Segnala postId={p.id} />} />)}
+        {!d.allievo && <p className="nota">{t("Gli allievi di {0} vedono anche i contenuti riservati: setup, consigli e analisi della settimana.", nome)}</p>}
+      </div>
+    </>
+  );
+}
+
+/* Coach: editor della pagina della settimana. */
+function CoachPagina() {
+  const stagione = CALENDARI[0];
+  const vuoto = { id: "", titolo: "", testo: "", serieId: "", settimana: "", pista: "", video: "", visibilita: "pubblico", immagini: [] };
+  const [posts, setPosts] = useState(anyOf(null));
+  const [attivo, setAttivo] = useState(true);
+  const [bozza, setBozza] = useState(anyOf(null));
+  const [errore, setErrore] = useState(anyOf(null));
+  const [esito, setEsito] = useState("");
+  const [invio, setInvio] = useState(false);
+  const [prog, setProg] = useState(anyOf(null)); // { nome, valore }
+  const carica = async () => { const r = await api("GET", "/api/coach-area/post"); setPosts(r.post); setAttivo(r.archivio_attivo); return r.post; };
+  useEffect(() => { carica().catch(setErrore); }, []);
+  const prova = async (fn, msg = "") => {
+    setErrore(null); setEsito(""); setInvio(true);
+    try { await fn(); if (msg) setEsito(msg); } catch (e) { setErrore(e); } finally { setInvio(false); setProg(null); }
+  };
+  const serie = stagione.serie.find((s) => s.id === bozza?.serieId);
+  const scegliSerie = (id) => {
+    const s = stagione.serie.find((x) => x.id === id);
+    if (!s) return setBozza({ ...bozza, serieId: "", settimana: "", pista: "" });
+    const i = Math.max(0, settimanaInCorso(s));
+    setBozza({ ...bozza, serieId: id, settimana: String(s.sett[i][0]), pista: s.sett[i][2] });
+  };
+  const scegliSettimana = (n) => {
+    const w = serie?.sett.find((x) => String(x[0]) === n);
+    setBozza({ ...bozza, settimana: n, pista: w ? w[2] : bozza.pista });
+  };
+  const apri = (p) => {
+    if (!p) return setBozza({ ...vuoto });
+    const s = stagione.serie.find((x) => x.nome === p.serie);
+    setBozza({ id: p.id, titolo: p.titolo, testo: p.testo || "", serieId: s?.id || "", serieLibera: s ? "" : p.serie || "",
+      settimana: (p.settimana || "").replace(/^\D+/, ""), pista: p.pista || "", video: p.video_yt ? `https://youtu.be/${p.video_yt}` : "",
+      visibilita: p.visibilita, immagini: p.immagini || [] });
+  };
+  const salva = (nuoveImmagini) => prova(async () => {
+    const corpo = { titolo: bozza.titolo.trim(), testo: bozza.testo, serie: serie?.nome || bozza.serieLibera || "", pista: bozza.pista.trim(),
+      settimana: bozza.settimana ? t("Settimana {0}", bozza.settimana) : "", video: bozza.video.trim() || undefined, visibilita: bozza.visibilita };
+    const p = bozza.id ? await api("PUT", `/api/coach-area/post/${bozza.id}`, { corpo }) : await api("POST", "/api/coach-area/post", { corpo });
+    for (const f of nuoveImmagini || []) {
+      setProg({ nome: f.name, valore: 0 });
+      await caricaFile(`/api/coach-area/post/${p.id}/immagini`, {}, f, (v) => setProg({ nome: f.name, valore: v }));
+    }
+    const lista = await carica();
+    if (nuoveImmagini?.length) apri(lista.find((x) => x.id === p.id)); else setBozza(null);
+  }, bozza.id ? t("Post aggiornato.") : t("Post pubblicato."));
+  const togliImmagine = (img) => prova(async () => {
+    await api("DELETE", `/api/coach-area/file/${img.id}`);
+    setBozza({ ...bozza, immagini: bozza.immagini.filter((i) => i.id !== img.id) });
+    await carica();
+  });
+  const elimina = (p) => {
+    if (!window.confirm(t("Eliminare \"{0}\"? Non si può annullare.", p.titolo))) return;
+    prova(async () => { await api("DELETE", `/api/coach-area/post/${p.id}`); await carica(); setBozza(null); }, t("Post eliminato."));
+  };
+
+  const avvisi = (<>{errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}{esito && <div className="notaBox" role="status"><p>{esito}</p></div>}</>);
+  if (!posts && !errore) return <Caricamento />;
+
+  if (bozza) {
+    const idVideo = bozza.video.trim();
+    return (
+      <div className="w colonna">
+        <button className="indietro" onClick={() => setBozza(null)}>{t("← Torna a Questa settimana")}</button>
+        <div className="paginaTesta"><h1 className="paginaTitolo">{bozza.id ? t("Modifica post") : t("Nuovo post")}</h1></div>
+        {avvisi}
+        <div className="blocco">
+          <div className="campo"><label htmlFor="ptit">{t("Titolo")}</label>
+            <input id="ptit" value={bozza.titolo} maxLength={120} placeholder={t("Es. Spa: dove si guadagna in curva 1")} onChange={(e) => setBozza({ ...bozza, titolo: e.target.value })} /></div>
+          <div className="campo"><label htmlFor="pserie">{t("Serie ({0})", stagione.nome)}</label>
+            <SelectSerie id="pserie" stagione={stagione} value={bozza.serieId} onChange={scegliSerie} vuota={t("Nessuna serie in particolare")} /></div>
+          {serie && (
+            <div className="campo"><label htmlFor="psett">{t("Settimana")}</label>
+              <select id="psett" value={bozza.settimana} onChange={(e) => scegliSettimana(e.target.value)}>
+                {serie.sett.map(([n, data, pista]) => <option key={n} value={String(n)}>{t("Settimana {0}", n)} · {tr(fmtData(data))} · {pista}</option>)}
+              </select></div>
+          )}
+          <div className="campo"><label htmlFor="ppista">{t("Pista")}</label>
+            <input id="ppista" value={bozza.pista} maxLength={120} onChange={(e) => setBozza({ ...bozza, pista: e.target.value })} /></div>
+          <div className="campo"><label htmlFor="ptesto">{t("Testo")}</label>
+            <textarea id="ptesto" rows={8} value={bozza.testo} maxLength={8000} placeholder={t("Punti di staccata, traiettorie, tempi di riferimento, errori da evitare…")}
+                      onChange={(e) => setBozza({ ...bozza, testo: e.target.value })} /></div>
+          <div className="campo"><label htmlFor="pvideo">{t("Video YouTube (facoltativo)")}</label>
+            <input id="pvideo" inputMode="url" value={bozza.video} placeholder="https://youtu.be/…" onChange={(e) => setBozza({ ...bozza, video: e.target.value })} />
+            <span className="nota" style={{ marginTop: 4 }}>{t("Carica l'onboard su YouTube (anche come \"non in elenco\") e incolla qui il link.")}</span></div>
+          <fieldset className="campo sceltaVis">
+            <legend>{t("Chi lo vede")}</legend>
+            <label><input type="radio" name="pvis" checked={bozza.visibilita === "pubblico"} onChange={() => setBozza({ ...bozza, visibilita: "pubblico" })} />
+              <span><b>{t("Tutti")}</b> — {t("compare nella tua scheda: è anche pubblicità.")}</span></label>
+            <label><input type="radio" name="pvis" checked={bozza.visibilita === "allievi"} onChange={() => setBozza({ ...bozza, visibilita: "allievi" })} />
+              <span><b>{t("Solo i tuoi allievi")}</b> — {t("chi ha ore con te o una sessione negli ultimi 60 giorni.")}</span></label>
+          </fieldset>
+
+          <div className="campo"><label htmlFor="pimg">{t("Immagini (fino a 6, max 10 MB l'una)")}</label>
+            {bozza.immagini.length > 0 && (
+              <div className="postImmagini" style={{ marginBottom: 8 }}>
+                {bozza.immagini.map((i) => (
+                  <div key={i.id} className="postImg">
+                    {i.url && <img src={i.url} alt={i.nome_file} />}
+                    <button className="togliImg" disabled={invio} onClick={() => togliImmagine(i)} aria-label={t("Togli {0}", i.nome_file)}>×</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {attivo ? (
+              <input id="pimg" type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={invio || !bozza.titolo.trim()}
+                     onChange={(e) => { const fs = Array.from(e.target.files || []); e.target.value = ""; if (fs.length) salva(fs); }} />
+            ) : <span className="nota">{t("Le immagini saranno disponibili appena l'archivio file è attivo.")}</span>}
+            {attivo && !bozza.titolo.trim() && <span className="nota">{t("Scrivi prima il titolo.")}</span>}
+          </div>
+          {prog && <BarraProgresso valore={prog.valore} etichetta={t("Caricamento di {0}", prog.nome)} />}
+          {idVideo && <p className="nota">{t("Anteprima del video dopo il salvataggio.")}</p>}
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
+            <button className="b b-rosso" disabled={invio || !bozza.titolo.trim()} onClick={() => salva([])}>{bozza.id ? t("Salva modifiche") : t("Pubblica")}</button>
+            {bozza.id && <button className="b b-ghost" disabled={invio} onClick={() => elimina(bozza)}>{t("Elimina post")}</button>}
+          </div>
+        </div>
+        <div style={{ height: 40 }} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="w colonna">
+      <div className="paginaTesta"><h1 className="paginaTitolo">{t("Questa settimana")}</h1><span className="paginaConta">{t("Consigli della settimana, onboard, immagini")}</span></div>
+      {avvisi}
+      <div className="notaBox"><p>{t("Quello che pubblichi qui compare nella tua scheda. I post \"Tutti\" li vede ogni pilota che cerca un coach; quelli \"Solo allievi\" solo chi ha ore con te o una sessione negli ultimi 60 giorni.")}</p></div>
+      <button className="b b-rosso" style={{ marginTop: 14 }} onClick={() => apri(null)}>{t("Nuovo post")}</button>
+      <div className="stit"><span>{t("Pubblicati")}</span><span>{tr(posts.length)}</span></div>
+      <div className="blocco" style={{ marginBottom: 40 }}>
+        {posts.length === 0 && <VuotoEsplicito>{t("Ancora nessun post. Inizia dalla serie che segui questa settimana.")}</VuotoEsplicito>}
+        {posts.map((p) => (
+          <PostSettimana key={p.id} p={p} azioni={
+            <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+              <button className="b b-ghost" onClick={() => apri(p)}>{t("Modifica")}</button>
+              <button className="b b-ghost" onClick={() => elimina(p)}>{t("Elimina")}</button>
+            </div>} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* Coach: archivio file condiviso con gli allievi. */
+function CoachFile({ allievi }) {
+  const [d, setD] = useState(anyOf(null));
+  const [errore, setErrore] = useState(anyOf(null));
+  const [esito, setEsito] = useState("");
+  const [invio, setInvio] = useState(false);
+  const [prog, setProg] = useState(anyOf(null));
+  const [file, setFile] = useState(anyOf(null));
+  const [f, setF] = useState({ cartella: "setup", titolo: "", auto: "", pista: "", visibilita: "allievi", pilota_id: "" });
+  const [filtro, setFiltro] = useState("");
+  const inputRef = useRef(anyOf(null));
+  const carica = async () => setD(await api("GET", "/api/coach-area/file"));
+  useEffect(() => { carica().catch(setErrore); }, []);
+  const prova = async (fn, msg = "") => {
+    setErrore(null); setEsito(""); setInvio(true);
+    try { await fn(); if (msg) setEsito(msg); } catch (e) { setErrore(e); } finally { setInvio(false); setProg(null); }
+  };
+  if (!d && !errore) return <Caricamento />;
+  const est = d?.estensioni?.[f.cartella] || [];
+  const extFile = file ? (file.name.match(/\.([A-Za-z0-9]+)$/)?.[1] || "").toLowerCase() : "";
+  const extOk = !file || est.includes(extFile);
+  const troppoGrande = file && d && file.size > d.limite_file;
+  const carica1 = () => prova(async () => {
+    setProg({ valore: 0 });
+    await caricaFile("/api/coach-area/file", { cartella: f.cartella, titolo: f.titolo.trim() || undefined, auto: f.auto.trim() || undefined,
+      pista: f.pista.trim() || undefined, visibilita: f.visibilita, pilota_id: f.visibilita === "allievo" ? f.pilota_id : undefined },
+      file, (v) => setProg({ valore: v }));
+    setFile(null); if (inputRef.current) inputRef.current.value = "";
+    setF({ ...f, titolo: "" });
+    await carica();
+  }, t("File caricato: i tuoi allievi lo trovano nei loro materiali."));
+  const elimina = (x) => {
+    if (!window.confirm(t("Eliminare {0}? Gli allievi non lo vedranno più.", x.nome_file))) return;
+    prova(async () => { await api("DELETE", `/api/coach-area/file/${x.id}`); await carica(); }, t("File eliminato."));
+  };
+  const lista = (d?.file || []).filter((x) => !filtro || x.cartella === filtro);
+  const pct = d ? Math.min(1, d.usato / d.limite) : 0;
+
+  return (
+    <div className="w colonna">
+      <div className="paginaTesta"><h1 className="paginaTitolo">{t("File")}</h1><span className="paginaConta">{t("Setup, giri, replay e telemetria per i tuoi allievi")}</span></div>
+      {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+      {esito && <div className="notaBox" role="status"><p>{esito}</p></div>}
+      {d && !d.attivo && <div className="notaBox ambra"><p><b>{t("Archivio non ancora attivo.")}</b>{" "}{t("Si attiva appena CORDA collega lo spazio per i file. Puoi già vedere come funziona.")}</p></div>}
+      {d && (
+        <>
+          <div className="stit"><span>{t("Spazio usato")}</span><span>{pesoFile(d.usato)} / {pesoFile(d.limite)}</span></div>
+          <BarraProgresso valore={pct} etichetta={t("Spazio usato")} />
+
+          <div className="stit"><span>{t("Carica un file")}</span></div>
+          <div className="blocco">
+            <div className="campo"><label htmlFor="fcart">{t("Cartella")}</label>
+              <select id="fcart" value={f.cartella} onChange={(e) => setF({ ...f, cartella: e.target.value })}>
+                {CARTELLE_FILE.map((c) => <option key={c.k} value={c.k}>{tr(c.nome)} — {tr(c.desc)}</option>)}
+              </select></div>
+            <div className="campo"><label htmlFor="ffile">{t("File (max {0})", pesoFile(d.limite_file))}</label>
+              <input id="ffile" ref={inputRef} type="file" accept={est.map((x) => "." + x).join(",")} disabled={!d.attivo || invio}
+                     onChange={(e) => setFile(e.target.files?.[0] || null)} />
+              <span className="nota" style={{ marginTop: 4 }}>{t("Formati: {0}. Per più file insieme, usa uno .zip.", est.map((x) => "." + x).join(", "))}</span>
+              {!extOk && <span className="errCampo">{t("Questo formato non va nella cartella {0}.", nomeCartella(f.cartella))}</span>}
+              {troppoGrande && <span className="errCampo">{t("Il file supera {0}: comprimilo o dividilo.", pesoFile(d.limite_file))}</span>}
+            </div>
+            <div className="campo"><label htmlFor="ftit">{t("Titolo (facoltativo)")}</label>
+              <input id="ftit" value={f.titolo} maxLength={120} placeholder={t("Es. Setup qualifica, asciutto")} onChange={(e) => setF({ ...f, titolo: e.target.value })} /></div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <div className="campo"><label htmlFor="fauto">{t("Auto")}</label>
+                <input id="fauto" value={f.auto} maxLength={80} onChange={(e) => setF({ ...f, auto: e.target.value })} /></div>
+              <div className="campo"><label htmlFor="fpista">{t("Pista")}</label>
+                <input id="fpista" value={f.pista} maxLength={80} onChange={(e) => setF({ ...f, pista: e.target.value })} /></div>
+            </div>
+            <fieldset className="campo sceltaVis">
+              <legend>{t("Chi lo vede")}</legend>
+              <label><input type="radio" name="fvis" checked={f.visibilita === "allievi"} onChange={() => setF({ ...f, visibilita: "allievi" })} /><span>{t("Tutti i tuoi allievi")}</span></label>
+              <label><input type="radio" name="fvis" checked={f.visibilita === "allievo"} onChange={() => setF({ ...f, visibilita: "allievo" })} disabled={!allievi.length} /><span>{t("Un solo allievo")}</span></label>
+            </fieldset>
+            {f.visibilita === "allievo" && (
+              <div className="campo"><label htmlFor="fall">{t("Allievo")}</label>
+                <select id="fall" value={f.pilota_id} onChange={(e) => setF({ ...f, pilota_id: e.target.value })}>
+                  <option value="">{t("Scegli…")}</option>
+                  {allievi.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
+                </select></div>
+            )}
+            {prog && <BarraProgresso valore={prog.valore} etichetta={t("Caricamento")} />}
+            {prog && <p className="nota">{t("Caricamento {0}%: non chiudere la pagina.", Math.round(prog.valore * 100))}</p>}
+            <button className="b b-rosso" style={{ marginTop: 12 }}
+                    disabled={invio || !d.attivo || !file || !extOk || troppoGrande || (f.visibilita === "allievo" && !f.pilota_id)}
+                    onClick={carica1}>{t("Carica")}</button>
+          </div>
+
+          <div className="stit"><span>{t("I tuoi file")}</span><span>{tr(d.file.length)}</span></div>
+          <div className="filtriNote" style={{ marginTop: 0, marginBottom: 10 }}>
+            <button data-on={!filtro ? "1" : "0"} onClick={() => setFiltro("")}>{t("Tutti")}</button>
+            {CARTELLE_FILE.map((c) => <button key={c.k} data-on={filtro === c.k ? "1" : "0"} onClick={() => setFiltro(c.k)}>{tr(c.nome)}</button>)}
+          </div>
+          <div className="blocco" style={{ marginBottom: 40 }}>
+            {lista.length === 0 && <VuotoEsplicito>{t("Nessun file qui.")}</VuotoEsplicito>}
+            {lista.map((x) => <RigaFile key={x.id} x={x} perCoach
+              scarica={() => prova(() => scaricaDa(`/api/coach-area/file/${x.id}/scarica`))} elimina={() => elimina(x)} invio={invio} />)}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function RigaFile({ x, scarica, elimina = anyOf(null), invio = false, perCoach = false }) {
+  return (
+    <div className="riga rigaFile">
+      <span className="rigaFileTesto">
+        <b>{x.titolo || x.nome_file}</b>
+        <span className="nn">
+          {[nomeCartella(x.cartella), x.auto, x.pista, pesoFile(x.dimensione), tr(fmtData(dataIso(new Date(x.creato_il))))].filter(Boolean).join(" · ")}
+          {x.titolo && <> · {x.nome_file}</>}
+          {perCoach && <> · {x.visibilita === "allievo" ? t("solo per {0}", x.pilota_nome || t("un allievo")) : t("tutti gli allievi")}</>}
+          {!perCoach && x.visibilita === "allievo" && <> · {t("solo per te")}</>}
+        </span>
+      </span>
+      <span style={{ display: "flex", gap: 8 }}>
+        <button className="b b-ghost" disabled={invio} onClick={scarica}>{t("Scarica")}</button>
+        {elimina && <button className="b b-ghost" disabled={invio} onClick={elimina} aria-label={t("Elimina {0}", x.nome_file)}>×</button>}
+      </span>
+    </div>
+  );
+}
+
+/* Pilota: i materiali dei suoi coach. */
+function MaterialiPilota() {
+  const [d, setD] = useState(anyOf(null));
+  const [errore, setErrore] = useState(anyOf(null));
+  const [filtro, setFiltro] = useState("");
+  useEffect(() => { api("GET", "/api/pilota/materiali").then(setD).catch(setErrore); }, []);
+  if (!d && !errore) return <Caricamento />;
+  const file = (d?.file || []).filter((x) => !filtro || x.cartella === filtro);
+  const perCoach = new Map();
+  file.forEach((x) => { if (!perCoach.has(x.coach_id)) perCoach.set(x.coach_id, { nome: x.coach_nome, file: [] }); perCoach.get(x.coach_id).file.push(x); });
+  return (
+    <div className="w colonna">
+      <div className="paginaTesta"><h1 className="paginaTitolo">{t("Materiali")}</h1><span className="paginaConta">{t("I file che i tuoi coach condividono con te")}</span></div>
+      {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+      {d && (
+        <>
+          <div className="filtriNote" style={{ marginBottom: 10 }}>
+            <button data-on={!filtro ? "1" : "0"} onClick={() => setFiltro("")}>{t("Tutti")}</button>
+            {CARTELLE_FILE.map((c) => <button key={c.k} data-on={filtro === c.k ? "1" : "0"} onClick={() => setFiltro(c.k)}>{tr(c.nome)}</button>)}
+          </div>
+          {perCoach.size === 0 && (
+            <div className="blocco"><VuotoEsplicito>{d.file.length === 0
+              ? t("Nessun file per ora. I coach con cui hai ore o una sessione recente possono condividere qui setup, giri, replay e telemetria.")
+              : t("Nessun file in questa cartella.")}</VuotoEsplicito></div>
+          )}
+          {[...perCoach.entries()].map(([id, c]) => (
+            <React.Fragment key={id}>
+              <div className="stit"><span>{c.nome}</span><span>{tr(c.file.length)}</span></div>
+              <div className="blocco">
+                {c.file.map((x) => (
+                  <div key={x.id}>
+                    <RigaFile x={x} scarica={() => scaricaDa(`/api/pilota/materiali/${x.id}/scarica`).catch(setErrore)} />
+                  </div>
+                ))}
+              </div>
+            </React.Fragment>
+          ))}
+          <div style={{ height: 40 }} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/* Admin: contenuti segnalati dai piloti. */
+function ContenutiSegnalati({ lista, invio, azione }) {
+  return (
+    <>
+      <div className="stit"><span>{t("Contenuti segnalati")}</span><span>{lista.length}</span></div>
+      <div className="blocco">
+        {lista.length === 0 && <VuotoEsplicito>{t("Nessun contenuto segnalato.")}</VuotoEsplicito>}
+        {lista.map((s) => (
+          <div className="riga" key={s.id} style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+            <span><b>{s.oggetto}</b> <span className="nn">· {s.post_id ? t("post") : t("file")} {t("di")} {s.coach_nome} · {t("segnalato da")} {s.autore_nome}</span></span>
+            {s.dettaglio && <span className="nota" style={{ marginTop: 0, whiteSpace: "pre-wrap" }}>{String(s.dettaglio).slice(0, 400)}</span>}
+            <span className="nota" style={{ marginTop: 0 }}><b>{t("Motivo:")}</b> {s.motivo}</span>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button className="b b-rosso" disabled={invio} onClick={() => azione(() => api("POST", `/api/admin/segnalazioni/${s.id}`, { corpo: { azione: "rimuovi" } }), t("Contenuto rimosso."))}>{t("Rimuovi il contenuto")}</button>
+              <button className="b b-ghost" disabled={invio} onClick={() => azione(() => api("POST", `/api/admin/segnalazioni/${s.id}`, { corpo: { azione: "chiudi" } }), t("Segnalazione chiusa, contenuto lasciato."))}>{t("Va bene così")}</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
 
 function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
   const [errore, setErrore] = useState(anyOf(null));
@@ -5484,6 +6005,9 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
   const sessioni = dati?.sessioni || [];
   const prossime = sessioni.filter((s) => s.stato === "allocata" && new Date(s.fine).getTime() > ora).reverse();
   const candidatura = dati?.profilo?.candidatura;
+
+  if (vista === "pagina") return <CoachPagina />;
+  if (vista === "file") return <CoachFile allievi={dati?.allievi || []} />;
 
   if (vista === "oggi") return (
     <div className="w">
@@ -7886,6 +8410,7 @@ export default function App() {
                   <button data-on={tab === "home" ? "1" : "0"} onClick={() => { setTab("home"); setCoach(null); }}>{t("Home")}</button>
                   <button data-on={tab === "cerca" ? "1" : "0"} onClick={() => { setTab("cerca"); setCoach(null); }}>{t("Cerca coach")}</button>
                   <button data-on={tab === "percorso" ? "1" : "0"} onClick={() => { setTab("percorso"); setCoach(null); }}>{t("Il mio percorso")}</button>
+                  {modoLive && <button data-on={tab === "materiali" ? "1" : "0"} onClick={() => { setTab("materiali"); setCoach(null); }}>{t("Materiali")}</button>}
                   <button data-on={tab === "risultati" ? "1" : "0"} onClick={() => { setTab("risultati"); setCoach(null); }}>{t("I miei risultati")}</button>
                   <button className="schedaTab" data-on={tab === "scheda" ? "1" : "0"}
                           onClick={() => { setTab("scheda"); setCoach(null); }}>{t("Scheda Pilota")}</button>
@@ -7893,7 +8418,7 @@ export default function App() {
               ) : (
                 <>
                   {[["oggi", t("Home")], ["allievi", t("Allievi")], ["agenda", t("Agenda")],
-                    ["offerte", t("Offerte")], ["profilo", t("Profilo")], ["messaggi", t("Messaggi")],
+                    ["offerte", t("Offerte")], ["profilo", t("Profilo")], ...(modoLive ? [["pagina", t("Settimana")], ["file", t("File")]] : []), ["messaggi", t("Messaggi")],
                     ["compensi", t("Compensi")], ["risultati", t("Risultati")], ["piani", t("Piani")]].map(([k, l]) => (
                     <button key={k} data-on={tabCoach === k ? "1" : "0"}
                             onClick={() => { setTabCoach(k); setStanzaCoach(null); }}>{tr(l)}</button>
@@ -7968,6 +8493,7 @@ export default function App() {
                       risolviContestazione={risolviContestazione} onTerminaSessione={onTerminaSessione}
                       apriAcquistoOre={apriAcquistoOre} apriCalendario={apriCalendarioAllocazione} />
           )}
+          {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "materiali" && modoLive && <MaterialiPilota />}
           {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "risultati" && (
             <Risultati iracingCollegato={iracingCollegato} setIracingCollegato={setIracingCollegato}
                        colore={coloreLinea(identitaPilota)} />
