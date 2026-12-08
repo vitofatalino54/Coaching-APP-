@@ -39,6 +39,10 @@ services:
         value: "true"
       - key: APPROVAZIONE_AUTOMATICA_COACH
         value: "true"
+      # commissione CORDA in punti base: 1500 = 15%. Si applica quando una
+      # sessione viene confermata (e resta scritta su quella maturazione).
+      - key: COMMISSIONE_BP
+        value: "1500"
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: STRIPE_WEBHOOK_SECRET

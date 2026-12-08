@@ -233,6 +233,8 @@ function applicaRegole(r) {
   TETTO_ORE_MENSILI = r.tetto_ore;
   FINESTRA_CANCELLAZIONE_ORE = r.finestra_cancellazione_ore;
   COMMISSIONE_CORDA_PCT = r.commissione_bp / 10000;
+  // la tabella dei piani è costruita all'avvio: il piano base segue il server
+  COMMISSIONI_PIANO.free = COMMISSIONE_CORDA_PCT;
 }
 
 /* --------------------------- chat coach ↔ pilota (mock) ---------------------------
