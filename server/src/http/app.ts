@@ -525,6 +525,68 @@ export async function creaApp(d: Dipendenze) {
     ]);
     return { acquisti: acquisti.rows, utenti: utenti.rows[0], trasferimenti: trasf.rows, totali: totali.rows[0] };
   });
+  /* Guadagni di CORDA. Realizzato = commissioni sulle sessioni svolte +
+     trattenute sui rimborsi in contanti, meno il costo Stripe dei pagamenti.
+     In attesa = valore delle ore pagate e non ancora svolte (né rimborsate):
+     non è ancora guadagno, perché il pilota può ancora usarle o farsele
+     rimborsare. "Mese" = mese corrente, ora di Roma. */
+  app.get("/api/admin/guadagni", async (req) => {
+    conRuolo(req, "admin");
+    const ora = adesso();
+    // costi Stripe reali: si leggono da Stripe la prima volta, poi restano nel database
+    if (d.gw.costoPagamento) {
+      const da = await d.db.query(
+        `select id, stripe_payment_intent from acquisto
+          where stato = 'pagato' and stripe_fee_cents is null and stripe_payment_intent is not null
+          order by pagato_il desc limit 20`);
+      for (const a of da.rows) {
+        try {
+          const fee = await d.gw.costoPagamento(a.stripe_payment_intent);
+          if (fee != null) await d.db.query("update acquisto set stripe_fee_cents = $2 where id = $1", [a.id, fee]);
+        } catch (e) { req.log.warn({ acquisto: a.id }, "costo Stripe non leggibile"); }
+      }
+    }
+    const MESE = "date_trunc('month', $1::timestamptz at time zone 'Europe/Rome') at time zone 'Europe/Rome'";
+    const [mov, costi, attesa] = await Promise.all([
+      d.db.query(`select
+          coalesce(sum((condizioni->>'commissione_cents')::bigint) filter (where tipo = 'maturazione_compenso'),0)::bigint as commissioni,
+          coalesce(sum((condizioni->>'commissione_cents')::bigint) filter (where tipo = 'maturazione_compenso' and creato_il >= ${MESE}),0)::bigint as commissioni_mese,
+          coalesce(sum((condizioni->>'trattenuta_cents')::bigint) filter (where tipo = 'rimborso_contanti'),0)::bigint as trattenute,
+          coalesce(sum((condizioni->>'trattenuta_cents')::bigint) filter (where tipo = 'rimborso_contanti' and creato_il >= ${MESE}),0)::bigint as trattenute_mese,
+          coalesce(sum(importo_cents) filter (where conto = 'incasso'),0)::bigint as incassato,
+          coalesce(sum(importo_cents) filter (where conto = 'incasso' and creato_il >= ${MESE}),0)::bigint as incassato_mese,
+          count(*) filter (where tipo = 'maturazione_compenso')::int as sessioni_pagate
+        from movimento`, [ora]),
+      // dove Stripe non ha ancora dato il costo: stima con la tariffa per carte europee (1,5% + 0,25 €)
+      d.db.query(`select
+          coalesce(sum(coalesce(stripe_fee_cents, round((prezzo_cents - credito_cents) * 0.015) + 25)),0)::bigint as costi,
+          coalesce(sum(coalesce(stripe_fee_cents, round((prezzo_cents - credito_cents) * 0.015) + 25)) filter (where pagato_il >= ${MESE}),0)::bigint as costi_mese,
+          count(*) filter (where stripe_fee_cents is null)::int as stimati
+        from acquisto where stato = 'pagato' and prezzo_cents > credito_cents`, [ora]),
+      d.db.query(`with l as (
+          select a.ore, a.prezzo_cents,
+                 (select count(*) from movimento m join sessione s on s.id = m.sessione_id
+                   where m.tipo = 'maturazione_compenso' and s.acquisto_id = a.id) as svolte,
+                 (select coalesce(-sum(m.ore),0) from movimento m
+                   where m.acquisto_id = a.id and m.tipo in ('rimborso_contanti','rimborso_credito')) as rimborsate
+            from acquisto a where a.stato = 'pagato')
+        select coalesce(sum(floor(prezzo_cents * (ore - svolte - rimborsate)::numeric / ore)),0)::bigint as valore,
+               coalesce(sum(ore - svolte - rimborsate),0)::int as ore
+          from l where ore - svolte - rimborsate > 0`),
+    ]);
+    const m = mov.rows[0], c = costi.rows[0], w = attesa.rows[0];
+    const n = (x: unknown) => Number(x);
+    const ricavi = n(m.commissioni) + n(m.trattenute), ricaviMese = n(m.commissioni_mese) + n(m.trattenute_mese);
+    return {
+      commissione_bp: d.regole.commissioneBp,
+      totale: { incassato: n(m.incassato), commissioni: n(m.commissioni), trattenute: n(m.trattenute), ricavi,
+                costi_stripe: n(c.costi), netto: ricavi - n(c.costi) },
+      mese: { incassato: n(m.incassato_mese), commissioni: n(m.commissioni_mese), trattenute: n(m.trattenute_mese), ricavi: ricaviMese,
+              costi_stripe: n(c.costi_mese), netto: ricaviMese - n(c.costi_mese) },
+      costi_stimati: c.stimati, sessioni_pagate: m.sessioni_pagate,
+      in_attesa: { valore: n(w.valore), ore: w.ore, commissione_prevista: Math.round((n(w.valore) * d.regole.commissioneBp) / 10000) },
+    };
+  });
   app.post("/api/admin/contestazioni/:sessioneId", async (req) => {
     const u = conRuolo(req, "admin");
     const b = leggi(z.object({ esito: z.enum(["favore_pilota", "favore_coach"]) }), req.body);

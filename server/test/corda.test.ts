@@ -353,6 +353,43 @@ describe("rimborsi", () => {
   });
 });
 
+describe("guadagni di CORDA (admin)", () => {
+  it("commissioni sulle sessioni svolte, costi Stripe, ore ancora da svolgere", async () => {
+    expect((await s.P("GET", "/api/admin/guadagni")).status).toBe(403);
+    const email = (await db.query("select email from utente where id = $1", [s.pilota.utente.id])).rows[0].email;
+    await auth.concediAdmin(db, email);
+    // il database di prova è condiviso con gli altri test: si confrontano le differenze
+    const g0 = (await s.P("GET", "/api/admin/guadagni")).body;
+
+    const acquisto = await compra(0); // 4 ore a 265 €
+    const r = await s.P("POST", "/api/pilota/sessioni", { coach_id: s.coach.utente.id, inizi: ["2026-12-09T17:00:00Z"] }, chiave());
+    clock.vai("2026-12-09T19:00:00Z");
+    await s.P("POST", `/api/sessioni/${r.body.sessioni[0]}/conferma`, {}, chiave());
+
+    // senza costo reale da Stripe: stima 1,5% + 0,25 € = 423 cent
+    let g = (await s.P("GET", "/api/admin/guadagni")).body;
+    const d = (k: string, x = g) => x.totale[k] - g0.totale[k];
+    expect(d("incassato")).toBe(26500);
+    expect(d("commissioni")).toBe(795);          // 12% di 66,25 €
+    expect(d("costi_stripe")).toBe(423);
+    expect(d("netto")).toBe(795 - 423);
+    expect(g.costi_stimati - g0.costi_stimati).toBe(1);
+    expect(g.in_attesa.valore - g0.in_attesa.valore).toBe(19875);   // 3 ore su 4
+    expect(g.in_attesa.ore - g0.in_attesa.ore).toBe(3);
+
+    // con il costo reale letto da Stripe, salvato una volta sola
+    const pi = `pi_${acquisto.slice(0, 8)}`;
+    let letture = 0;
+    gw.costoPagamento = async (x) => { if (x !== pi) return null; letture++; return 400; };
+    g = (await s.P("GET", "/api/admin/guadagni")).body;
+    expect(d("costi_stripe", g)).toBe(400);
+    expect(d("netto", g)).toBe(395);
+    expect(g.costi_stimati - g0.costi_stimati).toBe(0);
+    await s.P("GET", "/api/admin/guadagni");
+    expect(letture).toBe(1);
+  });
+});
+
 describe("liquidazione e registro", () => {
   it("trasferimento al coach solo a verifica completa, una volta sola", async () => {
     await compra(0);

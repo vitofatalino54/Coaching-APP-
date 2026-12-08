@@ -13,6 +13,9 @@ export type Gateway = {
   creaAccountCoach(p: { email: string; nome: string; paese: string; coachId: string }): Promise<{ id: string }>;
   linkOnboarding(p: { accountId: string; refreshUrl: string; returnUrl: string }): Promise<{ url: string }>;
   statoAccount(accountId: string): Promise<StatoAccount>;
+  /* commissione che Stripe ha trattenuto su un pagamento; null se non è
+     ancora disponibile. Facoltativa: i gateway finti possono non averla. */
+  costoPagamento?(paymentIntent: string): Promise<number | null>;
 };
 
 export type StatoAccount = {
@@ -59,6 +62,13 @@ export function gatewayStripe(chiaveSegreta: string): Gateway {
         transfer_group: p.gruppo, description: p.descrizione,
       }, { idempotencyKey: p.chiave });
       return { id: t.id };
+    },
+
+    async costoPagamento(paymentIntent) {
+      const pi = await stripe.paymentIntents.retrieve(paymentIntent, { expand: ["latest_charge.balance_transaction"] });
+      const ch = pi.latest_charge as Stripe.Charge | string | null;
+      const bt = ch && typeof ch !== "string" ? (ch.balance_transaction as Stripe.BalanceTransaction | string | null) : null;
+      return bt && typeof bt !== "string" ? bt.fee : null;
     },
 
     async saldoDisponibile(valuta) {

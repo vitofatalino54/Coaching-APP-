@@ -1232,6 +1232,14 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
   margin:36px 0 22px;padding-bottom:14px;border-bottom:1px solid var(--bordo)}
 .paginaTitolo{font-size:clamp(28px,3.4vw,40px)}
 .paginaConta{color:var(--grigio);font-size:15px}
+.tabGuad{display:flex;flex-direction:column}
+.tabGuadRiga{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 18px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--bordoTenue)}
+.tabGuadRiga > :nth-child(n+2){text-align:right;min-width:88px}
+@media (max-width:520px){.tabGuadRiga{font-size:14.5px;gap:4px 12px}.tabGuadRiga > :nth-child(n+2){min-width:76px}}
+.tabGuadTesta{font-size:13px;color:var(--grigio);padding-top:0}
+.tabGuadRiga[data-forte="1"]{font-weight:700;border-top:1px solid var(--bordoForte)}
+.tabGuadRiga[data-tenue="1"]{color:var(--grigio)}
+.tabGuadRiga:last-child{border-bottom:0}
 
 /* ---- home ---- */
 .homeNumeri{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0 8px}
@@ -2196,6 +2204,53 @@ function ChatLive({ coachId, pilotaId, io, nomeAltro, chiudi }) {
 }
 
 /* Pannello di amministrazione: candidature, segnalazioni, pagamenti. */
+/* Guadagni di CORDA: i numeri arrivano dal server (registro dei movimenti e
+   costi letti da Stripe); qui si mostrano soltanto. */
+function GuadagniCorda({ g, eur }) {
+  const pct = (bp) => `${tr((bp / 100).toLocaleString(locale(), { maximumFractionDigits: 1 }))}%`;
+  const margine = (x) => (x.incassato > 0 ? `${tr(((x.netto / x.incassato) * 100).toLocaleString(locale(), { maximumFractionDigits: 1 }))}%` : "—");
+  const righe = [
+    { k: "incassato", et: t("Pagato dai piloti"), f: (x) => eur(x.incassato), tenue: true },
+    { k: "commissioni", et: t("Commissioni sulle sessioni svolte ({0})", pct(g.commissione_bp)), f: (x) => eur(x.commissioni) },
+    { k: "trattenute", et: t("Trattenute sui rimborsi"), f: (x) => eur(x.trattenute) },
+    { k: "ricavi", et: t("Ricavi CORDA"), f: (x) => eur(x.ricavi), forte: true },
+    { k: "costi", et: t("Costi Stripe sui pagamenti"), f: (x) => `− ${eur(x.costi_stripe)}` },
+    { k: "netto", et: t("Guadagno netto"), f: (x) => eur(x.netto), forte: true, netto: true },
+    { k: "margine", et: t("Margine sul pagato"), f: margine, tenue: true },
+  ];
+  return (
+    <>
+      <div className="stit"><span>{t("Guadagni CORDA")}</span></div>
+      <div className="blocco">
+        <div className="tabGuad" role="table" aria-label={t("Guadagni CORDA")}>
+          <div className="tabGuadRiga tabGuadTesta" role="row">
+            <span role="columnheader"></span><span role="columnheader">{t("Questo mese")}</span><span role="columnheader">{t("Totale")}</span>
+          </div>
+          {righe.map((r) => (
+            <div key={r.k} className="tabGuadRiga" role="row" data-forte={r.forte ? "1" : "0"} data-tenue={r.tenue ? "1" : "0"}>
+              <span role="rowheader">{r.et}</span>
+              {[g.mese, g.totale].map((x, i) => (
+                <b key={i} role="cell" className="mn" style={r.netto ? { color: x.netto < 0 ? "var(--distr2)" : "var(--verde)" } : undefined}>{r.f(x)}</b>
+              ))}
+            </div>
+          ))}
+        </div>
+        <p className="nota">{t("Prima di tasse, IVA e costi fissi (server, commercialista…). La commissione diventa guadagno quando la sessione è svolta; il costo Stripe si paga subito all'acquisto, per questo all'inizio il netto può essere negativo.")}</p>
+        {g.costi_stimati > 0 && (
+          <p className="nota">{g.costi_stimati === 1
+            ? t("1 costo Stripe è stimato (1,5% + 0,25 €): diventa esatto appena Stripe lo rende disponibile.")
+            : t("{0} costi Stripe sono stimati (1,5% + 0,25 €): diventano esatti appena Stripe li rende disponibili.", g.costi_stimati)}</p>
+        )}
+      </div>
+      <div className="blocco" style={{ marginTop: 10 }}>
+        <div className="riga"><span>{t("Ore pagate non ancora svolte")}</span><b className="mn">{t("{0} ore", g.in_attesa.ore)} · {eur(g.in_attesa.valore)}</b></div>
+        <div className="riga"><span>{t("Commissione prevista quando saranno svolte")}</span><b className="mn">≈ {eur(g.in_attesa.commissione_prevista)}</b></div>
+        <p className="nota">{t("Non è ancora guadagno: il pilota può ancora usare queste ore o farsele rimborsare.")}</p>
+      </div>
+    </>
+  );
+}
+
 function AdminLive() {
   const [d, setD] = useState(anyOf(null));
   const [errore, setErrore] = useState(anyOf(null));
@@ -2203,9 +2258,10 @@ function AdminLive() {
   const [invio, setInvio] = useState(false);
   const carica = async () => {
     try {
-      const [candidature, contestazioni, riepilogo] = await Promise.all([
-        api("GET", "/api/admin/candidature"), api("GET", "/api/admin/contestazioni"), api("GET", "/api/admin/riepilogo")]);
-      setD({ candidature, contestazioni, riepilogo });
+      const [candidature, contestazioni, riepilogo, guadagni] = await Promise.all([
+        api("GET", "/api/admin/candidature"), api("GET", "/api/admin/contestazioni"), api("GET", "/api/admin/riepilogo"),
+        api("GET", "/api/admin/guadagni")]);
+      setD({ candidature, contestazioni, riepilogo, guadagni });
     } catch (e) { setErrore(e); }
   };
   useEffect(() => { carica(); }, []);
@@ -2213,7 +2269,7 @@ function AdminLive() {
     setInvio(true); setErrore(null); setEsito("");
     try { await fn(); setEsito(msg); await carica(); } catch (e) { setErrore(e); } finally { setInvio(false); }
   };
-  const eur = (c) => `${(Number(c) / 100).toFixed(2)} €`;
+  const eur = (c) => `${(Number(c) / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
   const quando = (iso) => { const x = new Date(iso); return `${fmtData(dataIso(x))} · ${String(x.getHours()).padStart(2, "0")}:${String(x.getMinutes()).padStart(2, "0")}`; };
   const STATO = { pagato: t("pagato"), in_attesa: t("in attesa"), fallito: t("fallito"), annullato: t("annullato") };
   if (!d && !errore) return <Caricamento />;
@@ -2234,6 +2290,8 @@ function AdminLive() {
               <div className="riga" key={x.stato} style={{ color: "var(--distr2)" }}><span>{t("Trasferimenti {0}", x.stato)}</span><b className="mn">{x.n} · {eur(x.importo)}</b></div>
             ))}
           </div>
+
+          <GuadagniCorda g={d.guadagni} eur={eur} />
 
           <div className="stit"><span>{t("Candidature da valutare")}</span><span>{d.candidature.length}</span></div>
           <div className="blocco">
