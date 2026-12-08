@@ -2,7 +2,7 @@ import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import { z, ZodError } from "zod";
-import type { Config, Regole } from "../config.js";
+import { bpCommissione, type Config, type Regole } from "../config.js";
 import type { Db } from "../db.js";
 import { inTx } from "../db.js";
 import { err, ErroreCorda } from "../errori.js";
@@ -416,12 +416,13 @@ export async function creaApp(d: Dipendenze) {
     const r = await d.db.query(
       `select p.id, p.nome, coalesce((select sum(ore) from movimento m where m.pilota_id = p.id and m.coach_id = $1),0)::int as ore_residue,
               (select max(inizio) from sessione s where s.pilota_id = p.id and s.coach_id = $1 and s.inizio < now() and s.stato <> 'cancellata') as ultima_sessione,
-              (select min(inizio) from sessione s where s.pilota_id = p.id and s.coach_id = $1 and s.inizio >= now() and s.stato = 'allocata') as prossima_sessione
+              (select min(inizio) from sessione s where s.pilota_id = p.id and s.coach_id = $1 and s.inizio >= now() and s.stato = 'allocata') as prossima_sessione,
+              (select count(*) from movimento m where m.tipo = 'maturazione_compenso' and m.pilota_id = p.id and m.coach_id = $1)::int as ore_svolte
          from utente p
         where exists (select 1 from acquisto a where a.pilota_id = p.id and a.coach_id = $1 and a.stato = 'pagato')
            or exists (select 1 from sessione s where s.pilota_id = p.id and s.coach_id = $1)
         order by p.nome`, [u.id]);
-    return r.rows;
+    return r.rows.map((x) => ({ ...x, commissione_bp: bpCommissione(d.regole, x.ore_svolte) }));
   });
   app.get("/api/coach-area/allievi/:pilotaId", async (req) => {
     const u = conRuolo(req, "coach");
@@ -589,27 +590,40 @@ export async function creaApp(d: Dipendenze) {
           count(*) filter (where stripe_fee_cents is null)::int as stimati
         from acquisto where stato = 'pagato' and prezzo_cents > credito_cents`, [ora]),
       d.db.query(`with l as (
-          select a.ore, a.prezzo_cents,
+          select a.pilota_id, a.coach_id, a.pagato_il, a.ore, a.prezzo_cents,
                  (select count(*) from movimento m join sessione s on s.id = m.sessione_id
                    where m.tipo = 'maturazione_compenso' and s.acquisto_id = a.id) as svolte,
                  (select coalesce(-sum(m.ore),0) from movimento m
                    where m.acquisto_id = a.id and m.tipo in ('rimborso_contanti','rimborso_credito')) as rimborsate
             from acquisto a where a.stato = 'pagato')
-        select coalesce(sum(floor(prezzo_cents * (ore - svolte - rimborsate)::numeric / ore)),0)::bigint as valore,
-               coalesce(sum(ore - svolte - rimborsate),0)::int as ore
-          from l where ore - svolte - rimborsate > 0`),
+        select pilota_id, coach_id, ore, prezzo_cents, (ore - svolte - rimborsate)::int as restano,
+               (select count(*) from movimento m where m.tipo = 'maturazione_compenso' and m.pilota_id = l.pilota_id and m.coach_id = l.coach_id)::int as maturate_coppia
+          from l where ore - svolte - rimborsate > 0 order by pilota_id, coach_id, pagato_il`),
     ]);
-    const m = mov.rows[0], c = costi.rows[0], w = attesa.rows[0];
+    // ore in attesa: valore e commissione prevista, scaglione per scaglione
+    let attesaValore = 0, attesaOre = 0, attesaCommissione = 0;
+    const contatore = new Map<string, number>();
+    for (const l of attesa.rows) {
+      const k = `${l.pilota_id}:${l.coach_id}`;
+      let n = contatore.get(k) ?? l.maturate_coppia;
+      const valoreOra = Math.floor(Number(l.prezzo_cents) / l.ore);
+      attesaValore += Math.floor((Number(l.prezzo_cents) * l.restano) / l.ore);
+      attesaOre += l.restano;
+      for (let i = 0; i < l.restano; i++) attesaCommissione += Math.round((valoreOra * bpCommissione(d.regole, n++)) / 10000);
+      contatore.set(k, n);
+    }
+    const m = mov.rows[0], c = costi.rows[0];
     const n = (x: unknown) => Number(x);
     const ricavi = n(m.commissioni) + n(m.trattenute), ricaviMese = n(m.commissioni_mese) + n(m.trattenute_mese);
     return {
       commissione_bp: d.regole.commissioneBp,
+      commissione_scaglioni: d.regole.commissioneScaglioni.map((x) => ({ da_ore: x.daOre, bp: x.bp })),
       totale: { incassato: n(m.incassato), commissioni: n(m.commissioni), trattenute: n(m.trattenute), ricavi,
                 costi_stripe: n(c.costi), netto: ricavi - n(c.costi) },
       mese: { incassato: n(m.incassato_mese), commissioni: n(m.commissioni_mese), trattenute: n(m.trattenute_mese), ricavi: ricaviMese,
               costi_stripe: n(c.costi_mese), netto: ricaviMese - n(c.costi_mese) },
       costi_stimati: c.stimati, sessioni_pagate: m.sessioni_pagate,
-      in_attesa: { valore: n(w.valore), ore: w.ore, commissione_prevista: Math.round((n(w.valore) * d.regole.commissioneBp) / 10000) },
+      in_attesa: { valore: attesaValore, ore: attesaOre, commissione_prevista: attesaCommissione },
     };
   });
   app.post("/api/admin/contestazioni/:sessioneId", async (req) => {
@@ -641,6 +655,7 @@ export async function creaApp(d: Dipendenze) {
   app.get("/api/regole", async () => ({
     tetto_ore: d.regole.tettoOre, finestra_cancellazione_ore: d.regole.finestraCancellazioneOre,
     conferma_automatica_ore: d.regole.confermaAutomaticaOre, commissione_bp: d.regole.commissioneBp,
+    commissione_scaglioni: d.regole.commissioneScaglioni.map((x) => ({ da_ore: x.daOre, bp: x.bp })),
     trattenuta_contanti_bp: d.regole.trattenutaContantiBp, recesso_giorni: d.regole.recessoGiorni,
     giorni_lavorativi_liquidazione: d.regole.giorniLavorativiLiquidazione, valuta: "EUR",
   }));

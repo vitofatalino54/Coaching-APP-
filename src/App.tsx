@@ -233,6 +233,7 @@ function applicaRegole(r) {
   TETTO_ORE_MENSILI = r.tetto_ore;
   FINESTRA_CANCELLAZIONE_ORE = r.finestra_cancellazione_ore;
   COMMISSIONE_CORDA_PCT = r.commissione_bp / 10000;
+  COMMISSIONE_SCAGLIONI = r.commissione_scaglioni || [];
   // la tabella dei piani è costruita all'avvio: il piano base segue il server
   COMMISSIONI_PIANO.free = COMMISSIONE_CORDA_PCT;
 }
@@ -372,6 +373,16 @@ const PREZZO_MAX = 99;
    un portafoglio di ore che poi alloca prenotando. Pagamento e integrazione
    Stripe restano simulati in questo giro, ma stati e saldo sono reali. */
 let COMMISSIONE_CORDA_PCT = 0.18; // placeholder, sostituira' la commissione reale
+// scaglioni per coppia pilota–coach (dal server); vuoto = commissione fissa
+let COMMISSIONE_SCAGLIONI: { da_ore: number; bp: number }[] = [];
+const pctBp = (bp) => `${tr((bp / 100).toLocaleString(locale(), { maximumFractionDigits: 1 }))}%`;
+/* "15% fino a 10 ore · 12% fino a 40 · 8% oltre" */
+function testoScaglioni() {
+  const sc = COMMISSIONE_SCAGLIONI;
+  return sc.map((x, i) => (i < sc.length - 1
+    ? t(i === 0 ? "{0} fino a {1} ore" : "{0} fino a {1}", pctBp(x.bp), sc[i + 1].da_ore)
+    : t("{0} oltre", pctBp(x.bp)))).join(" · ");
+}
 let TETTO_ORE_MENSILI = 100; // saldo massimo consentito nel portafoglio
 const DURATA_SESSIONE_ORE = 1; // ogni sessione prenotata vale 1 ora dal portafoglio
 let FINESTRA_CANCELLAZIONE_ORE = 24; // sotto questa soglia, cancellare non rimborsa
@@ -2211,7 +2222,7 @@ function GuadagniCorda({ g, eur }) {
   const margine = (x) => (x.incassato > 0 ? `${tr(((x.netto / x.incassato) * 100).toLocaleString(locale(), { maximumFractionDigits: 1 }))}%` : "—");
   const righe = [
     { k: "incassato", et: t("Pagato dai piloti"), f: (x) => eur(x.incassato), tenue: true },
-    { k: "commissioni", et: t("Commissioni sulle sessioni svolte ({0})", pct(g.commissione_bp)), f: (x) => eur(x.commissioni) },
+    { k: "commissioni", et: t("Commissioni sulle sessioni svolte ({0})", (g.commissione_scaglioni || [{ bp: g.commissione_bp }]).map((x) => pct(x.bp)).join(" → ")), f: (x) => eur(x.commissioni) },
     { k: "trattenute", et: t("Trattenute sui rimborsi"), f: (x) => eur(x.trattenute) },
     { k: "ricavi", et: t("Ricavi CORDA"), f: (x) => eur(x.ricavi), forte: true },
     { k: "costi", et: t("Costi Stripe sui pagamenti"), f: (x) => `− ${eur(x.costi_stripe)}` },
@@ -5525,7 +5536,7 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
         {dati.allievi.length === 0 && <VuotoEsplicito>{t("Ancora nessun allievo: compaiono qui dopo il primo acquisto di ore.")}</VuotoEsplicito>}
         {dati.allievi.map((a) => (
           <div className="riga" key={a.id}>
-            <span><b>{a.nome}</b> <span className="nn">· {t("{0} ore disponibili", a.ore_residue)}{a.prossima_sessione ? ` · ${t("prossima")} ${quando(a.prossima_sessione)}` : ""}</span></span>
+            <span><b>{a.nome}</b> <span className="nn">· {t("{0} ore disponibili", a.ore_residue)}{a.prossima_sessione ? ` · ${t("prossima")} ${quando(a.prossima_sessione)}` : ""}{a.commissione_bp != null ? ` · ${t("{0} ore svolte, commissione {1}", a.ore_svolte, pctBp(a.commissione_bp))}` : ""}</span></span>
             <button className="b b-ghost" onClick={() => setAllievoId(a.id)}>{t("Apri")}</button>
           </div>
         ))}
@@ -6573,6 +6584,11 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
         <span>{t("Pacchetti di ore")}</span><span>{t("quello che vendi è il pacchetto")}</span>
       </div>
       <p className="nota" style={{ marginTop: 0 }}>{t("Il prezzo orario è un'informazione, non il prodotto: l'allievo compra un pacchetto, e le ore valgono solo con te. Ogni ora prenotata scala 1 ora dal suo portafoglio.")}</p>
+      {modoLive && COMMISSIONE_SCAGLIONI.length > 1 && (
+        <div className="notaBox" style={{ marginBottom: 14 }}>
+          <p><b>{t("La commissione scende con ogni allievo che resta con te.")}</b>{" "}{t("Si contano le ore svolte con lo stesso allievo: {0}.", testoScaglioni())}</p>
+        </div>
+      )}
 
       {offerte.map((o, i) => {
         const completa = o.ore != null && o.prezzo != null;
@@ -6597,6 +6613,10 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
             <div className="riga"><span>{t("Prezzo orario implicito")}</span><b className="mn">{completa ? <>{tr(eur(orario))}{" "}{t("/ ora")}</> : "—"}</b></div>
             <div className="riga"><span>{t("Commissione CORDA (")}{tr(Math.round(commissione * 100))}%)</span><span className="mn">{completa ? <>− {tr(eur(o.prezzo - netto))}</> : "—"}</span></div>
             <div className="riga"><span>{t("Netto per te")}</span><b className="mn" style={{ color: "var(--verde)" }}>{completa ? tr(eur(netto)) : "—"}</b></div>
+            {modoLive && COMMISSIONE_SCAGLIONI.length > 1 && (
+              <div className="riga"><span>{t("Netto con un allievo oltre {0} ore", COMMISSIONE_SCAGLIONI[COMMISSIONE_SCAGLIONI.length - 1].da_ore)}</span>
+                <b className="mn" style={{ color: "var(--verde)" }}>{completa ? tr(eur(o.prezzo * (1 - COMMISSIONE_SCAGLIONI[COMMISSIONE_SCAGLIONI.length - 1].bp / 10000))) : "—"}</b></div>
+            )}
             {!completa && <p className="nota" style={{ color: "var(--ambra)" }}>{t("Inserisci ore e prezzo per salvare questo pacchetto.")}</p>}
             <div className="azioni">
               <button className="b b-ghost" onClick={() => aggiorna(o.id, "attiva", !o.attiva)}>{o.attiva ? t("Disattiva") : t("Attiva")}</button>

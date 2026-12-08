@@ -36,6 +36,22 @@ const Schema = z.object({
   ADMIN_EMAILS: z.string().default(""),
   STRIPE_WEBHOOK_SECRET_V2: z.string().default(""),
   COMMISSIONE_BP: z.coerce.number().int().min(0).max(10000).default(1200),
+  // commissione a scaglioni per coppia pilota–coach: "ore_da:bp,…", es.
+  // "0:1500,10:1200,40:800" = 15% le prime 10 ore, 12% fino a 40, poi 8%.
+  // Vuoto = commissione fissa COMMISSIONE_BP.
+  COMMISSIONE_SCAGLIONI: z.string().default("").transform((v, ctx) => {
+    if (!v.trim()) return [] as Scaglione[];
+    const out: Scaglione[] = [];
+    for (const parte of v.split(",")) {
+      const m = parte.trim().match(/^(\d+):(\d+)$/);
+      if (!m) { ctx.addIssue({ code: "custom", message: `scaglione non valido: "${parte}" (formato ore:bp)` }); return z.NEVER; }
+      out.push({ daOre: Number(m[1]), bp: Number(m[2]) });
+    }
+    if (out[0]!.daOre !== 0 || out.some((x, i) => x.bp > 10000 || (i > 0 && x.daOre <= out[i - 1]!.daOre))) {
+      ctx.addIssue({ code: "custom", message: "gli scaglioni partono da 0 ore, crescono e non superano 10000 bp" }); return z.NEVER;
+    }
+    return out;
+  }),
   TRATTENUTA_CONTANTI_BP: z.coerce.number().int().min(0).max(10000).default(600),
   TETTO_ORE: z.coerce.number().int().positive().default(100),
   FINESTRA_CANCELLAZIONE_ORE: z.coerce.number().int().positive().default(24),
@@ -46,6 +62,7 @@ const Schema = z.object({
 });
 
 export type Config = z.infer<typeof Schema>;
+export type Scaglione = { daOre: number; bp: number };
 
 export function leggiConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const r = Schema.safeParse(env);
@@ -59,7 +76,9 @@ export function leggiConfig(env: NodeJS.ProcessEnv = process.env): Config {
 /* Le regole economiche correnti. Ogni movimento ne salva una copia: chi
    legge un movimento vecchio legge le regole di allora, non queste. */
 export type Regole = {
+  // commissione del primo scaglione (quella di un pilota nuovo)
   commissioneBp: number;
+  commissioneScaglioni: Scaglione[];
   trattenutaContantiBp: number;
   tettoOre: number;
   finestraCancellazioneOre: number;
@@ -70,7 +89,8 @@ export type Regole = {
 };
 
 export const regoleDa = (c: Config): Regole => ({
-  commissioneBp: c.COMMISSIONE_BP,
+  commissioneBp: c.COMMISSIONE_SCAGLIONI.length ? c.COMMISSIONE_SCAGLIONI[0]!.bp : c.COMMISSIONE_BP,
+  commissioneScaglioni: c.COMMISSIONE_SCAGLIONI.length ? c.COMMISSIONE_SCAGLIONI : [{ daOre: 0, bp: c.COMMISSIONE_BP }],
   trattenutaContantiBp: c.TRATTENUTA_CONTANTI_BP,
   tettoOre: c.TETTO_ORE,
   finestraCancellazioneOre: c.FINESTRA_CANCELLAZIONE_ORE,
@@ -79,3 +99,10 @@ export const regoleDa = (c: Config): Regole => ({
   giorniLavorativiLiquidazione: c.GIORNI_LAVORATIVI_LIQUIDAZIONE,
   recessoGiorni: c.RECESSO_GIORNI,
 });
+
+/* Commissione per la prossima ora, date le ore già maturate con quel pilota. */
+export function bpCommissione(r: Regole, orePrecedenti: number): number {
+  let bp = r.commissioneScaglioni[0]?.bp ?? r.commissioneBp;
+  for (const x of r.commissioneScaglioni) if (orePrecedenti >= x.daOre) bp = x.bp;
+  return bp;
+}

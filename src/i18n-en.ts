@@ -1362,4 +1362,11 @@ export const EN: Record<string, string> = {
   "Dove fai le sessioni": "Where you hold sessions",
   "Incolla il link fisso del tuo canale Discord, della tua stanza Zoom o di Google Meet. Lo vedono solo i piloti che hanno prenotato con te.": "Paste the permanent link to your Discord channel, Zoom room or Google Meet. Only drivers who booked with you can see it.",
   "Serve un link https:// di Discord, Zoom o Google Meet.": "It must be an https:// link from Discord, Zoom or Google Meet.",
+  "{0} fino a {1} ore": "{0} up to {1} hours",
+  "{0} fino a {1}": "{0} up to {1}",
+  "{0} oltre": "{0} beyond",
+  "Netto con un allievo oltre {0} ore": "Net with a student beyond {0} hours",
+  "La commissione scende con ogni allievo che resta con te.": "Commission goes down with every student who stays with you.",
+  "Si contano le ore svolte con lo stesso allievo: {0}.": "Hours completed with the same student count: {0}.",
+  "{0} ore svolte, commissione {1}": "{0} hours done, commission {1}",
 };

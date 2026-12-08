@@ -6,6 +6,7 @@ import { ambiente, chiave, databasePulito, orologio, scenario, SEGRETO_WH, Strip
 import { confermaAutomatica, liquidazione, promemoria } from "../src/jobs/lavori.js";
 import { prezzoOreConsumate } from "../src/domain/rimborsi.js";
 import * as auth from "../src/auth/auth.js";
+import { bpCommissione, leggiConfig, regoleDa } from "../src/config.js";
 
 let db: Db;
 let gw: StripeFinto;
@@ -375,6 +376,46 @@ describe("link della sessione (Discord, Zoom, Meet)", () => {
     // stringa vuota = nessun link
     await s.C("PUT", "/api/coach-area/profilo", { link_sessione: "" });
     expect((await s.P("GET", "/api/pilota/sessioni")).body[0].coach_link).toBeNull();
+  });
+});
+
+describe("commissione a scaglioni", () => {
+  it("si legge dalla configurazione: 15% fino a 10 ore, 12% fino a 40, poi 8%", () => {
+    const r = regoleDa(leggiConfig({ DATABASE_URL: "postgres://x", COMMISSIONE_SCAGLIONI: "0:1500,10:1200,40:800" } as any));
+    expect([0, 9, 10, 39, 40, 200].map((n) => bpCommissione(r, n))).toEqual([1500, 1500, 1200, 1200, 800, 800]);
+    expect(r.commissioneBp).toBe(1500);
+    expect(() => leggiConfig({ DATABASE_URL: "postgres://x", COMMISSIONE_SCAGLIONI: "5:1500" } as any)).toThrow();
+    expect(() => leggiConfig({ DATABASE_URL: "postgres://x", COMMISSIONE_SCAGLIONI: "0:1500,10:x" } as any)).toThrow();
+    // senza scaglioni: commissione fissa
+    expect(bpCommissione(regoleDa(leggiConfig({ DATABASE_URL: "postgres://x", COMMISSIONE_BP: "1500" } as any)), 99)).toBe(1500);
+  });
+
+  it("ogni ora maturata con lo stesso pilota usa lo scaglione giusto", async () => {
+    // scaglioni stretti per provarli con poche ore: 15% la 1ª, 12% la 2ª, 8% dalla 3ª
+    env.regole.commissioneScaglioni = [{ daOre: 0, bp: 1500 }, { daOre: 1, bp: 1200 }, { daOre: 2, bp: 800 }];
+    env.regole.commissioneBp = 1500;
+    const email = (await db.query("select email from utente where id = $1", [s.pilota.utente.id])).rows[0].email;
+    await auth.concediAdmin(db, email);
+    const g0 = (await s.P("GET", "/api/admin/guadagni")).body;
+    await compra(0); // 4 ore a 265 € = 66,25 € l'ora
+    const r = await s.P("POST", "/api/pilota/sessioni", { coach_id: s.coach.utente.id,
+      inizi: ["2026-12-09T17:00:00Z", "2026-12-09T18:00:00Z", "2026-12-09T19:00:00Z"] }, chiave());
+    clock.vai("2026-12-09T21:00:00Z");
+    for (const id of r.body.sessioni) await s.P("POST", `/api/sessioni/${id}/conferma`, {}, chiave());
+    const mat = (await db.query(`select importo_cents, condizioni from movimento where tipo = 'maturazione_compenso'
+      and pilota_id = $1 order by id`, [s.pilota.utente.id])).rows;
+    expect(mat.map((x) => x.condizioni.commissione_bp)).toEqual([1500, 1200, 800]);
+    expect(mat.map((x) => x.condizioni.commissione_cents)).toEqual([994, 795, 530]);
+    expect(mat.map((x) => Number(x.importo_cents))).toEqual([6625 - 994, 6625 - 795, 6625 - 530]);
+    // il coach vede la commissione attuale con quell'allievo
+    const al = (await s.C("GET", "/api/coach-area/allievi")).body.find((x: any) => x.id === s.pilota.utente.id);
+    expect(al.ore_svolte).toBe(3);
+    expect(al.commissione_bp).toBe(800);
+    // l'ora rimasta, quando verrà svolta, sarà all'8%
+    const g = (await s.P("GET", "/api/admin/guadagni")).body;
+    expect(g.in_attesa.commissione_prevista - g0.in_attesa.commissione_prevista).toBe(530);
+    expect(g.totale.commissioni - g0.totale.commissioni).toBe(994 + 795 + 530);
+    expect((await s.P("GET", "/api/regole")).body.commissione_scaglioni).toEqual([{ da_ore: 0, bp: 1500 }, { da_ore: 1, bp: 1200 }, { da_ore: 2, bp: 800 }]);
   });
 });
 

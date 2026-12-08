@@ -3,7 +3,7 @@
    funzione riceve l'ora corrente (testabile) e le regole correnti, e scrive
    nel registro la fotografia delle condizioni applicate. */
 import type { Q, Tx } from "../db.js";
-import type { Regole } from "../config.js";
+import { bpCommissione, type Regole } from "../config.js";
 import { err } from "../errori.js";
 import { ORA_MS, verificaSlot } from "./disponibilita.js";
 import { lottiDisponibili, oreConCoach, quotaBp, scriviMovimento, valoreOra } from "./registro.js";
@@ -100,14 +100,23 @@ async function maturaCompenso(q: Q, s: Sessione, regole: Regole, motivo: string)
   const l = await q.query("select prezzo_cents, ore, valuta from acquisto where id = $1", [s.acquisto_id]);
   const { prezzo_cents, ore, valuta } = l.rows[0];
   const valore = valoreOra(prezzo_cents, ore);
-  const commissione = quotaBp(valore, regole.commissioneBp);
+  // commissione a scaglioni: conta le ore già maturate con questo pilota
+  // (stesso lucchetto del portafoglio della coppia: due conferme insieme
+  // non leggono lo stesso conteggio)
+  await q.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`portafoglio:${s.pilota_id}:${s.coach_id}`]);
+  const prec = Number((await q.query(
+    "select count(*) as n from movimento where tipo = 'maturazione_compenso' and pilota_id = $1 and coach_id = $2",
+    [s.pilota_id, s.coach_id])).rows[0].n);
+  const bp = bpCommissione(regole, prec);
+  const commissione = quotaBp(valore, bp);
   await scriviMovimento(q, {
     tipo: "maturazione_compenso", chiave: `maturazione:${s.id}`, pilotaId: s.pilota_id, coachId: s.coach_id,
     sessioneId: s.id, conto: "compenso_coach", importoCents: valore - commissione, valuta,
     condizioni: {
       motivo, lotto: s.acquisto_id, prezzo_pacchetto_cents: prezzo_cents, ore_pacchetto: ore,
       valore_ora_cents: valore, resto_divisione_cents: prezzo_cents - valore * ore,
-      commissione_bp: regole.commissioneBp, commissione_cents: commissione,
+      commissione_bp: bp, commissione_cents: commissione, ore_precedenti_con_pilota: prec,
+      scaglioni: regole.commissioneScaglioni,
     },
   });
 }
