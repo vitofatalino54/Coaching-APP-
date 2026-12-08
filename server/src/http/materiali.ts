@@ -360,6 +360,13 @@ export function registraMateriali(app: FastifyInstance, a: Aiuti) {
     return rep.status(201).send({ ok: true });
   });
 
+  app.get("/api/admin/archivio/verifica", async (req) => {
+    a.conRuolo(req, "admin");
+    if (!a.archivio) return { attivo: false, passi: [{ passo: "configurazione", ok: false, dettaglio: "mancano una o più variabili R2_* su Render" }] };
+    const origine = String(req.headers.origin || "");
+    return { attivo: true, passi: a.archivio.diagnosi ? await a.archivio.diagnosi(origine) : [] };
+  });
+
   app.get("/api/admin/segnalazioni", async (req) => {
     a.conRuolo(req, "admin");
     const r = await db.query(

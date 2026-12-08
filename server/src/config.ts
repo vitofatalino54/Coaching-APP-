@@ -60,10 +60,11 @@ const Schema = z.object({
   GIORNI_LAVORATIVI_LIQUIDAZIONE: z.coerce.number().int().positive().default(3),
   RECESSO_GIORNI: z.coerce.number().int().min(0).default(14),
   // archivio file (Cloudflare R2): senza queste variabili l'archivio è spento
-  R2_ACCOUNT_ID: z.string().default(""),
-  R2_ACCESS_KEY_ID: z.string().default(""),
-  R2_SECRET_ACCESS_KEY: z.string().default(""),
-  R2_BUCKET: z.string().default(""),
+  // accetta anche l'endpoint intero incollato da Cloudflare
+  R2_ACCOUNT_ID: z.string().default("").transform((v) => v.trim().replace(/^https?:\/\//i, "").replace(/\.r2\.cloudflarestorage\.com.*$/i, "").replace(/\/.*$/, "").trim()),
+  R2_ACCESS_KEY_ID: z.string().default("").transform((v) => v.trim()),
+  R2_SECRET_ACCESS_KEY: z.string().default("").transform((v) => v.trim()),
+  R2_BUCKET: z.string().default("").transform((v) => v.trim()),
 });
 
 export type Config = z.infer<typeof Schema>;

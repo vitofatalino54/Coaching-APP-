@@ -1490,4 +1490,8 @@ export const EN: Record<string, string> = {
   "Togli un'immagine prima di aggiungerne un'altra.": "Remove an image before adding another.",
   "Questo tipo di file non va in quella cartella.": "This file type doesn't belong in that folder.",
   "Scegli un'altra cartella.": "Choose another folder.",
+  "Archivio file": "File storage",
+  "Controlla che CORDA riesca a usare lo spazio file su Cloudflare R2. Le chiavi non vengono mai mostrate.": "Checks that CORDA can use the file storage on Cloudflare R2. Keys are never shown.",
+  "Verifica in corso…": "Checking…",
+  "Verifica archivio": "Check storage",
 };

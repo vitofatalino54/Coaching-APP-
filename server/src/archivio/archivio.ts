@@ -13,7 +13,10 @@ export type Archivio = {
   dimensione(chiave: string): Promise<number | null>;
   urlScaricamento(p: { chiave: string; nomeFile: string; inLinea?: boolean }): Promise<string>;
   elimina(chiave: string): Promise<void>;
+  /* controllo del collegamento per l'amministratore: mai le chiavi nel risultato */
+  diagnosi?(origine: string): Promise<Passo[]>;
 };
+export type Passo = { passo: string; ok: boolean; dettaglio: string };
 
 const SCADENZA_S = 15 * 60;
 
@@ -43,6 +46,38 @@ export function archivioR2(p: { accountId: string; chiaveId: string; segreto: st
     urlScaricamento: (x) => getSignedUrl(s3, new GetObjectCommand({ Bucket: p.bucket, Key: x.chiave,
       ResponseContentDisposition: `${x.inLinea ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(x.nomeFile)}` }), { expiresIn: SCADENZA_S }),
     async elimina(chiave) { await s3.send(new DeleteObjectCommand({ Bucket: p.bucket, Key: chiave })); },
+
+    async diagnosi(origine) {
+      const out: Passo[] = [];
+      const errore = (e: any) => [e?.name || e?.Code, e?.$metadata?.httpStatusCode, e?.cause?.code || e?.code].filter(Boolean).join(" · ") || String(e?.message || e);
+      out.push({ passo: "configurazione", ok: /^[0-9a-f]{32}$/i.test(p.accountId) && p.chiaveId.length >= 16 && p.segreto.length >= 32 && !!p.bucket,
+        dettaglio: `account id ${/^[0-9a-f]{32}$/i.test(p.accountId) ? "nel formato giusto" : `NON nel formato giusto (${p.accountId.length} caratteri, ne servono 32 esadecimali)`}; ` +
+          `access key ${p.chiaveId.length} caratteri; secret ${p.segreto.length} caratteri; bucket "${p.bucket}"` });
+      const chiave = `diagnosi/${Date.now()}.txt`;
+      try {
+        await s3.send(new PutObjectCommand({ Bucket: p.bucket, Key: chiave, Body: "ok", ContentType: "text/plain" }));
+        out.push({ passo: "scrittura dal server", ok: true, dettaglio: "chiavi e bucket accettati da R2" });
+        await s3.send(new DeleteObjectCommand({ Bucket: p.bucket, Key: chiave })).catch(() => {});
+      } catch (e) {
+        out.push({ passo: "scrittura dal server", ok: false, dettaglio: errore(e) });
+        return out;
+      }
+      // come il browser: richiesta preliminare CORS verso l'indirizzo firmato
+      try {
+        const url = await getSignedUrl(s3, new PutObjectCommand({ Bucket: p.bucket, Key: chiave, ContentType: "text/plain", ContentLength: 2 }),
+          { expiresIn: 60, signableHeaders: new Set(["content-type", "content-length"]) });
+        const r = await fetch(url, { method: "OPTIONS", headers: { Origin: origine, "Access-Control-Request-Method": "PUT", "Access-Control-Request-Headers": "content-type" } });
+        const ao = r.headers.get("access-control-allow-origin");
+        out.push({ passo: "regola CORS", ok: r.ok && (ao === origine || ao === "*"),
+          dettaglio: `risposta ${r.status}, origine permessa: ${ao ?? "nessuna"} (serve ${origine})` });
+        const put = await fetch(url, { method: "PUT", headers: { Origin: origine, "Content-Type": "text/plain" }, body: "ok" });
+        out.push({ passo: "caricamento con indirizzo firmato", ok: put.ok, dettaglio: `risposta ${put.status}${put.ok ? "" : ": " + (await put.text()).slice(0, 200)}` });
+        await s3.send(new DeleteObjectCommand({ Bucket: p.bucket, Key: chiave })).catch(() => {});
+      } catch (e) {
+        out.push({ passo: "regola CORS", ok: false, dettaglio: errore(e) });
+      }
+      return out;
+    },
   };
 }
 

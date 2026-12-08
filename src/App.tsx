@@ -2365,6 +2365,7 @@ function AdminLive() {
           </div>
 
           <ContenutiSegnalati lista={d.segnalazioni} invio={invio} azione={azione} />
+          <VerificaArchivio />
 
           <div className="stit"><span>{t("Ultimi acquisti")}</span></div>
           <div className="blocco" style={{ marginBottom: 40 }}>
@@ -5783,6 +5784,33 @@ function MaterialiPilota() {
         </>
       )}
     </div>
+  );
+}
+
+/* Admin: controllo del collegamento all'archivio file (R2). */
+function VerificaArchivio() {
+  const [r, setR] = useState(anyOf(null));
+  const [invio, setInvio] = useState(false);
+  const [errore, setErrore] = useState(anyOf(null));
+  const verifica = async () => {
+    setInvio(true); setErrore(null); setR(null);
+    try { setR(await api("GET", "/api/admin/archivio/verifica")); } catch (e) { setErrore(e); } finally { setInvio(false); }
+  };
+  return (
+    <>
+      <div className="stit"><span>{t("Archivio file")}</span></div>
+      <div className="blocco">
+        <p className="nota" style={{ marginTop: 0 }}>{t("Controlla che CORDA riesca a usare lo spazio file su Cloudflare R2. Le chiavi non vengono mai mostrate.")}</p>
+        {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+        {r && r.passi.map((x, i) => (
+          <div className="riga" key={i} style={{ flexDirection: "column", alignItems: "stretch", gap: 4 }}>
+            <span><b style={{ color: x.ok ? "var(--verde, #3ecf8e)" : "var(--rosso2)" }}>{x.ok ? "✓" : "✗"}</b> <b>{x.passo}</b></span>
+            <span className="nn" style={{ overflowWrap: "anywhere" }}>{x.dettaglio}</span>
+          </div>
+        ))}
+        <button className="b b-ghost" style={{ marginTop: 10 }} disabled={invio} onClick={verifica}>{invio ? t("Verifica in corso…") : t("Verifica archivio")}</button>
+      </div>
+    </>
   );
 }
 
