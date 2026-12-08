@@ -1233,6 +1233,26 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .paginaTitolo{font-size:clamp(28px,3.4vw,40px)}
 .paginaConta{color:var(--grigio);font-size:15px}
 
+/* ---- home ---- */
+.homeNumeri{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0 8px}
+.homeNum{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:16px;
+  background:var(--nero2);border:1px solid var(--bordo);min-height:104px}
+.homeNum:hover:not(:disabled),.homeNum:focus-visible{border-color:var(--bordoForte)}
+.homeNum:focus-visible{outline:2px solid var(--viola);outline-offset:2px}
+.homeNum[data-tono="ambra"]{border-color:var(--ambra);background:var(--ambraSoft)}
+.homeNumEt{font-size:13px;color:var(--grigio)}
+.homeNumVal{font-size:22px;font-weight:700;font-variation-settings:"wdth" 112;line-height:1.15}
+.homeNumNota{font-size:13px;color:var(--grigio2)}
+.homeGriglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.homeCartella{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;gap:6px;
+  padding:16px 40px 16px 16px;background:var(--nero2);border:1px solid var(--bordo);min-height:96px}
+.homeCartella:hover,.homeCartella:focus-visible{border-color:var(--viola)}
+.homeCartella:focus-visible{outline:2px solid var(--viola);outline-offset:2px}
+.homeCartTit{font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px}
+.homeCartConta{font-size:12px;font-weight:600;color:var(--viola);background:var(--violaSoft);padding:2px 7px;border-radius:999px}
+.homeCartDesc{font-size:14px;color:var(--grigio);line-height:1.45}
+.homeCartVai{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--grigio2);font-size:18px}
+
 /* ---- cerca coach: filtri a lato, risultati come classifica ---- */
 .lockRiga{display:flex;gap:16px 24px;align-items:center;justify-content:space-between;flex-wrap:wrap;
   border:1px solid rgba(242,200,75,.4);background:var(--ambraSoft);border-radius:4px;padding:16px 18px;margin-bottom:24px}
@@ -4848,6 +4868,101 @@ function VuotoEsplicito({ children }) {
   return <p className="nota" style={{ marginTop: 0 }}>{children}</p>;
 }
 
+/* ------------------------------ HOME (pilota e coach) ------------------------------
+   Dopo l'accesso si parte da qui: in alto i numeri che contano oggi, sotto le
+   sezioni dell'area, ognuna con una riga che dice a cosa serve. */
+function HomeNumeri({ voci }) {
+  return (
+    <div className="homeNumeri">
+      {voci.map((v) => (
+        <button key={v.k} className="homeNum" data-tono={v.tono || ""} onClick={v.vai} disabled={!v.vai}>
+          <span className="homeNumEt">{v.etichetta}</span>
+          <b className="homeNumVal">{v.valore}</b>
+          {v.nota && <span className="homeNumNota">{v.nota}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function HomeCartelle({ voci }) {
+  return (
+    <>
+      <div className="stit"><span>{t("Le tue sezioni")}</span></div>
+      <div className="homeGriglia">
+        {voci.map((v) => (
+          <button key={v.k} className="homeCartella" onClick={v.vai}>
+            <span className="homeCartTit">{v.titolo}{v.conta != null && <span className="homeCartConta">{tr(v.conta)}</span>}</span>
+            <span className="homeCartDesc">{v.desc}</span>
+            <span className="homeCartVai" aria-hidden="true">→</span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+const momentoDi = (p) => (p.inizioIso ? new Date(p.inizioIso).getTime() : new Date(`${p.data}T${p.orario || "00:00"}:00`).getTime());
+
+function HomePilota({ nome, walletPerCoach, prenotazioni, note, vai }) {
+  const oreTot = Object.values(walletPerCoach).reduce((x, w) => x + (anyOf(w).disponibili || 0), 0);
+  const future = prenotazioni.filter((p) => p.stato === "allocata").sort((a, b) => momentoDi(a) - momentoDi(b));
+  const prossima = future[0];
+  const daConfermare = prenotazioni.filter((p) => p.stato === "da_confermare").length;
+  const compiti = note.filter((n) => n.tipo === "compito" && !n.fatto).length;
+  const nomeCoach = (p) => p.coachNome || (COACHES.find((c) => c.id === p.coachId) || {}).nome || "";
+  const nuovo = oreTot === 0 && prenotazioni.length === 0;
+
+  return (
+    <div className="w">
+      <div className="paginaTesta">
+        <h1 className="paginaTitolo">{nome ? t("Ciao {0}", nome) : t("Home")}</h1>
+        <span className="paginaConta">{t("Il punto della situazione")}</span>
+      </div>
+
+      {daConfermare > 0 && (
+        <div className="notaBox ambra" style={{ marginBottom: 14 }}>
+          <p><b>{t("{0} sessioni da confermare.", daConfermare)}</b>{" "}{t("Conferma che si sono svolte, oppure segnala un problema.")}</p>
+          <button className="b b-ghost" style={{ marginTop: 8 }} onClick={() => vai("percorso")}>{t("Vai alle sessioni")}</button>
+        </div>
+      )}
+      {nuovo && (
+        <div className="notaBox" style={{ marginBottom: 14 }}>
+          <p><b>{t("Inizia da qui.")}</b>{" "}{t("Scegli un coach, compra un pacchetto di ore e prenota la prima sessione dal suo calendario.")}</p>
+          <button className="b b-blu" style={{ marginTop: 8 }} onClick={() => vai("cerca")}>{t("Cerca un coach")}</button>
+        </div>
+      )}
+
+      <HomeNumeri voci={[
+        { k: "ore", etichetta: t("Ore disponibili"), valore: tr(oreTot), nota: oreTot === 0 ? t("compra un pacchetto") : t("da prenotare"), vai: () => vai(oreTot === 0 ? "cerca" : "percorso") },
+        { k: "prossima", etichetta: t("Prossima sessione"), valore: prossima ? `${tr(fmtData(prossima.data))} · ${prossima.orario}` : "—",
+          nota: prossima ? t("con {0}", nomeCoach(prossima)) : t("nessuna in programma"), vai: () => vai("percorso") },
+        { k: "conferma", etichetta: t("Da confermare"), valore: tr(daConfermare), tono: daConfermare > 0 ? "ambra" : "", vai: () => vai("percorso") },
+        { k: "compiti", etichetta: t("Compiti aperti"), valore: tr(compiti), nota: t("assegnati dal coach"), vai: () => vai("percorso") },
+      ]} />
+
+      <HomeCartelle voci={[
+        { k: "cerca", titolo: t("Cerca coach"), desc: t("Trova il coach giusto per il tuo livello, le tue vetture e le tue gare."), vai: () => vai("cerca") },
+        { k: "percorso", titolo: t("Il mio percorso"), desc: t("Sessioni, ore, note e compiti del coach, messaggi."), conta: future.length || null, vai: () => vai("percorso") },
+        { k: "risultati", titolo: t("I miei risultati"), desc: t("Come stanno andando iRating e gare nel tempo."), vai: () => vai("risultati") },
+        { k: "scheda", titolo: t("Scheda Pilota"), desc: t("Il tuo profilo: obiettivi, disponibilità, postazione."), vai: () => vai("scheda") },
+      ]} />
+      <div style={{ height: 40 }} />
+    </div>
+  );
+}
+
+const cartelleCoach = (vai, conta: any = {}) => [
+  { k: "allievi", titolo: t("Allievi"), desc: t("Chi segui, ore residue, note e compiti di ognuno."), conta: conta.allievi, vai: () => vai("allievi") },
+  { k: "agenda", titolo: t("Agenda"), desc: t("Le ore in cui gli allievi possono prenotarti."), vai: () => vai("agenda") },
+  { k: "offerte", titolo: t("Offerte"), desc: t("I pacchetti di ore che vendi e i loro prezzi."), vai: () => vai("offerte") },
+  { k: "profilo", titolo: t("Profilo"), desc: t("La tua pagina pubblica: presentazione, vetture, lingue."), vai: () => vai("profilo") },
+  { k: "messaggi", titolo: t("Messaggi"), desc: t("Le conversazioni con i tuoi allievi."), vai: () => vai("messaggi") },
+  { k: "compensi", titolo: t("Compensi"), desc: t("Quanto hai maturato, i trasferimenti e il collegamento a Stripe."), vai: () => vai("compensi") },
+  { k: "risultati", titolo: t("Risultati"), desc: t("I progressi dei tuoi allievi."), vai: () => vai("risultati") },
+  { k: "piani", titolo: t("Piani"), desc: t("Il tuo piano CORDA e la commissione."), vai: () => vai("piani") },
+];
+
 /* ------------------------------ AREA COACH: shell ------------------------------ */
 
 function AreaCoach({
@@ -4966,7 +5081,7 @@ function AreaCoach({
       {TITOLI_VISTA[vista] && (
         <div className="w"><div className="paginaTesta" style={{ marginBottom: 0 }}><h1 className="paginaTitolo">{tr(TITOLI_VISTA[vista])}</h1></div></div>
       )}
-      {vista === "oggi" && <CoachOggi {...comune} />}
+      {vista === "oggi" && <CoachOggi {...comune} vai={(k) => { setVista(k); window.scrollTo(0, 0); }} />}
       {vista === "allievi" && <CoachAllievi {...comune} />}
       {vista === "agenda" && <CoachAgenda disponibilita={disponibilita} setDisponibilita={setDisponibilita} prossime={prossime} nomeAllievo={nomeAllievo} />}
       {vista === "offerte" && <CoachOfferte offerte={offerte} setOfferte={setOfferte} promo={promo} setPromo={setPromo} allievi={ALLIEVI_COACH} />}
@@ -5197,8 +5312,18 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
       {dati && !dati.stripe.puo_essere_liquidato && (
         <div className="notaBox"><p>{tr(dati.stripe.messaggio)}</p><button className="b b-ghost" style={{ marginTop: 8 }} onClick={() => setVista("compensi")}>{t("Vai ai compensi")}</button></div>
       )}
+      {dati && (
+        <HomeNumeri voci={[
+          { k: "prossima", etichetta: t("Prossima sessione"), valore: prossime[0] ? tr(quando(prossime[0].inizio)) : "—",
+            nota: prossime[0] ? t("con {0}", prossime[0].pilota_nome) : t("nessuna in programma") },
+          { k: "sessioni", etichetta: t("Sessioni in programma"), valore: tr(prossime.length), vai: () => setVista("agenda") },
+          { k: "allievi", etichetta: t("Allievi"), valore: tr(dati.allievi.length), vai: () => setVista("allievi") },
+          { k: "pagamenti", etichetta: t("Pagamenti"), valore: dati.stripe.puo_essere_liquidato ? t("Attivi") : t("Da completare"),
+            tono: dati.stripe.puo_essere_liquidato ? "" : "ambra", vai: () => setVista("compensi") },
+        ]} />
+      )}
       <div className="stit"><span>{t("Prossime sessioni")}</span><span>{tr(prossime.length)}</span></div>
-      <div className="blocco" style={{ marginBottom: 40 }}>
+      <div className="blocco" style={{ marginBottom: 24 }}>
         {prossime.length === 0 && <VuotoEsplicito>{t("Nessuna sessione prenotata. Controlla che l'agenda abbia slot aperti e che ci sia almeno un'offerta attiva.")}</VuotoEsplicito>}
         {prossime.map((s) => (
           <div className="riga" key={s.id}>
@@ -5210,6 +5335,8 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
           </div>
         ))}
       </div>
+      <HomeCartelle voci={cartelleCoach((k) => { setVista(k); window.scrollTo(0, 0); }, { allievi: dati?.allievi?.length || null })} />
+      <div style={{ height: 40 }} />
     </div>
   );
 
@@ -5357,7 +5484,7 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
 function CoachOggi({
   coach, allieviAttivi, oreDi, prossime, senzaRiepilogo, aRischio, nomeAllievo,
   apriAllievo, setPreparazione, setRiepilogo, apriStanza, maturatoMese, inAttesa, inAttesaMese,
-  totaleAnno, nettoAnno, compitiNonVerificati,
+  totaleAnno, nettoAnno, compitiNonVerificati, vai = anyOf(null),
 }) {
   const vicinoSoglia = totaleAnno >= SOGLIA_FISCALE_EUR * AVVISO_SOGLIA_PCT;
   const oltreLimiteFree = allieviAttivi.length > LIMITE_ALLIEVI_FREE;
@@ -5365,7 +5492,7 @@ function CoachOggi({
   return (
     <div className="w">
       <div className="paginaTesta">
-        <h1 className="paginaTitolo">{t("Oggi")}</h1>
+        <h1 className="paginaTitolo">{t("Home")}</h1>
         <span className="paginaConta">{tr(prossime.length)}{" "}{t("sessioni in programma")}</span>
       </div>
       {prossime.length === 0 && (
@@ -5488,6 +5615,7 @@ function CoachOggi({
           )}
         </>
       )}
+      {vai && <HomeCartelle voci={cartelleCoach(vai, { allievi: allieviAttivi.length })} />}
       <div style={{ height: 40 }} />
     </div>
   );
@@ -7138,7 +7266,7 @@ function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
 export default function App() {
   const [pagina, setPagina] = useState("home"); // home | login | app | candidatura
   const [ruolo, setRuolo] = useState("pilota");
-  const [tab, setTab] = useState("cerca");
+  const [tab, setTab] = useState("home");
   const [identitaPilota, setIdentitaPilota] = useState({ numero: PILOTA_DEMO.numero, foto: anyOf(PILOTA_DEMO.foto), banda: "" });
   const [tabCoach, setTabCoach] = useState("oggi");
   // lingua del sito: i testi passano da t()/tr(), che leggono la lingua
@@ -7351,7 +7479,7 @@ export default function App() {
     const ruoloScelto = r && u.ruoli.includes(r) ? r : (u.ruoli.includes("pilota") ? "pilota" : u.ruoli.includes("coach") ? "coach" : "admin");
     setRuolo(ruoloScelto);
     setPagina("app"); setCoach(null);
-    setTab("cerca"); setTabCoach("oggi");
+    setTab("home"); setTabCoach("oggi");
     if (ruoloScelto === "pilota") {
       setCaricando(true);
       try { await caricaPilota(); } catch (e) { setErroreLive(e); } finally { setCaricando(false); }
@@ -7479,7 +7607,7 @@ export default function App() {
 
       <header className="nav">
         <div className="w navin">
-          <button className="brand" onClick={() => (modoLive && utente ? (setTab(ruolo === "pilota" ? "cerca" : "oggi"), setTabCoach("oggi"), setCoach(null)) : esci())}><span className="targa" aria-hidden="true">C</span>{t("CORDA")}</button>
+          <button className="brand" onClick={() => (modoLive && utente ? (setTab("home"), setTabCoach("oggi"), setCoach(null)) : esci())}><span className="targa" aria-hidden="true">C</span>{t("CORDA")}</button>
           {pagina === "app" && ruolo === "pilota" && (
             <button className="identita" onClick={() => { setTab("scheda"); setCoach(null); }}>
               <b>{modoLive ? utente?.nome : tr(PILOTA_DEMO.nome)}</b>{" "}
@@ -7542,6 +7670,7 @@ export default function App() {
                 <button data-on="1">{t("Amministrazione")}</button>
               ) : ruolo === "pilota" ? (
                 <>
+                  <button data-on={tab === "home" ? "1" : "0"} onClick={() => { setTab("home"); setCoach(null); }}>{t("Home")}</button>
                   <button data-on={tab === "cerca" ? "1" : "0"} onClick={() => { setTab("cerca"); setCoach(null); }}>{t("Cerca coach")}</button>
                   <button data-on={tab === "percorso" ? "1" : "0"} onClick={() => { setTab("percorso"); setCoach(null); }}>{t("Il mio percorso")}</button>
                   <button data-on={tab === "risultati" ? "1" : "0"} onClick={() => { setTab("risultati"); setCoach(null); }}>{t("I miei risultati")}</button>
@@ -7550,7 +7679,7 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  {[["oggi", t("Oggi")], ["allievi", t("Allievi")], ["agenda", t("Agenda")],
+                  {[["oggi", t("Home")], ["allievi", t("Allievi")], ["agenda", t("Agenda")],
                     ["offerte", t("Offerte")], ["profilo", t("Profilo")], ["messaggi", t("Messaggi")],
                     ["compensi", t("Compensi")], ["risultati", t("Risultati")], ["piani", t("Piani")]].map(([k, l]) => (
                     <button key={k} data-on={tabCoach === k ? "1" : "0"}
@@ -7597,6 +7726,10 @@ export default function App() {
                        prenotazioni={prenotazioni} fusoPilota={FUSO_PILOTA_DEFAULT}
                        onConferma={modoLive ? allocaLive : allocaSlot} chiudi={chiudiCalendarioAllocazione}
                        vaiPercorso={() => { chiudiCalendarioAllocazione(); setCoach(null); setTab("percorso"); }} />
+          )}
+          {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "home" && (
+            <HomePilota nome={modoLive ? utente?.nome : ""} walletPerCoach={walletPerCoach} prenotazioni={prenotazioni} note={note}
+                        vai={(k) => { setTab(k); setCoach(null); window.scrollTo(0, 0); }} />
           )}
           {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "cerca" && (coach
             ? <Scheda c={coach} mia={mia} miaIr={miaIr} iracingCollegato={iracingCollegato}
