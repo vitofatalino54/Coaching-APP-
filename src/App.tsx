@@ -668,6 +668,9 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .campo input:not([type="checkbox"]):not([type="radio"]){width:100%;background:var(--nero);border:1px solid var(--bordoForte);color:var(--bianco);
   padding:11px 12px;font-family:var(--fT);font-size:14px;border-radius:2px}
 .campo input:focus{outline:none;border-color:var(--grigio)}
+/* Safari su iPhone dà ai campi data una larghezza propria che sborda dal riquadro */
+.campo input[type="date"]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px}
+.campo input[type="date"]::-webkit-date-and-time-value{text-align:left}
 .campo select,.campo textarea{width:100%;background:var(--nero);border:1px solid var(--bordoForte);color:var(--bianco);
   padding:11px 12px;font-family:var(--fT);font-size:14px;border-radius:2px}
 .campo textarea{resize:vertical;min-height:88px;line-height:1.5}
@@ -6185,6 +6188,37 @@ function CoachAgenda({ disponibilita, setDisponibilita, prossime, nomeAllievo })
   );
 }
 
+/* Campo numerico: mentre scrivi puoi svuotarlo o correggerlo liberamente;
+   il valore passa fuori solo se è valido, e uscendo dal campo torna
+   all'ultimo valore valido (entro min e max). Accetta anche la virgola. */
+function CampoNumero({ id, valore, min = 0, max = Infinity, intero = false, onValore }) {
+  const [testo, setTesto] = useState(String(valore ?? ""));
+  const [attivo, setAttivo] = useState(false);
+  useEffect(() => { if (!attivo) setTesto(String(valore ?? "")); }, [valore, attivo]);
+  const leggi = (txt) => {
+    const n = Number(String(txt).trim().replace(",", "."));
+    return String(txt).trim() === "" || !Number.isFinite(n) ? null : n;
+  };
+  return (
+    <input id={id} type="text" inputMode={intero ? "numeric" : "decimal"} value={testo}
+           onFocus={() => setAttivo(true)}
+           onChange={(e) => {
+             const v = e.target.value;
+             if (!/^[0-9]*([.,][0-9]{0,2})?$/.test(v) || (intero && /[.,]/.test(v))) return;
+             setTesto(v);
+             const n = leggi(v);
+             if (n !== null && n >= min && n <= max) onValore(n);
+           }}
+           onBlur={() => {
+             setAttivo(false);
+             const n = leggi(testo);
+             const ok = n === null ? valore : Math.min(max, Math.max(min, intero ? Math.round(n) : n));
+             if (ok !== valore) onValore(ok);
+             setTesto(String(ok ?? ""));
+           }} />
+  );
+}
+
 /* ------------------------------ 4. OFFERTE DI ORE ------------------------------ */
 
 function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
@@ -6230,13 +6264,11 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
               </div>
               <div className="campo">
                 <label htmlFor={`ore-${o.id}`}>{t("Ore")}</label>
-                <input id={`ore-${o.id}`} type="number" min="1" max={TETTO_ORE_MENSILI} value={o.ore}
-                       onChange={(e) => aggiorna(o.id, "ore", Math.max(1, Number(e.target.value) || 1))} />
+                <CampoNumero id={`ore-${o.id}`} valore={o.ore} min={1} max={TETTO_ORE_MENSILI} intero onValore={(n) => aggiorna(o.id, "ore", n)} />
               </div>
               <div className="campo">
                 <label htmlFor={`prezzo-${o.id}`}>{t("Prezzo totale (€)")}</label>
-                <input id={`prezzo-${o.id}`} type="number" min="1" value={o.prezzo}
-                       onChange={(e) => aggiorna(o.id, "prezzo", Math.max(1, Number(e.target.value) || 1))} />
+                <CampoNumero id={`prezzo-${o.id}`} valore={o.prezzo} min={1} onValore={(n) => aggiorna(o.id, "prezzo", n)} />
               </div>
             </div>
             <div className="riga"><span>{t("Prezzo orario implicito")}</span><b className="mn">{tr(eur(orario))}{" "}{t("/ ora")}</b></div>
@@ -6261,11 +6293,11 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
           </div>
           <div className="campo">
             <label htmlFor="nuovoOre">{t("Ore")}</label>
-            <input id="nuovoOre" type="number" min="1" value={bozza.ore} onChange={(e) => setBozza({ ...bozza, ore: Number(e.target.value) || 1 })} />
+            <CampoNumero id="nuovoOre" valore={bozza.ore} min={1} max={TETTO_ORE_MENSILI} intero onValore={(n) => setBozza((b) => ({ ...b, ore: n }))} />
           </div>
           <div className="campo">
             <label htmlFor="nuovoPrezzo">{t("Prezzo totale (€)")}</label>
-            <input id="nuovoPrezzo" type="number" min="1" value={bozza.prezzo} onChange={(e) => setBozza({ ...bozza, prezzo: Number(e.target.value) || 1 })} />
+            <CampoNumero id="nuovoPrezzo" valore={bozza.prezzo} min={1} onValore={(n) => setBozza((b) => ({ ...b, prezzo: n }))} />
           </div>
         </div>
         <div className="azioni">
@@ -6273,6 +6305,9 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
         </div>
       </div>
 
+      {/* promozioni e lista d'attesa non sono ancora sul server: nella versione
+          collegata non si mostrano, per non far credere che funzionino */}
+      {!modoLive && <>
       <div className="stit"><span>{t("Promozioni")}{" "}<TagPiano f="promozioni" /></span></div>
       <div className="blocco">
         {promo ? (
@@ -6298,8 +6333,7 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
               <div className="campiAffiancati">
                 <div className="campo">
                   <label htmlFor="valPromo">{t("Sconto (%)")}</label>
-                  <input id="valPromo" type="number" min="1" max="50" value={nuovaPromo.valore}
-                         onChange={(e) => setNuovaPromo({ ...nuovaPromo, valore: Number(e.target.value) || 0 })} />
+                  <CampoNumero id="valPromo" valore={nuovaPromo.valore} min={1} max={50} intero onValore={(n) => setNuovaPromo((p) => ({ ...p, valore: n }))} />
                 </div>
                 <div className="campo">
                   <label htmlFor="finoPromo">{t("Fino al")}</label>
@@ -6337,6 +6371,8 @@ function CoachOfferte({ offerte, setOfferte, promo, setPromo, allievi }) {
           </div>
         ))}
       </div>
+      </>}
+      {modoLive && <div style={{ marginBottom: 40 }} />}
     </div>
   );
 }
