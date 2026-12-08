@@ -31,7 +31,7 @@ const Schema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().default(""),
   // email: senza chiave le notifiche restano in coda
   RESEND_API_KEY: z.string().default(""),
-  EMAIL_MITTENTE: z.string().default("CORDA <onboarding@resend.dev>"),
+  EMAIL_MITTENTE: z.string().default("CORDA Racing Academy <onboarding@resend.dev>"),
   // indirizzi che ricevono il ruolo di amministratore (separati da virgola)
   ADMIN_EMAILS: z.string().default(""),
   STRIPE_WEBHOOK_SECRET_V2: z.string().default(""),

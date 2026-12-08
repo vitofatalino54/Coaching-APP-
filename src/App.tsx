@@ -1138,6 +1138,10 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
   font-variation-settings:"wdth" 125}
 .brand .targa{height:24px;min-width:0;font-size:14px;padding-right:7px}
 .brand .targa::before{background:var(--viola);width:4px;margin-right:6px}
+/* marchio: CORDA grande, "Racing Academy" sotto in piccolo, così sul telefono il nome lungo non allarga la barra */
+.brandTesto{display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1}
+.brandTesto small{font-size:8.5px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--viola);
+  margin-top:3px;font-variation-settings:"wdth" 100;padding-left:1px}
 .navlinks button{font-size:14px;font-weight:500}
 .identita{display:inline-flex;align-items:center;gap:8px;font-size:13.5px}
 .identita b{font-weight:600}
@@ -2168,7 +2172,7 @@ function Home({ vaiLogin, vaiCandidatura }) {
       <footer className="w foot">
         <div className="footgrid">
           <div>
-            <div className="brand" style={{ cursor: "default", marginBottom: 10 }}><span className="targa" aria-hidden="true">C</span>{t("CORDA")}</div>
+            <div className="brand" style={{ cursor: "default", marginBottom: 10 }}><span className="targa" aria-hidden="true">C</span><span className="brandTesto">{t("CORDA")}<small>{t("Racing Academy")}</small></span></div>
             <div>{t("Coaching per iRacing.")}{!modoLive && <><br />{t("Demo: dati inventati, nessun pagamento reale.")}</>}</div>
           </div>
           <div style={{ fontSize: 12.5, lineHeight: 1.9 }}>{t("CORDA non è affiliata né approvata da iRacing.com Motorsport Simulations.")}</div>
@@ -8670,7 +8674,7 @@ export default function App() {
 
       <header className="nav">
         <div className="w navin">
-          <button className="brand" onClick={() => (modoLive && utente ? (setTab("home"), setTabCoach("oggi"), setCoach(null)) : esci())}><span className="targa" aria-hidden="true">C</span>{t("CORDA")}</button>
+          <button className="brand" onClick={() => (modoLive && utente ? (setTab("home"), setTabCoach("oggi"), setCoach(null)) : esci())}><span className="targa" aria-hidden="true">C</span><span className="brandTesto">{t("CORDA")}<small>{t("Racing Academy")}</small></span></button>
           {pagina === "app" && ruolo === "pilota" && (
             <button className="identita" onClick={() => { setTab("scheda"); setCoach(null); }}>
               <b>{modoLive ? utente?.nome : tr(PILOTA_DEMO.nome)}</b>{" "}

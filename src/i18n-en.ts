@@ -225,6 +225,7 @@ export const EN: Record<string, string> = {
   "Scelto da te": "Picked by you",
   "Non disponibile o occupato": "Unavailable or taken",
   "Non prenotabile": "Not bookable",
+  "Racing Academy": "Racing Academy",
   "Accetto i": "I accept the",
   "Termini di servizio": "Terms of service",
   "e la pagina": "and the",

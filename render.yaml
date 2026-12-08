@@ -61,7 +61,7 @@ services:
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_MITTENTE
-        value: "CORDA <onboarding@resend.dev>"
+        value: "CORDA Racing Academy <onboarding@resend.dev>"
       # la tua email: con quell'account vedi l'area Amministrazione
       - key: ADMIN_EMAILS
         sync: false

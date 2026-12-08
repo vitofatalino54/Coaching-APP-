@@ -1,4 +1,4 @@
-/* Pagine legali di CORDA: Termini di servizio, Informativa privacy, Rimborsi
+/* Pagine legali di CORDA Racing Academy: Termini di servizio, Informativa privacy, Rimborsi
    e cancellazioni, Cookie. Italiano e inglese, scelti con la lingua del sito.
 
    I numeri (24 ore, 72 ore, 14 giorni, 6%, scaglioni di commissione) sono
@@ -41,7 +41,7 @@ const IT = (): Record<ChiaveDoc, Doc> => ({
     breve: "Termini",
     sezioni: [
       { h: "1. Chi siamo", p: [
-        `CORDA è una piattaforma online, raggiungibile all'indirizzo corda-sito.onrender.com, gestita da ${chi()} (di seguito "CORDA"). Per qualsiasi comunicazione: ${T.email}.`,
+        `CORDA Racing Academy (di seguito "CORDA") è una piattaforma online, raggiungibile all'indirizzo corda-sito.onrender.com, gestita da ${chi()}. Per qualsiasi comunicazione: ${T.email}.`,
         "Questi Termini regolano l'uso della piattaforma da parte dei piloti (chi acquista ore di coaching) e dei coach (chi le offre). Registrandoti dichiari di averli letti e accettati.",
       ] },
       { h: "2. Cosa fa CORDA", p: [
@@ -100,7 +100,7 @@ const IT = (): Record<ChiaveDoc, Doc> => ({
     sezioni: [
       { h: "Titolare del trattamento", p: [
         `Il titolare del trattamento è ${chi()}. Contatto: ${T.email}` + (T.pec.startsWith("[") ? "." : ` — PEC: ${T.pec}.`),
-        "Questa informativa spiega quali dati personali trattiamo quando usi CORDA, perché, e quali sono i tuoi diritti, ai sensi del Regolamento (UE) 2016/679 (GDPR).",
+        "Questa informativa spiega quali dati personali trattiamo quando usi CORDA Racing Academy, perché, e quali sono i tuoi diritti, ai sensi del Regolamento (UE) 2016/679 (GDPR).",
       ] },
       { h: "Quali dati trattiamo", p: [
         "• Dati dell'account: nome, email, password (conservata solo in forma cifrata e non leggibile), lingua e fuso orario.",
@@ -189,7 +189,7 @@ const IT = (): Record<ChiaveDoc, Doc> => ({
     breve: "Cookie",
     sezioni: [
       { h: "Niente cookie di profilazione", p: [
-        "CORDA non usa cookie pubblicitari, di profilazione o di statistica, e non usa strumenti di tracciamento di terze parti. Per questo non ti chiediamo il consenso con un banner.",
+        "CORDA Racing Academy non usa cookie pubblicitari, di profilazione o di statistica, e non usa strumenti di tracciamento di terze parti. Per questo non ti chiediamo il consenso con un banner.",
       ] },
       { h: "Cosa salviamo sul tuo dispositivo", p: [
         "Usiamo l'archiviazione locale del browser (localStorage) solo per due informazioni tecniche, indispensabili al funzionamento del sito:",
@@ -212,7 +212,7 @@ const EN = (): Record<ChiaveDoc, Doc> => ({
     breve: "Terms",
     sezioni: [
       { h: "1. Who we are", p: [
-        `CORDA is an online platform at corda-sito.onrender.com, operated by ${who()} ("CORDA"). Contact: ${T.email}.`,
+        `CORDA Racing Academy ("CORDA") is an online platform at corda-sito.onrender.com, operated by ${who()}. Contact: ${T.email}.`,
         "These Terms govern the use of the platform by drivers (who buy coaching hours) and coaches (who offer them). By signing up you confirm you have read and accepted them. The Italian version prevails in case of discrepancy.",
       ] },
       { h: "2. What CORDA does", p: [
@@ -271,7 +271,7 @@ const EN = (): Record<ChiaveDoc, Doc> => ({
     sezioni: [
       { h: "Data controller", p: [
         `The data controller is ${who()}. Contact: ${T.email}.`,
-        "This policy explains which personal data we process when you use CORDA, why, and what your rights are under Regulation (EU) 2016/679 (GDPR).",
+        "This policy explains which personal data we process when you use CORDA Racing Academy, why, and what your rights are under Regulation (EU) 2016/679 (GDPR).",
       ] },
       { h: "Data we process", p: [
         "• Account: name, email, password (stored only as a non-reversible hash), language and time zone.",
@@ -360,7 +360,7 @@ const EN = (): Record<ChiaveDoc, Doc> => ({
     breve: "Cookies",
     sezioni: [
       { h: "No profiling cookies", p: [
-        "CORDA uses no advertising, profiling or analytics cookies and no third-party trackers. That's why we don't show a consent banner.",
+        "CORDA Racing Academy uses no advertising, profiling or analytics cookies and no third-party trackers. That's why we don't show a consent banner.",
       ] },
       { h: "What we store on your device", p: [
         "We use the browser's local storage (localStorage) only for two technical items the site needs to work:",

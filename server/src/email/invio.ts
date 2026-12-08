@@ -32,13 +32,13 @@ function quando(iso: string, fuso: string, lingua: string) {
 export function componi(n: { tipo: string; dati: any; nome: string; lingua: string; fuso: string; coach?: string }, appUrl: string): { oggetto: string; testo: string } | null {
   const en = n.lingua === "en";
   const ciao = en ? `Hi ${n.nome},` : `Ciao ${n.nome},`;
-  const firma = en ? "\n\n— CORDA" : "\n\n— CORDA";
+  const firma = "\n\n— CORDA Racing Academy";
   switch (n.tipo) {
     case "recupero_password": {
       const link = `${appUrl}/?reimposta=${encodeURIComponent(n.dati.token)}`;
       return en
-        ? { oggetto: "Reset your CORDA password", testo: `${ciao}\n\nopen this link to choose a new password (valid for ${DURATA_LINK_MIN} minutes):\n${link}\n\nIf you didn't ask for it, ignore this email: your password stays the same.${firma}` }
-        : { oggetto: "Reimposta la password di CORDA", testo: `${ciao}\n\napri questo link per scegliere una nuova password (vale ${DURATA_LINK_MIN} minuti):\n${link}\n\nSe non l'hai chiesto tu, ignora questa email: la password resta quella di prima.${firma}` };
+        ? { oggetto: "Reset your CORDA Racing Academy password", testo: `${ciao}\n\nopen this link to choose a new password (valid for ${DURATA_LINK_MIN} minutes):\n${link}\n\nIf you didn't ask for it, ignore this email: your password stays the same.${firma}` }
+        : { oggetto: "Reimposta la password di CORDA Racing Academy", testo: `${ciao}\n\napri questo link per scegliere una nuova password (vale ${DURATA_LINK_MIN} minuti):\n${link}\n\nSe non l'hai chiesto tu, ignora questa email: la password resta quella di prima.${firma}` };
     }
     case "promemoria_sessione": {
       const q = quando(n.dati.inizio, n.fuso, n.lingua);
