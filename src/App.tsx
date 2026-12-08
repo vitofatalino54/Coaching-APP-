@@ -7348,6 +7348,17 @@ export default function App() {
   const accedi = async ({ email, password }) => {
     const r = await api("POST", "/api/auth/accesso", { corpo: { email, password } });
     salvaToken(r.token);
+    const ruoli = r.utente.ruoli || [];
+    // si entra solo nell'area scelta; l'amministratore entra comunque
+    if (ruolo && !ruoli.includes(ruolo) && !ruoli.includes("admin")) {
+      await api("POST", "/api/auth/uscita").catch(() => {});
+      salvaToken(null);
+      const altro = ruolo === "pilota" ? "coach" : "pilota";
+      throw ruoli.includes(altro)
+        ? { cosa: t(altro === "coach" ? "Questo account è registrato come coach." : "Questo account è registrato come pilota."),
+            azione: t(altro === "coach" ? "Scegli «Sono un coach» e accedi di nuovo." : "Scegli «Sono un pilota» e accedi di nuovo.") }
+        : { cosa: t("Questo account non ha accesso a quest'area."), azione: t("Scegli l'altra sezione e accedi di nuovo.") };
+    }
     await avviaSessione(r.utente, ruolo);
   };
   const registraPilota = async ({ nome, email, password }) => {

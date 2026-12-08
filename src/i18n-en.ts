@@ -1281,4 +1281,10 @@ export const EN: Record<string, string> = {
   "← Indietro": "← Back",
   "← Torna all'accesso": "← Back to sign in",
   "Account": "Account",
+  "Questo account è registrato come coach.": "This account is registered as a coach.",
+  "Questo account è registrato come pilota.": "This account is registered as a driver.",
+  "Scegli «Sono un coach» e accedi di nuovo.": "Choose “I'm a coach” and sign in again.",
+  "Scegli «Sono un pilota» e accedi di nuovo.": "Choose “I'm a driver” and sign in again.",
+  "Questo account non ha accesso a quest'area.": "This account can't access this area.",
+  "Scegli l'altra sezione e accedi di nuovo.": "Choose the other section and sign in again.",
 };
