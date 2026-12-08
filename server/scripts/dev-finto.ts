@@ -12,6 +12,7 @@ import { creaDb } from "../src/db.js";
 import { migra } from "../src/migrate.js";
 import { creaApp } from "../src/http/app.js";
 import type { Gateway } from "../src/stripe/gateway.js";
+import { concediAdmin } from "../src/auth/auth.js";
 
 if (process.env.NODE_ENV === "production") throw new Error("dev-finto non va mai usato in produzione");
 const SEGRETO = "whsec_solo_sviluppo_locale";
@@ -34,7 +35,11 @@ const gw: Gateway = {
   async statoAccount() { return { verifica: "completa" as const, trasferimentiAttivi: true, requisitiInSospeso: 0 }; },
 } as Gateway;
 
-const app = await creaApp({ db, gw, cfg, regole: regoleDa(cfg) });
+// email: in sviluppo non si spediscono, si scrivono nel log (link compresi)
+const posta: Array<{ a: string; oggetto: string; testo: string }> = [];
+const invia = async (e: { a: string; oggetto: string; testo: string }) => { posta.push(e); console.log(`\n📧 a ${e.a}: ${e.oggetto}\n${e.testo}\n`); };
+const app = await creaApp({ db, gw, cfg, regole: regoleDa(cfg), invia });
+app.get("/__posta", async () => posta);
 
 const firma = (corpo: string) => {
   const t = Math.floor(Date.now() / 1000);
@@ -88,7 +93,9 @@ if (process.argv.includes("--semina")) {
     await C("PUT", "/api/coach-area/disponibilita/regole", { regole: [1, 2, 3, 4, 5, 6, 7].map((g) => ({ giorno: g, dalle: 18, alle: 23 })) });
   }
   await reg({ email: "pilota@corda.local", password: "password-pilota-1", nome: "Luca Rossi", ruolo: "pilota" });
-  console.log("semina: coach@corda.local / password-coach-1 · pilota@corda.local / password-pilota-1");
+  await reg({ email: "admin@corda.local", password: "password-admin-1", nome: "Admin CORDA", ruolo: "pilota" });
+  await concediAdmin(db, "admin@corda.local");
+  console.log("semina: coach@corda.local / password-coach-1 · pilota@corda.local / password-pilota-1 · admin@corda.local / password-admin-1");
 }
 
 await app.listen({ port: cfg.PORT, host: "127.0.0.1" });

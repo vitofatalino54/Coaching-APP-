@@ -46,6 +46,14 @@ services:
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
+      # email (resend.com): senza chiave le email restano in coda
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_MITTENTE
+        value: "CORDA <onboarding@resend.dev>"
+      # la tua email: con quell'account vedi l'area Amministrazione
+      - key: ADMIN_EMAILS
+        sync: false
 
   - type: web
     name: corda-sito

@@ -17,12 +17,13 @@ import { unaVolta } from "../domain/idempotenza.js";
 import { creditoPilota, oreTotaliPilota, portafoglioPilota } from "../domain/registro.js";
 import { estrattoCoach } from "../domain/liquidazioni.js";
 import { FirmaNonValida, trattaEvento, verificaFirma } from "../stripe/webhook.js";
+import { inviaNotifiche, type Inviatore } from "../email/invio.js";
 
 declare module "fastify" {
   interface FastifyRequest { utente?: Utente; token?: string }
 }
 
-export type Dipendenze = { db: Db; gw: Gateway; cfg: Config; regole: Regole; adesso?: () => Date };
+export type Dipendenze = { db: Db; gw: Gateway; cfg: Config; regole: Regole; adesso?: () => Date; invia?: Inviatore | null };
 
 const Uuid = z.string().uuid();
 const Istante = z.string().datetime({ offset: true }).transform((s) => new Date(s));
@@ -80,7 +81,8 @@ export async function creaApp(d: Dipendenze) {
   async function verificaRelazione(coachId: string, pilotaId: string) {
     const r = await d.db.query(
       `select 1 from acquisto where coach_id = $1 and pilota_id = $2 and stato = 'pagato'
-       union all select 1 from sessione where coach_id = $1 and pilota_id = $2 limit 1`, [coachId, pilotaId]);
+       union all select 1 from sessione where coach_id = $1 and pilota_id = $2
+       union all select 1 from messaggio where coach_id = $1 and pilota_id = $2 and autore_id = $2 limit 1`, [coachId, pilotaId]);
     if (!r.rowCount) throw err.vietato("Questo pilota non è un tuo allievo.");
   }
 
@@ -88,6 +90,7 @@ export async function creaApp(d: Dipendenze) {
 
   app.post("/api/auth/registrazione", limiteAuth, async (req, rep) => {
     const r = await auth.registra(d.db, leggi(auth.Registrazione, req.body));
+    await auth.concediAdmin(d.db, d.cfg.ADMIN_EMAILS, (req.body as any)?.email?.trim?.().toLowerCase?.());
     if (d.cfg.APPROVAZIONE_AUTOMATICA_COACH)
       await d.db.query("update profilo_coach set candidatura = 'approvata' where utente_id = $1", [r.utenteId]);
     return rep.status(201).send({ token: r.token, utente: await auth.utenteDaToken(d.db, r.token) });
@@ -105,7 +108,9 @@ export async function creaApp(d: Dipendenze) {
   });
   app.post("/api/auth/recupero", limiteAuth, async (req) => {
     const b = leggi(z.object({ email: z.string() }), req.body);
-    await auth.chiediRecupero(d.db, b.email);
+    const token = await auth.chiediRecupero(d.db, b.email);
+    // si spedisce subito, senza aspettare il giro dei lavori pianificati
+    if (token && d.invia) void inviaNotifiche(d.db, d.invia, d.cfg.APP_URL, 5).catch((e) => app.log.error({ err: { message: e.message } }, "email"));
     // stessa risposta che l'email esista o no
     return { ok: true, messaggio: "Se l'indirizzo è registrato, riceverai un'email con il link per reimpostare la password." };
   });
@@ -442,6 +447,16 @@ export async function creaApp(d: Dipendenze) {
     return r.rows[0];
   });
 
+  // conversazioni: piloti con almeno un messaggio, ultimo in cima
+  app.get("/api/coach-area/conversazioni", async (req) => {
+    const u = conRuolo(req, "coach");
+    return (await d.db.query(
+      `select distinct on (m.pilota_id) m.pilota_id, p.nome as pilota_nome, m.testo as ultimo, m.creato_il, m.autore_id = m.pilota_id as dal_pilota
+         from messaggio m join utente p on p.id = m.pilota_id where m.coach_id = $1
+        order by m.pilota_id, m.id desc`, [u.id])).rows
+      .sort((a: any, b: any) => +new Date(b.creato_il) - +new Date(a.creato_il));
+  });
+
   // compensi e Stripe
   app.get("/api/coach-area/compensi", async (req) => estrattoCoach(d.db, conRuolo(req, "coach").id));
   app.get("/api/coach-area/stripe", async (req) => {
@@ -490,8 +505,25 @@ export async function creaApp(d: Dipendenze) {
   });
   app.get("/api/admin/contestazioni", async (req) => {
     conRuolo(req, "admin");
-    return (await d.db.query(`select c.*, s.pilota_id, s.coach_id, s.inizio from contestazione c join sessione s on s.id = c.sessione_id
+    return (await d.db.query(`select c.*, s.pilota_id, s.coach_id, s.inizio, p.nome as pilota_nome, co.nome as coach_nome
+       from contestazione c join sessione s on s.id = c.sessione_id join utente p on p.id = s.pilota_id join utente co on co.id = s.coach_id
        where c.esito is null order by c.aperta_il`)).rows;
+  });
+  // pagamenti e numeri essenziali, per tenere d'occhio il servizio
+  app.get("/api/admin/riepilogo", async (req) => {
+    conRuolo(req, "admin");
+    const [acquisti, totali, utenti, trasf] = await Promise.all([
+      d.db.query(`select a.id, a.ore, a.prezzo_cents, a.credito_cents, a.stato, a.creato_il, a.pagato_il, p.nome as pilota_nome, c.nome as coach_nome
+                    from acquisto a join utente p on p.id = a.pilota_id join utente c on c.id = a.coach_id order by a.creato_il desc limit 50`),
+      d.db.query(`select coalesce(sum(importo_cents) filter (where conto = 'incasso'),0)::bigint as incassato,
+                         coalesce(sum(importo_cents) filter (where tipo = 'maturazione_compenso'),0)::bigint as maturato_coach,
+                         coalesce(-sum(importo_cents) filter (where tipo = 'trasferimento_coach'),0)::bigint as trasferito_coach,
+                         coalesce(-sum(importo_cents) filter (where tipo = 'rimborso_contanti'),0)::bigint as rimborsato_carta
+                    from movimento`),
+      d.db.query(`select count(*) filter (where 'pilota' = any(ruoli))::int as piloti, count(*) filter (where 'coach' = any(ruoli))::int as coach from utente`),
+      d.db.query(`select stato, count(*)::int as n, coalesce(sum(importo_cents),0)::bigint as importo from trasferimento group by stato`),
+    ]);
+    return { acquisti: acquisti.rows, utenti: utenti.rows[0], trasferimenti: trasf.rows, totali: totali.rows[0] };
   });
   app.post("/api/admin/contestazioni/:sessioneId", async (req) => {
     const u = conRuolo(req, "admin");

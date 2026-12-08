@@ -6,12 +6,14 @@ import { leggiConfig, regoleDa } from "../config.js";
 import { creaDb } from "../db.js";
 import { gatewayAssente, gatewayStripe } from "../stripe/gateway.js";
 import { eseguiLavori } from "./tutti.js";
+import { inviatoreResend } from "../email/invio.js";
 
 const cfg = leggiConfig();
 const db = creaDb(cfg.DATABASE_URL);
 const gw = cfg.STRIPE_SECRET_KEY ? gatewayStripe(cfg.STRIPE_SECRET_KEY) : gatewayAssente;
 try {
-  await eseguiLavori(db, gw, regoleDa(cfg), process.argv.slice(2));
+  await eseguiLavori(db, gw, regoleDa(cfg), process.argv.slice(2),
+    { invia: cfg.RESEND_API_KEY ? inviatoreResend(cfg.RESEND_API_KEY, cfg.EMAIL_MITTENTE) : null, appUrl: cfg.APP_URL });
 } finally {
   await db.end();
 }

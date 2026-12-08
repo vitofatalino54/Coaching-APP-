@@ -166,3 +166,15 @@ export async function reimpostaPassword(db: Db, token: string, nuova: string) {
     await tx.query("update sessione_auth set revocato_il = now() where utente_id = $1 and revocato_il is null", [id]);
   });
 }
+
+/* Ruolo di amministratore agli indirizzi indicati in ADMIN_EMAILS. Si
+   applica all'avvio e a ogni registrazione: chi non è nell'elenco non lo
+   ottiene mai, e nessuna rotta HTTP lo concede. */
+export async function concediAdmin(db: Db, elenco: string, soloEmail?: string) {
+  const emails = elenco.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (!emails.length) return;
+  await db.query(
+    `update utente set ruoli = array_append(ruoli, 'admin')
+      where email = any($1::text[]) and not ('admin' = any(ruoli)) and ($2::text is null or email = $2)`,
+    [emails, soloEmail ?? null]);
+}

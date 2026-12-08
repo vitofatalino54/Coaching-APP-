@@ -29,6 +29,11 @@ const Schema = z.object({
       message: "STRIPE_SECRET_KEY deve essere una chiave di sandbox (sk_test_…)",
     }),
   STRIPE_WEBHOOK_SECRET: z.string().default(""),
+  // email: senza chiave le notifiche restano in coda
+  RESEND_API_KEY: z.string().default(""),
+  EMAIL_MITTENTE: z.string().default("CORDA <onboarding@resend.dev>"),
+  // indirizzi che ricevono il ruolo di amministratore (separati da virgola)
+  ADMIN_EMAILS: z.string().default(""),
   STRIPE_WEBHOOK_SECRET_V2: z.string().default(""),
   COMMISSIONE_BP: z.coerce.number().int().min(0).max(10000).default(1200),
   TRATTENUTA_CONTANTI_BP: z.coerce.number().int().min(0).max(10000).default(600),

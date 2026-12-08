@@ -1,0 +1,99 @@
+/* Invio delle notifiche via email (servizio Resend, https://resend.com).
+   Le notifiche nascono nel database (recupero password, promemoria, avviso
+   di conferma automatica) e partono da qui. Senza RESEND_API_KEY restano in
+   coda: nessuna email inventata, nessun errore.
+   Il link di recupero contiene un token: dopo l'invio (o alla scadenza) il
+   token viene tolto dalla notifica, così non resta in chiaro nel database. */
+import type { Db } from "../db.js";
+
+export type Email = { a: string; oggetto: string; testo: string };
+export type Inviatore = (e: Email) => Promise<void>;
+
+export function inviatoreResend(apiKey: string, mittente: string): Inviatore {
+  return async (e) => {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: mittente, to: [e.a], subject: e.oggetto, text: e.testo }),
+    });
+    if (!r.ok) throw new Error(`Resend ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  };
+}
+
+const DURATA_LINK_MIN = 60;
+
+function quando(iso: string, fuso: string, lingua: string) {
+  return new Intl.DateTimeFormat(lingua === "en" ? "en-GB" : "it-IT", {
+    timeZone: fuso, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+/* Testo di ogni tipo di notifica, in italiano o inglese secondo l'utente. */
+export function componi(n: { tipo: string; dati: any; nome: string; lingua: string; fuso: string; coach?: string }, appUrl: string): { oggetto: string; testo: string } | null {
+  const en = n.lingua === "en";
+  const ciao = en ? `Hi ${n.nome},` : `Ciao ${n.nome},`;
+  const firma = en ? "\n\n— CORDA" : "\n\n— CORDA";
+  switch (n.tipo) {
+    case "recupero_password": {
+      const link = `${appUrl}/?reimposta=${encodeURIComponent(n.dati.token)}`;
+      return en
+        ? { oggetto: "Reset your CORDA password", testo: `${ciao}\n\nopen this link to choose a new password (valid for ${DURATA_LINK_MIN} minutes):\n${link}\n\nIf you didn't ask for it, ignore this email: your password stays the same.${firma}` }
+        : { oggetto: "Reimposta la password di CORDA", testo: `${ciao}\n\napri questo link per scegliere una nuova password (vale ${DURATA_LINK_MIN} minuti):\n${link}\n\nSe non l'hai chiesto tu, ignora questa email: la password resta quella di prima.${firma}` };
+    }
+    case "promemoria_sessione": {
+      const q = quando(n.dati.inizio, n.fuso, n.lingua);
+      const tra = n.dati.ore_prima === 1 ? (en ? "in one hour" : "tra un'ora") : (en ? "tomorrow" : "domani");
+      return en
+        ? { oggetto: `Your session with ${n.coach} is ${tra}`, testo: `${ciao}\n\nreminder: your coaching session with ${n.coach} is on ${q}.\n\nYou can still move it from your journey: ${appUrl}${firma}` }
+        : { oggetto: `La tua sessione con ${n.coach} è ${tra}`, testo: `${ciao}\n\npromemoria: la tua sessione di coaching con ${n.coach} è ${q}.\n\nLa trovi nel tuo percorso: ${appUrl}${firma}` };
+    }
+    case "avviso_conferma": {
+      const q = quando(n.dati.scade_il, n.fuso, n.lingua);
+      return en
+        ? { oggetto: "Confirm your session", testo: `${ciao}\n\nplease confirm your last session with ${n.coach}, or report a problem. If you do nothing, it will be confirmed automatically on ${q} and the coach will be paid.\n\n${appUrl}${firma}` }
+        : { oggetto: "Conferma la tua sessione", testo: `${ciao}\n\nconferma l'ultima sessione con ${n.coach}, oppure segnala un problema. Se non fai niente, si conferma da sola ${q} e il coach viene pagato.\n\n${appUrl}${firma}` };
+    }
+    default:
+      return null;
+  }
+}
+
+/* Spedisce le notifiche in coda. Più esecuzioni in parallelo non mandano due
+   volte la stessa email (righe bloccate con "skip locked"). */
+export async function inviaNotifiche(db: Db, invia: Inviatore | null, appUrl: string, limite = 50) {
+  // link di recupero scaduti: via il token, non si mandano più
+  await db.query(
+    `update notifica set dati = dati - 'token', inviata_il = now(), esito = 'scaduta'
+      where inviata_il is null and tipo = 'recupero_password' and creata_il < now() - make_interval(mins => $1)`, [DURATA_LINK_MIN]);
+  if (!invia) {
+    const r = await db.query("select count(*)::int as n from notifica where inviata_il is null");
+    return { inviate: 0, in_coda: r.rows[0].n, servizio: "assente" };
+  }
+  let inviate = 0, fallite = 0;
+  const c = await db.connect();
+  try {
+    await c.query("begin");
+    const r = await c.query(
+      `select n.id, n.tipo, n.dati, u.email, u.nome, u.lingua, u.fuso,
+              (select cu.nome from sessione s join utente cu on cu.id = s.coach_id where s.id = (n.dati->>'sessione')::uuid) as coach
+         from notifica n join utente u on u.id = n.utente_id
+        where n.inviata_il is null order by n.creata_il limit $1 for update of n skip locked`, [limite]);
+    for (const n of r.rows) {
+      const m = componi(n, appUrl);
+      if (!m) { await c.query("update notifica set inviata_il = now(), esito = 'tipo_sconosciuto' where id = $1", [n.id]); continue; }
+      try {
+        await invia({ a: n.email, ...m });
+        await c.query("update notifica set dati = dati - 'token', inviata_il = now(), esito = 'inviata' where id = $1", [n.id]);
+        inviate++;
+      } catch (e) {
+        // resta in coda per il prossimo giro; nei log solo il tipo, mai l'indirizzo
+        console.error(`email ${n.tipo} non inviata: ${(e as Error).message}`);
+        fallite++;
+      }
+    }
+    await c.query("commit");
+  } catch (e) {
+    await c.query("rollback"); throw e;
+  } finally { c.release(); }
+  return { inviate, fallite };
+}

@@ -952,6 +952,12 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .erroreBox .chiudiBanner{position:absolute;top:6px;right:8px}
 .erroreFisso{position:sticky;top:62px;z-index:40}
 .liveNota{font-size:12.5px;color:var(--grigio2)}
+.chatLive{max-height:60vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.chatMsg{display:flex;flex-direction:column;align-items:flex-start;max-width:85%}
+.chatMsg[data-mio="1"]{align-self:flex-end;align-items:flex-end}
+.chatBolla{padding:9px 12px;border-radius:12px;background:var(--nero2);border:1px solid var(--bordo);white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.45}
+.chatMsg[data-mio="1"] .chatBolla{background:var(--blu);color:var(--suPieno);border-color:transparent}
+.chatOra{font-size:11px;color:var(--grigio2);margin-top:3px}
 .emailBannerin{display:flex;align-items:center;gap:12px;padding:10px 20px;font-size:13.5px}
 .emailBannerin b{font-weight:700}
 .emailBanner button{background:none;border:0;color:var(--suPieno);cursor:pointer;font:inherit}
@@ -2062,6 +2068,194 @@ function Caricamento({ testo = "" }) {
   return <div className="w" style={{ padding: "64px 0", textAlign: "center", color: "var(--grigio2)" }} aria-busy="true">{testo || t("Caricamento…")}</div>;
 }
 
+/* Pagina aperta dal link dell'email di recupero (?reimposta=…). */
+function ReimpostaPassword({ token, fatto }) {
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [errore, setErrore] = useState(anyOf(null));
+  const [invio, setInvio] = useState(false);
+  const [ok, setOk] = useState(false);
+  const diverse = pw2 !== "" && pw !== pw2;
+  const salva = async () => {
+    setErrore(null); setInvio(true);
+    try { await api("POST", "/api/auth/reimposta", { corpo: { token, password: pw } }); setOk(true); }
+    catch (e) { setErrore(e); } finally { setInvio(false); }
+  };
+  return (
+    <div className="auth">
+      <div className="authbox">
+        <h2 style={{ fontSize: 28 }}>{t("Scegli una nuova password")}</h2>
+        {ok ? (
+          <>
+            <div className="notaBox" role="status"><p>{t("Password cambiata. Per sicurezza abbiamo chiuso le sessioni aperte sugli altri dispositivi.")}</p></div>
+            <button className="b b-blu b-lg" style={{ width: "100%" }} onClick={fatto}>{t("Accedi")}</button>
+          </>
+        ) : (
+          <>
+            <div className="campo">
+              <label htmlFor="np1">{t("Nuova password (almeno 10 caratteri)")}</label>
+              <input id="np1" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+            </div>
+            <div className="campo">
+              <label htmlFor="np2">{t("Ripeti la password")}</label>
+              <input id="np2" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
+              {diverse && <div style={{ fontSize: 12.5, color: "var(--distr2)", marginTop: 4 }}>{t("Le due password non coincidono.")}</div>}
+            </div>
+            {errore && <ErroreBox e={errore} />}
+            <button className="b b-blu b-lg" style={{ width: "100%", marginTop: 8 }} disabled={invio || pw.length < 10 || pw !== pw2} onClick={salva}>
+              {invio ? t("Attendi…") : t("Salva la nuova password")}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* Chat pilota–coach sul server. Si aggiorna da sola ogni 5 secondi finché è
+   aperta (niente notifiche push per ora). */
+function ChatLive({ coachId, pilotaId, io, nomeAltro, chiudi }) {
+  const [msg, setMsg] = useState(anyOf(null));
+  const [testo, setTesto] = useState("");
+  const [errore, setErrore] = useState(anyOf(null));
+  const [invio, setInvio] = useState(false);
+  const fondo = useRef(anyOf(null));
+  const url = `/api/chat/${coachId}/${pilotaId}`;
+  const ultimo = useRef(0);
+  const scarica = async () => {
+    const nuovi = await api("GET", `${url}?dopo=${ultimo.current}`);
+    if (nuovi.length) {
+      ultimo.current = Number(nuovi[nuovi.length - 1].id);
+      setMsg((prev) => [...(prev || []), ...nuovi]);
+    } else setMsg((prev) => prev || []);
+  };
+  useEffect(() => {
+    let vivo = true;
+    ultimo.current = 0; setMsg(null);
+    scarica().catch((e) => vivo && setErrore(e));
+    const id = window.setInterval(() => { if (!document.hidden) scarica().catch(() => {}); }, 5000);
+    return () => { vivo = false; window.clearInterval(id); };
+  }, [coachId, pilotaId]);
+  useEffect(() => { fondo.current?.scrollIntoView({ block: "end" }); }, [msg?.length]);
+  const manda = async () => {
+    const t_ = testo.trim();
+    if (!t_) return;
+    setInvio(true); setErrore(null);
+    try { await api("POST", url, { corpo: { testo: t_ } }); setTesto(""); await scarica(); }
+    catch (e) { setErrore(e); } finally { setInvio(false); }
+  };
+  const ora = (iso) => { const d = new Date(iso); return `${fmtData(dataIso(d))} · ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  return (
+    <div className="w colonna">
+      <button className="indietro" onClick={chiudi}>{t("← Indietro")}</button>
+      <div className="paginaTesta"><h1 className="paginaTitolo">{t("Chat con {0}", nomeAltro || "")}</h1></div>
+      <div className="blocco chatLive" aria-live="polite">
+        {!msg && <p className="nota" aria-busy="true">{t("Caricamento…")}</p>}
+        {msg && msg.length === 0 && <VuotoEsplicito>{t("Ancora nessun messaggio. Scrivi tu il primo.")}</VuotoEsplicito>}
+        {(msg || []).map((m) => (
+          <div key={m.id} className="chatMsg" data-mio={m.autore_id === io ? "1" : "0"}>
+            <div className="chatBolla">{m.testo}</div>
+            <div className="chatOra">{tr(ora(m.creato_il))}</div>
+          </div>
+        ))}
+        <div ref={fondo} />
+      </div>
+      {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+      <div className="campo" style={{ marginTop: 12 }}>
+        <label htmlFor="chatTesto">{t("Messaggio")}</label>
+        <textarea id="chatTesto" value={testo} maxLength={4000} onChange={(e) => setTesto(e.target.value)} />
+      </div>
+      <button className="b b-blu b-lg" style={{ width: "100%", marginBottom: 40 }} disabled={invio || !testo.trim()} onClick={manda}>{invio ? t("Invio…") : t("Invia")}</button>
+    </div>
+  );
+}
+
+/* Pannello di amministrazione: candidature, segnalazioni, pagamenti. */
+function AdminLive() {
+  const [d, setD] = useState(anyOf(null));
+  const [errore, setErrore] = useState(anyOf(null));
+  const [esito, setEsito] = useState("");
+  const [invio, setInvio] = useState(false);
+  const carica = async () => {
+    try {
+      const [candidature, contestazioni, riepilogo] = await Promise.all([
+        api("GET", "/api/admin/candidature"), api("GET", "/api/admin/contestazioni"), api("GET", "/api/admin/riepilogo")]);
+      setD({ candidature, contestazioni, riepilogo });
+    } catch (e) { setErrore(e); }
+  };
+  useEffect(() => { carica(); }, []);
+  const azione = async (fn, msg) => {
+    setInvio(true); setErrore(null); setEsito("");
+    try { await fn(); setEsito(msg); await carica(); } catch (e) { setErrore(e); } finally { setInvio(false); }
+  };
+  const eur = (c) => `${(Number(c) / 100).toFixed(2)} €`;
+  const quando = (iso) => { const x = new Date(iso); return `${fmtData(dataIso(x))} · ${String(x.getHours()).padStart(2, "0")}:${String(x.getMinutes()).padStart(2, "0")}`; };
+  const STATO = { pagato: t("pagato"), in_attesa: t("in attesa"), fallito: t("fallito"), annullato: t("annullato") };
+  if (!d && !errore) return <Caricamento />;
+  return (
+    <div className="w colonna">
+      <div className="paginaTesta"><h1 className="paginaTitolo">{t("Amministrazione")}</h1></div>
+      {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+      {esito && <div className="notaBox" role="status"><p>{esito}</p></div>}
+      {d && (
+        <>
+          <div className="stit"><span>{t("In breve")}</span></div>
+          <div className="blocco">
+            <div className="riga"><span>{t("Piloti / coach registrati")}</span><b className="mn">{d.riepilogo.utenti.piloti} / {d.riepilogo.utenti.coach}</b></div>
+            <div className="riga"><span>{t("Incassato con Stripe")}</span><b className="mn">{eur(d.riepilogo.totali.incassato)}</b></div>
+            <div className="riga"><span>{t("Compensi maturati dai coach")}</span><b className="mn">{eur(d.riepilogo.totali.maturato_coach)}</b></div>
+            <div className="riga"><span>{t("Trasferiti ai coach")}</span><b className="mn">{eur(d.riepilogo.totali.trasferito_coach)}</b></div>
+            {d.riepilogo.trasferimenti.filter((x) => x.stato !== "eseguito").map((x) => (
+              <div className="riga" key={x.stato} style={{ color: "var(--distr2)" }}><span>{t("Trasferimenti {0}", x.stato)}</span><b className="mn">{x.n} · {eur(x.importo)}</b></div>
+            ))}
+          </div>
+
+          <div className="stit"><span>{t("Candidature da valutare")}</span><span>{d.candidature.length}</span></div>
+          <div className="blocco">
+            {d.candidature.length === 0 && <VuotoEsplicito>{t("Nessuna candidatura in attesa.")}</VuotoEsplicito>}
+            {d.candidature.map((c) => (
+              <div className="riga" key={c.id} style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+                <span><b>{c.nome}</b> <span className="nn">· {c.email} · {c.paese}</span></span>
+                {c.bio && <span className="nota" style={{ marginTop: 0 }}>{c.bio}</span>}
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  <button className="b b-blu" disabled={invio} onClick={() => azione(() => api("POST", `/api/admin/coach/${c.id}/candidatura`, { corpo: { esito: "approvata" } }), t("Candidatura di {0} approvata: il profilo è visibile ai piloti.", c.nome))}>{t("Approva")}</button>
+                  <button className="b b-ghost" disabled={invio} onClick={() => azione(() => api("POST", `/api/admin/coach/${c.id}/candidatura`, { corpo: { esito: "respinta" } }), t("Candidatura di {0} respinta.", c.nome))}>{t("Respingi")}</button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="stit"><span>{t("Segnalazioni da risolvere")}</span><span>{d.contestazioni.length}</span></div>
+          <div className="blocco">
+            {d.contestazioni.length === 0 && <VuotoEsplicito>{t("Nessuna segnalazione aperta.")}</VuotoEsplicito>}
+            {d.contestazioni.map((c) => (
+              <div className="riga" key={c.id} style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+                <span><b>{tr(quando(c.inizio))}</b> <span className="nn">· {t("pilota")} {c.pilota_nome} · {t("coach")} {c.coach_nome}</span></span>
+                <span className="nota" style={{ marginTop: 0 }}>{c.motivo || t("Coach non presentato")}</span>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  <button className="b b-blu" disabled={invio} onClick={() => azione(() => api("POST", `/api/admin/contestazioni/${c.sessione_id}`, { corpo: { esito: "favore_pilota" }, idempotente: true }), t("Risolta a favore del pilota: l'ora gli è stata restituita."))}>{t("Ha ragione il pilota")}</button>
+                  <button className="b b-ghost" disabled={invio} onClick={() => azione(() => api("POST", `/api/admin/contestazioni/${c.sessione_id}`, { corpo: { esito: "favore_coach" }, idempotente: true }), t("Risolta a favore del coach: la sessione vale come svolta."))}>{t("Ha ragione il coach")}</button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="stit"><span>{t("Ultimi acquisti")}</span></div>
+          <div className="blocco" style={{ marginBottom: 40 }}>
+            {d.riepilogo.acquisti.length === 0 && <VuotoEsplicito>{t("Ancora nessun acquisto.")}</VuotoEsplicito>}
+            {d.riepilogo.acquisti.map((a) => (
+              <div className="riga" key={a.id}>
+                <span>{tr(quando(a.creato_il))} · {a.pilota_nome} → {a.coach_nome} · {t("{0} ore", a.ore)}</span>
+                <span className="mn">{eur(a.prezzo_cents)} · {tr(STATO[a.stato] || a.stato)}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Login({ ruolo, setRuolo, entra, accedi = anyOf(null), registraPilota = anyOf(null), vaiCandidatura = anyOf(null) }) {
   // modalità live: credenziali vere, controllate dal server
   const [email, setEmail] = useState("");
@@ -2070,6 +2264,13 @@ function Login({ ruolo, setRuolo, entra, accedi = anyOf(null), registraPilota = 
   const [nuovo, setNuovo] = useState(false);
   const [errore, setErrore] = useState(anyOf(null));
   const [invio, setInvio] = useState(false);
+  const [recupero, setRecupero] = useState(false); // modulo "password dimenticata"
+  const [recuperoInviato, setRecuperoInviato] = useState("");
+  const chiediRecupero = async () => {
+    setErrore(null); setInvio(true);
+    try { const r = await api("POST", "/api/auth/recupero", { corpo: { email } }); setRecuperoInviato(r.messaggio); }
+    catch (e) { setErrore(e); } finally { setInvio(false); }
+  };
   const invia = async () => {
     if (!modoLive) return entra();
     setErrore(null); setInvio(true);
@@ -2078,6 +2279,32 @@ function Login({ ruolo, setRuolo, entra, accedi = anyOf(null), registraPilota = 
       else await accedi({ email, password });
     } catch (e) { setErrore(e); } finally { setInvio(false); }
   };
+  if (recupero)
+    return (
+      <div className="auth">
+        <div className="authbox">
+          <h2 style={{ fontSize: 28 }}>{t("Password dimenticata")}</h2>
+          {recuperoInviato ? (
+            <div className="notaBox" role="status"><p>{t("Se l'indirizzo è registrato, riceverai un'email con il link per reimpostare la password. Il link vale 60 minuti.")}</p></div>
+          ) : (
+            <>
+              <p className="nota" style={{ marginTop: 0 }}>{t("Scrivi l'email del tuo account: ti mandiamo un link per sceglierne una nuova.")}</p>
+              <div className="campo">
+                <label htmlFor="emr">{t("Email")}</label>
+                <input id="emr" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                       onKeyDown={(e) => { if (e.key === "Enter") chiediRecupero(); }} />
+              </div>
+              {errore && <ErroreBox e={errore} />}
+              <button className="b b-blu b-lg" style={{ width: "100%", marginTop: 8 }} disabled={invio || !email.includes("@")} onClick={chiediRecupero}>
+                {invio ? t("Attendi…") : t("Mandami il link")}
+              </button>
+            </>
+          )}
+          <button className="b b-ghost" style={{ width: "100%", marginTop: 8 }} onClick={() => { setRecupero(false); setRecuperoInviato(""); setErrore(null); }}>{t("← Torna all'accesso")}</button>
+        </div>
+      </div>
+    );
+
   return (
     <div className="auth">
       <div className="authbox">
@@ -2117,6 +2344,9 @@ function Login({ ruolo, setRuolo, entra, accedi = anyOf(null), registraPilota = 
                 style={{ width: "100%", marginTop: 8 }} onClick={invia}>
           {invio ? t("Attendi…") : modoLive && nuovo ? t("Crea account") : t("Entra")}
         </button>
+        {modoLive && !nuovo && (
+          <button className="apri" style={{ marginTop: 10, minHeight: 44 }} onClick={() => { setRecupero(true); setErrore(null); }}>{t("Password dimenticata?")}</button>
+        )}
         {modoLive && ruolo === "pilota" && (
           <button className="b b-ghost" style={{ width: "100%", marginTop: 8 }} onClick={() => { setNuovo(!nuovo); setErrore(null); }}>
             {nuovo ? t("Hai già un account? Accedi") : t("Non hai un account? Creane uno")}
@@ -2420,8 +2650,8 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
         </div>
         <div className="schedaAzioni">
           {iracingCollegato && <span className={`stato stato-${stato}`}>{tr(STATO_LABEL[stato])}</span>}
-          {!c.live && <button className="b b-ghost" onClick={() => apriChat?.(c.id)}>{t("Scrivi al coach")}{nonLetti > 0 && <span className="badge">{tr(nonLetti)}</span>}
-          </button>}
+          <button className="b b-ghost" onClick={() => apriChat?.(c.id)}>{t("Scrivi al coach")}{nonLetti > 0 && <span className="badge">{tr(nonLetti)}</span>}
+          </button>
         </div>
       </header>
       <div className="schedaKpi">
@@ -3958,8 +4188,11 @@ function Percorso({
                           onClick={() => (spostaAperto === p.id ? chiudiSposta() : (setSpostaAperto(p.id), setSpostaScelto(""), p.live && apriSpostaLive(p)))}>{t("Sposta")}</button>
                   <button className="azsess cancella" onClick={() => chiediCancella(p.id)}>{t("Cancella")}</button>
                 </div>
-                <button className="apri" style={{ alignSelf: "flex-start", minHeight: 44, display: "flex", alignItems: "center" }}
-                        onClick={() => setSegnalaAperto(segnalaAperto === p.id ? "" : p.id)}>{t("Il coach non si è presentato?")}</button>
+                {/* si può segnalare solo da quando la sessione è cominciata */}
+                {(!p.live || new Date(p.inizioIso).getTime() <= Date.now()) && (
+                  <button className="apri" style={{ alignSelf: "flex-start", minHeight: 44, display: "flex", alignItems: "center" }}
+                          onClick={() => setSegnalaAperto(segnalaAperto === p.id ? "" : p.id)}>{t("Il coach non si è presentato?")}</button>
+                )}
               </div>
 
               {cancellaConferma === p.id && (
@@ -4039,8 +4272,17 @@ function Percorso({
                   </div>
                   <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                     <button className="b b-blu" onClick={() => confermaSessione?.(p.id)}>{t("Confermo, si è svolta")}</button>
-                    <button className="b b-ghost" onClick={() => segnalaNoShow(p.id)}>{t("Il coach non si è presentato")}</button>
+                    <button className="b b-ghost" onClick={() => setSegnalaAperto(segnalaAperto === p.id ? "" : p.id)}>{t("Il coach non si è presentato")}</button>
                   </div>
+                  {segnalaAperto === p.id && (
+                    <div className="notaBox ambra" style={{ marginTop: 0 }}>
+                      <p><b>{t("Segnalare che")}{" "}{tr(co?.nome || p.coachNome)}{" "}{t("non si è presentato?")}</b>{" "}{t("L'ora resta congelata, né persa né restituita, finché CORDA non verifica cosa è successo. Il coach non viene pagato nel frattempo.")}</p>
+                      <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
+                        <button className="b b-blu" onClick={() => { segnalaNoShow(p.id); setSegnalaAperto(""); }}>{t("Conferma segnalazione")}</button>
+                        <button className="b b-ghost" onClick={() => setSegnalaAperto("")}>{t("Annulla")}</button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -4162,8 +4404,8 @@ function Percorso({
             </p>
             <div style={{ marginTop: 16, display: "flex", gap: 10, flexWrap: "wrap" }}>
               <button className="b b-blu" onClick={() => vaiScheda?.(coachAttuale)}>{t("Vai al suo profilo")}</button>
-              {!anyOf(coachAttuale).live && <button className="b b-ghost" onClick={() => apriChat?.(coachAttuale.id)}>{t("Messaggia")}{nonLettiDi?.(coachAttuale.id) > 0 && <span className="badge">{tr(nonLettiDi(coachAttuale.id))}</span>}
-              </button>}
+              <button className="b b-ghost" onClick={() => apriChat?.(coachAttuale.id)}>{t("Messaggia")}{nonLettiDi?.(coachAttuale.id) > 0 && <span className="badge">{tr(nonLettiDi(coachAttuale.id))}</span>}
+              </button>
               <button className="b b-ghost" onClick={() => setSospendiAperto(true)}>{t("Sospendi")}</button>
             </div>
 
@@ -4761,6 +5003,9 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
   const [bozzaNota, setBozzaNota] = useState("");
   const [bozzaCompito, setBozzaCompito] = useState("");
   const [prof, setProf] = useState(anyOf(null));
+  const [conv, setConv] = useState(anyOf(null));
+  const [chatCon, setChatCon] = useState(anyOf(null)); // { id, nome } del pilota
+  const caricaConv = () => prova(async () => setConv(await api("GET", "/api/coach-area/conversazioni")));
 
   const prova = async (fn, msg = "") => {
     setErrore(null); setSalvato(""); setInvio(true);
@@ -4793,6 +5038,8 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
     if (vista === "agenda") caricaDisp();
     if (vista === "offerte") caricaOfferte();
     if (vista === "compensi") caricaCompensi();
+    if (vista === "messaggi") caricaConv();
+    setChatCon(null);
     if (vista === "oggi" || vista === "allievi" || vista === "compensi") caricaBase();
   }, [vista]);
   useEffect(() => {
@@ -4879,6 +5126,8 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
   );
 
   if (!dati && !errore) return <Caricamento />;
+
+  if (chatCon) return <ChatLive coachId={utente?.id} pilotaId={chatCon.id} io={utente?.id} nomeAltro={chatCon.nome} chiudi={() => { setChatCon(null); caricaConv(); }} />;
 
   // ---- scheda allievo ----
   if (allievoId) {
@@ -5056,13 +5305,40 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
     </div>
   );
 
+  if (vista === "messaggi") {
+    const conChat = new Set((conv || []).map((c) => c.pilota_id));
+    const senza = (dati?.allievi || []).filter((a) => !conChat.has(a.id));
+    return (
+      <div className="w">
+        {testa(t("Messaggi"))}
+        {avvisi}
+        {!conv ? <Caricamento /> : (
+          <div className="blocco" style={{ marginBottom: 40 }}>
+            {conv.length === 0 && senza.length === 0 && <VuotoEsplicito>{t("Nessuna conversazione. I piloti possono scriverti dal tuo profilo, anche prima di comprare.")}</VuotoEsplicito>}
+            {conv.map((c) => (
+              <div className="riga" key={c.pilota_id}>
+                <span><b>{c.pilota_nome}</b>{c.dal_pilota && <span className="badge" style={{ marginLeft: 6 }}>{t("da rispondere")}</span>}<br /><span className="nn">{String(c.ultimo).slice(0, 80)}</span></span>
+                <button className="b b-ghost" onClick={() => setChatCon({ id: c.pilota_id, nome: c.pilota_nome })}>{t("Apri")}</button>
+              </div>
+            ))}
+            {senza.map((a) => (
+              <div className="riga" key={a.id}>
+                <span><b>{a.nome}</b> <span className="nn">· {t("nessun messaggio")}</span></span>
+                <button className="b b-ghost" onClick={() => setChatCon({ id: a.id, nome: a.nome })}>{t("Scrivi")}</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="w">
-      {testa(vista === "messaggi" ? t("Messaggi") : vista === "risultati" ? t("Risultati") : t("Piani"))}
+      {testa(vista === "risultati" ? t("Risultati") : t("Piani"))}
       <div className="blocco" style={{ margin: "20px 0 40px" }}>
         <VuotoEsplicito>{vista === "risultati"
           ? t("I risultati dei tuoi allievi arrivano con l'integrazione iRacing, non ancora attiva.")
-          : vista === "messaggi" ? t("La chat con gli allievi è pronta sul server ma non è ancora collegata a questa schermata.")
           : t("Gli abbonamenti Pro e Ultra non sono ancora attivi: oggi c'è solo il piano base.")}</VuotoEsplicito>
       </div>
     </div>
@@ -6979,6 +7255,7 @@ export default function App() {
   const [caricando, setCaricando] = useState(false);
   const [erroreLive, setErroreLive] = useState(anyOf(null));
   const [esitoAcquisto, setEsitoAcquisto] = useState(anyOf(null)); // ritorno dal Checkout
+  const [tokenReimposta, setTokenReimposta] = useState(""); // link dell'email di recupero
   const [, setVersione] = useState(0);
   const ridisegna = () => setVersione((v) => v + 1);
 
@@ -7027,7 +7304,7 @@ export default function App() {
 
   const avviaSessione = async (u, r: any = null) => {
     setUtente(u);
-    const ruoloScelto = r && u.ruoli.includes(r) ? r : (u.ruoli.includes("pilota") ? "pilota" : "coach");
+    const ruoloScelto = r && u.ruoli.includes(r) ? r : (u.ruoli.includes("pilota") ? "pilota" : u.ruoli.includes("coach") ? "coach" : "admin");
     setRuolo(ruoloScelto);
     setPagina("app"); setCoach(null);
     setTab("cerca"); setTabCoach("oggi");
@@ -7048,6 +7325,8 @@ export default function App() {
         setEsitoAcquisto({ id: acq, esito: q.get("esito") });
         window.history.replaceState(null, "", window.location.pathname);
       }
+      const reimp = q.get("reimposta");
+      if (reimp) { setTokenReimposta(reimp); window.history.replaceState(null, "", window.location.pathname); setAvvio(false); return; }
       const ritornoStripe = q.get("stripe");
       if (ritornoStripe) window.history.replaceState(null, "", window.location.pathname);
       if (haToken()) {
@@ -7167,6 +7446,12 @@ export default function App() {
                         lang={l} onClick={() => cambiaLingua(l)}>{l.toUpperCase()}</button>
               ))}
             </div>
+            {pagina === "app" && modoLive && utente && utente.ruoli.length > 1 && (
+              <select aria-label={t("Area")} value={ruolo} style={{ minHeight: 40 }}
+                      onChange={(e) => { const r = e.target.value; if (r === "pilota") avviaSessione(utente, "pilota"); else { setRuolo(r); setTabCoach("oggi"); setCoach(null); } }}>
+                {utente.ruoli.map((r) => <option key={r} value={r}>{r === "pilota" ? t("Area pilota") : r === "coach" ? t("Area coach") : t("Amministrazione")}</option>)}
+              </select>
+            )}
             {pagina === "app" ? (
               <button className="b b-ghost" onClick={esci}>{t("Esci")}</button>
             ) : (
@@ -7183,21 +7468,24 @@ export default function App() {
         <div className="w erroreFisso"><ErroreBox e={erroreLive} onChiudi={() => setErroreLive(null)} /></div>
       )}
       {avvio && <Caricamento />}
-      {!avvio && esitoAcquisto && (
+      {!avvio && tokenReimposta && <ReimpostaPassword token={tokenReimposta} fatto={() => { setTokenReimposta(""); vaiLogin("pilota"); }} />}
+      {!avvio && !tokenReimposta && esitoAcquisto && (
         <EsitoAcquisto esito={esitoAcquisto} loggato={!!utente}
                        chiudi={() => { setEsitoAcquisto(null); if (utente) { setTab("percorso"); caricaPilota().catch(setErroreLive); } else vaiLogin("pilota"); }} />
       )}
-      {!avvio && !esitoAcquisto && pagina === "home" && <Home vaiLogin={vaiLogin} vaiCandidatura={vaiCandidatura} />}
-      {!avvio && !esitoAcquisto && pagina === "login" && <Login ruolo={ruolo} setRuolo={setRuolo} entra={entra}
+      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "home" && <Home vaiLogin={vaiLogin} vaiCandidatura={vaiCandidatura} />}
+      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "login" && <Login ruolo={ruolo} setRuolo={setRuolo} entra={entra}
                                      accedi={accedi} registraPilota={registraPilota} vaiCandidatura={vaiCandidatura} />}
-      {!avvio && !esitoAcquisto && pagina === "candidatura" && <Candidatura chiudi={esci} vaiLoginCoach={() => (modoLive && utente ? avviaSessione(utente, "coach") : vaiLogin("coach"))} registraCoach={registraCoach} />}
+      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "candidatura" && <Candidatura chiudi={esci} vaiLoginCoach={() => (modoLive && utente ? avviaSessione(utente, "coach") : vaiLogin("coach"))} registraCoach={registraCoach} />}
 
-      {!avvio && !esitoAcquisto && pagina === "app" && caricando && <Caricamento />}
-      {!avvio && !esitoAcquisto && pagina === "app" && !caricando && (
+      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "app" && caricando && <Caricamento />}
+      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "app" && !caricando && (
         <>
           <div className="appbar">
             <div className="w appbarin">
-              {ruolo === "pilota" ? (
+              {ruolo === "admin" ? (
+                <button data-on="1">{t("Amministrazione")}</button>
+              ) : ruolo === "pilota" ? (
                 <>
                   <button data-on={tab === "cerca" ? "1" : "0"} onClick={() => { setTab("cerca"); setCoach(null); }}>{t("Cerca coach")}</button>
                   <button data-on={tab === "percorso" ? "1" : "0"} onClick={() => { setTab("percorso"); setCoach(null); }}>{t("Il mio percorso")}</button>
@@ -7231,7 +7519,11 @@ export default function App() {
             </div>
           )}
 
-          {ruolo === "pilota" && chatCoachId && (
+          {ruolo === "pilota" && chatCoachId && modoLive && (
+            <ChatLive coachId={chatCoachId} pilotaId={utente?.id} io={utente?.id}
+                      nomeAltro={(COACHES.find((c) => String(c.id) === String(chatCoachId)) || { nome: "" }).nome} chiudi={() => setChatCoachId("")} />
+          )}
+          {ruolo === "pilota" && chatCoachId && !modoLive && (
             <Chat coachId={chatCoachId} chiudi={() => setChatCoachId("")} note={note} setNote={setNote}
                   messaggi={chatMessaggi} setMessaggi={aggiornaMessaggi}
                   notificheEmail={notificheEmail} setNotificheEmail={setNotificheEmail} />
@@ -7282,6 +7574,7 @@ export default function App() {
             <SchedaPilota vaiPercorso={() => setTab("percorso")} identita={identitaPilota} setIdentita={setIdentitaPilota}
                           iracingCollegato={iracingCollegato} setIracingCollegato={setIracingCollegato} />
           )}
+          {ruolo === "admin" && <AdminLive />}
           {ruolo === "coach" && (stanzaCoach
             ? <StanzaSessione prenotazione={stanzaCoach} coach={modoLive ? anyOf({ ...COACHES[0], nome: utente?.nome, id: utente?.id }) : COACHES[0]} lato="coach"
                               allievoNome={(ALLIEVI_COACH.find((a) => a.id === anyOf(stanzaCoach).allievoId) || {}).nome}
