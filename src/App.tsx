@@ -8281,8 +8281,9 @@ export default function App() {
     const r = await api("POST", "/api/auth/accesso", { corpo: { email, password } });
     salvaToken(r.token);
     const ruoli = r.utente.ruoli || [];
-    // si entra solo nell'area scelta; l'amministratore entra comunque
-    if (ruolo && !ruoli.includes(ruolo) && !ruoli.includes("admin")) {
+    // si entra solo nell'area scelta. Un amministratore senza il ruolo pilota
+    // può entrare dalla scheda pilota (va all'amministrazione), mai da quella coach.
+    if (ruolo && !ruoli.includes(ruolo) && !(ruolo === "pilota" && ruoli.includes("admin"))) {
       await api("POST", "/api/auth/uscita").catch(() => {});
       salvaToken(null);
       const altro = ruolo === "pilota" ? "coach" : "pilota";
