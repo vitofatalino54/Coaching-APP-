@@ -576,32 +576,43 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .irAnimMarcaEt[data-on="1"]{opacity:1}
 .irAnimPiede{display:flex;justify-content:space-between;font-size:11px;color:var(--grigio2);margin-top:6px}
 .irAnimEsempio{text-transform:uppercase;letter-spacing:.08em;font-size:10px;color:var(--grigio)}
-.liveAnim{display:flex;flex-direction:column;padding:10px 12px 8px;gap:6px}
+.liveAnim{display:flex;flex-direction:column;padding:8px 10px 7px;gap:6px;background:#121418}
 .liveTesta{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--grigio);white-space:nowrap}
 .livePunto{display:inline-flex;align-items:center;gap:5px;font-weight:700;letter-spacing:.08em;color:var(--distr2)}
 .livePunto::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--distr);animation:livePulsa 1.4s ease-in-out infinite}
 @keyframes livePulsa{50%{opacity:.25}}
 .liveTempo{color:var(--bianco);font-variant-numeric:tabular-nums}
 .liveDelta{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ambra);background:var(--ambraSoft);border-radius:3px;padding:2px 6px}
-.liveCorpo{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:38% 1fr;gap:8px}
-.liveMappa{background:var(--nero);border:1px solid var(--bordoTenue);border-radius:3px;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
-.liveMappa svg{width:100%;height:100%}
-.liveMappaEt{position:absolute;left:6px;top:4px;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--grigio2)}
-.liveTele{display:grid;grid-template-rows:1fr 1fr;gap:6px;min-height:0;position:relative}
-.liveCanale{position:relative;background:var(--nero);border:1px solid var(--bordoTenue);border-radius:3px;min-height:0;overflow:hidden}
-.liveCanale svg{position:absolute;inset:0;width:100%;height:100%}
-.liveCanaleEt{position:absolute;left:6px;top:3px;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--grigio2);z-index:1}
-.liveRif{fill:none;stroke:var(--viola);stroke-width:1.5;stroke-dasharray:3 3;opacity:.8}
-.liveGas{fill:none;stroke:var(--verde);stroke-width:2;stroke-linejoin:round}
-.liveFreno{fill:none;stroke:var(--distr);stroke-width:2;stroke-linejoin:round}
-.liveCursore{stroke:var(--bianco);stroke-width:1;opacity:.5}
-.liveNota{position:absolute;right:4px;bottom:4px;max-width:58%;background:var(--nero3);border:1px solid var(--viola);border-radius:4px;padding:5px 8px;font-size:11px;line-height:1.3;color:var(--bianco);
-  opacity:0;transform:translateY(4px);transition:opacity .35s,transform .35s;z-index:2}
-.liveNota[data-on="1"]{opacity:1;transform:none}
-.liveNota b{color:var(--viola);margin-right:4px}
+.liveOnboard{position:relative;flex:1.45 1 0;min-height:0;border-radius:3px;overflow:hidden;background:#1d2433}
+.liveOnboard canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.liveMappa{position:absolute;left:6px;top:6px;width:21%;aspect-ratio:1;background:rgba(10,12,15,.55);border-radius:4px;padding:3px}
+.liveMappa svg{width:100%;height:100%;display:block}
+.liveCam{position:absolute;right:6px;top:6px;width:22%;aspect-ratio:4/3;background:linear-gradient(160deg,#2c3340,#161a20);border:1px solid rgba(255,255,255,.14);border-radius:4px;overflow:hidden}
+.liveCam svg{position:absolute;inset:0;width:100%;height:100%}
+.liveCam span{position:absolute;left:4px;bottom:2px;font-size:9px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
+.liveCam[data-on="1"]{border-color:var(--verde);box-shadow:0 0 0 1px var(--verde)}
+.liveOnde{position:absolute;right:4px;bottom:4px;display:flex;gap:1.5px;align-items:flex-end;height:9px}
+.liveOnde i{width:2px;height:30%;background:var(--verde);border-radius:1px}
+.liveCam[data-on="1"] .liveOnde i{animation:liveOnda .5s ease-in-out infinite alternate}
+.liveCam[data-on="1"] .liveOnde i:nth-child(2){animation-delay:.15s}
+.liveCam[data-on="1"] .liveOnde i:nth-child(3){animation-delay:.3s}
+@keyframes liveOnda{to{height:100%}}
+.liveSott{position:absolute;left:50%;top:6px;transform:translate(-50%,-4px);width:max-content;max-width:49%;text-align:center;background:rgba(8,9,12,.8);border-radius:3px;padding:3px 7px;font-size:clamp(9.5px,1.6vw,12px);line-height:1.3;color:#fff;text-wrap:balance;
+  opacity:0;transition:opacity .35s,transform .35s}
+.liveSott[data-on="1"]{opacity:1;transform:translate(-50%,0)}
+.liveSott b{color:var(--viola);margin-right:4px}
+.liveTele{position:relative;flex:1 1 0;min-height:0;background:var(--nero);border:1px solid var(--bordoTenue);border-radius:3px;overflow:hidden}
+.liveTele svg{position:absolute;inset:0;width:100%;height:100%}
+.liveTeleEt{position:absolute;left:4px;background:rgba(24,27,32,.85);padding:1px 3px;border-radius:2px;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--grigio2);z-index:1;line-height:1}
+.liveRif{fill:none;stroke:var(--viola);stroke-width:1.3;stroke-dasharray:3 3;opacity:.85}
+.liveVel{fill:none;stroke:var(--bianco);stroke-width:1.8;stroke-linejoin:round}
+.liveGas{fill:none;stroke:var(--verde);stroke-width:1.8;stroke-linejoin:round}
+.liveFreno{fill:none;stroke:var(--distr);stroke-width:1.8;stroke-linejoin:round}
+.liveCursore{stroke:var(--bianco);stroke-width:1;opacity:.45}
+.liveSep{stroke:var(--bordoTenue);stroke-width:1}
 .livePiede{display:flex;align-items:center;gap:12px;font-size:10.5px;color:var(--grigio2)}
 .liveLeg{display:inline-flex;align-items:center;gap:5px}
-.liveLeg i{display:inline-block;width:14px;height:0;border-top:2px solid var(--verde)}
+.liveLeg i{display:inline-block;width:14px;height:0;border-top:2px solid var(--bianco)}
 .liveLeg i.rif{border-top:2px dashed var(--viola)}
 .livePiede .irAnimEsempio{margin-left:auto}
 
@@ -2113,40 +2124,150 @@ const PISTA_V03 = (() => {
   }
   return out;
 })();
-const ZONE_V03 = [0.14, 0.40, 0.66, 0.86];
-const frenoV03 = (u, rif) => {
-  let v = 0;
-  for (const c of ZONE_V03) {
-    const ini = rif ? c : c - 0.022, pic = ini + 0.008, fin = rif ? c + 0.05 : c + 0.068, alto = rif ? 1 : 0.78;
-    if (u >= ini && u <= pic) v = Math.max(v, alto * (u - ini) / (pic - ini));
-    else if (u > pic && u <= fin) v = Math.max(v, alto * (1 - (u - pic) / (fin - pic)));
+/* Dalla forma della pista: curvatura punto per punto, curve principali
+   (dove si frena), poi velocità e tempi simulati per il giro del coach e
+   per quello dell'allievo, che frena prima e apre il gas più tardi. */
+const DATI_V03 = (() => {
+  const P = PISTA_V03, n = P.length - 1;
+  const dir = [0].slice(0, 0);
+  for (let i = 0; i < n; i++) dir.push(Math.atan2(P[i + 1][1] - P[i][1], P[i + 1][0] - P[i][0]));
+  const k0 = dir.map((a, i) => { let d = dir[(i + 1) % n] - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; });
+  const k = k0.map((_, i) => { let s = 0; for (let j = -5; j <= 5; j++) s += k0[(i + j + n) % n]; return s / 11; });
+  const ass = k.map(Math.abs);
+  const picchi = [{ i: 0, v: 0 }].slice(0, 0);
+  for (let i = 0; i < n; i++) {
+    let max = true;
+    for (let j = -14; j <= 14; j++) if (j && ass[(i + j + n) % n] > ass[i]) { max = false; break; }
+    if (max && ass[i] > 0.03) picchi.push({ i, v: ass[i] });
   }
-  return v;
-};
-const gasV03 = (u, rif) => {
-  let v = 1;
-  for (const c of ZONE_V03) {
-    const ini = rif ? c : c - 0.022, fin = rif ? c + 0.06 : c + 0.085, sale = rif ? 0.035 : 0.06;
-    if (u >= ini - 0.008 && u < ini) v = Math.min(v, (ini - u) / 0.008);
-    else if (u >= ini && u <= fin) v = 0;
-    else if (u > fin && u < fin + sale) v = Math.min(v, (u - fin) / sale);
+  const top = picchi.sort((a, b) => b.v - a.v).slice(0, 5).sort((a, b) => a.i - b.i);
+  const vmax = Math.max(...top.map((q) => q.v));
+  const zone = top.map((q) => ({ c: ((q.i / n) - 0.04 + 1) % 1, f: q.v / vmax }));
+  const rel = (u, a) => ((u - a + 1.5) % 1) - 0.5;
+  const freno = (u, rif, forza = 1) => {
+    let v = 0;
+    for (const { c, f } of zone) {
+      const x = rel(u, rif ? c : c - 0.0022), pic = 0.007, fin = 0.022 + 0.03 * f + (rif ? 0 : 0.002), alto = (rif ? 1 : forza) * (0.5 + 0.5 * f);
+      if (x >= 0 && x <= pic) v = Math.max(v, alto * x / pic);
+      else if (x > pic && x <= fin) v = Math.max(v, alto * (1 - (x - pic) / (fin - pic)));
+    }
+    return v;
+  };
+  const gas = (u, rif) => {
+    let v = 1;
+    for (const { c, f } of zone) {
+      const x = rel(u, rif ? c : c - 0.0022), fin = 0.035 + 0.035 * f + (rif ? 0 : 0.004), sale = rif ? 0.03 : 0.034;
+      if (x >= -0.006 && x < 0) v = Math.min(v, -x / 0.006);
+      else if (x >= 0 && x <= fin) v = 0;
+      else if (x > fin && x < fin + sale) v = Math.min(v, (x - fin) / sale);
+    }
+    return v;
+  };
+  // velocità (km/h) e tempo cumulato (s) su M passi: tre giri per arrivare a regime
+  const M = 480, L = 4600;
+  const simula = (rif, forza = 1) => {
+    let v = 200;
+    const vel = [0].slice(0, 0), tem = [0];
+    for (let giro = 0; giro < 3; giro++) {
+      for (let m = 0; m < M; m++) {
+        const u = m / M;
+        v += gas(u, rif) * 7.5 * (1 - v / 292) - freno(u, rif, forza) * 9.5 - 0.25;
+        v = Math.max(70, v);
+        if (giro === 2) { vel.push(v); tem.push(tem[tem.length - 1] + (L / M) / (v / 3.6)); }
+      }
+    }
+    return { vel, tem };
+  };
+  // pressione sul freno dell'allievo scelta perché perda circa 4 decimi sul giro
+  const rif = simula(true);
+  let lo = 0.6, hi = 1.1, all = simula(false, 1);
+  for (let it = 0; it < 22; it++) {
+    const mid = (lo + hi) / 2;
+    all = simula(false, mid);
+    if (all.tem[M] - rif.tem[M] > 0.42) hi = mid; else lo = mid;
   }
-  return v;
-};
-const distaccoV03 = (u) => {
-  let d = 0;
-  ZONE_V03.forEach((c, i) => { const q = [0.09, 0.14, 0.08, 0.11][i]; d += q * Math.min(1, Math.max(0, (u - c + 0.022) / 0.1)); });
-  return d;
-};
+  const forzaAll = (lo + hi) / 2;
+  return { k, dir, zone, freno: (u, r) => freno(u, r, forzaAll), gas, M, rif, all };
+})();
+const marciaV03 = (v) => [0, 95, 130, 165, 200, 235, 268].filter((s) => v >= s).length;
+
+function disegnaOnboard(ctx, w, h, u, vel) {
+  const D = DATI_V03, n = D.k.length;
+  const kAt = (q) => { const x = (((q % 1) + 1) % 1) * n, i = Math.floor(x), r = x - i; return D.k[i % n] * (1 - r) + D.k[(i + 1) % n] * r; };
+  const hor = Math.round(h * 0.42);
+  // cielo al tramonto
+  const cielo = ctx.createLinearGradient(0, 0, 0, hor);
+  cielo.addColorStop(0, "#1b2232"); cielo.addColorStop(0.65, "#4d4a63"); cielo.addColorStop(1, "#c98a62");
+  ctx.fillStyle = cielo; ctx.fillRect(0, 0, w, hor);
+  // colline: scorrono con la direzione della macchina
+  const dirAt = D.dir[Math.floor(u * n) % n];
+  const strato = (scala, alt, col, sp) => {
+    ctx.beginPath(); ctx.moveTo(0, hor);
+    for (let x = 0; x <= w + 4; x += 4) {
+      const X = x + dirAt * w * sp;
+      ctx.lineTo(x, hor - h * alt * (0.55 + 0.25 * Math.sin(X / (31 * scala)) + 0.2 * Math.sin(X / (11 * scala) + 1.3)));
+    }
+    ctx.lineTo(w, hor); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+  };
+  strato(2.2, 0.1, "#3a3546", 0.5); strato(1.3, 0.06, "#262a30", 0.9);
+  // strada in prospettiva, riga per riga dal basso verso l'orizzonte
+  const pos = u * n * 1.0, S = w * 0.16, zc = 1.6;
+  let dirz = 0, X = 0, zPrima = zc;
+  const camX = -kAt(u) * 26;
+  for (let y = h; y > hor; y--) {
+    const d = (y - hor) / (h - hor), z = zc / d, dz = z - zPrima; zPrima = z;
+    const kk = kAt(u + z / n);
+    dirz += kk * dz; X += dirz * dz;
+    const sx = w / 2 + (X - camX) * d * S, hw = 2.6 * d * S, kw = 0.45 * d * S;
+    const banda = Math.floor((pos + z) * 1.4) % 2, curva = Math.abs(kk) > 0.022;
+    const nebbia = Math.min(1, Math.pow(1 - d, 6) * 1.2);
+    const mix = (a, b) => `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * nebbia)).join(",")})`;
+    const haze = [120, 104, 110];
+    ctx.fillStyle = mix(banda ? [46, 70, 42] : [41, 63, 38], haze); ctx.fillRect(0, y - 1, w, 1.4);
+    if (curva) { ctx.fillStyle = mix(banda ? [196, 52, 44] : [226, 226, 222], haze); ctx.fillRect(sx - hw - kw, y - 1, hw * 2 + kw * 2, 1.4); }
+    ctx.fillStyle = mix(Math.floor((pos + z) / 2.5) % 2 ? [60, 62, 67] : [55, 57, 62], haze); ctx.fillRect(sx - hw, y - 1, hw * 2, 1.4);
+    const lin = Math.max(0.6, 0.07 * d * S);
+    ctx.fillStyle = mix([210, 210, 205], haze); ctx.fillRect(sx - hw, y - 1, lin, 1.4); ctx.fillRect(sx + hw - lin, y - 1, lin, 1.4);
+  }
+  // abitacolo: cruscotto e volante che gira con la curva
+  ctx.fillStyle = "#0c0d10";
+  ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(0, h * 0.86); ctx.quadraticCurveTo(w / 2, h * 0.74, w, h * 0.86); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+  const rot = Math.max(-0.45, Math.min(0.45, kAt(u + 0.01) * 7));
+  const R = h * 0.3, cx = w / 2, cy = h * 1.05;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+  ctx.lineWidth = h * 0.055; ctx.strokeStyle = "#1c1e23"; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(0, 0, R, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+  ctx.lineWidth = h * 0.012; ctx.strokeStyle = "#33373e";
+  ctx.beginPath(); ctx.arc(0, 0, R + h * 0.022, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  ctx.fillStyle = "#F2C84B"; ctx.fillRect(-h * 0.012, -R - h * 0.028, h * 0.024, h * 0.05);
+  // display sul volante
+  const bw = h * 0.36, bh = h * 0.15;
+  ctx.fillStyle = "#16181c"; ctx.fillRect(-bw / 2, -R * 0.52 - bh / 2, bw, bh);
+  ctx.fillStyle = "#050607"; ctx.fillRect(-bw / 2 + 2, -R * 0.52 - bh / 2 + 2, bw - 4, bh - 4);
+  const marcia = marciaV03(vel), soglie = [0, 95, 130, 165, 200, 235, 268, 300];
+  const giri = Math.min(1, Math.max(0, (vel - soglie[marcia - 1]) / (soglie[marcia] - soglie[marcia - 1])));
+  for (let l = 0; l < 8; l++) {
+    ctx.fillStyle = l / 8 < giri ? (l < 4 ? "#4CC98A" : l < 6 ? "#F2C84B" : "#EF5A52") : "#22252a";
+    ctx.beginPath(); ctx.arc(-bw / 2 + bw * (l + 0.5) / 8, -R * 0.52 - bh / 2 - h * 0.025, h * 0.011, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#E9EBEE";
+  ctx.font = `700 ${Math.round(bh * 0.62)}px ui-monospace, Menlo, monospace`;
+  ctx.fillText(String(marcia), 0, -R * 0.52);
+  ctx.font = `600 ${Math.round(bh * 0.34)}px ui-monospace, Menlo, monospace`;
+  ctx.fillText(String(Math.round(vel)), -bw * 0.32, -R * 0.52);
+  ctx.fillText("km/h", bw * 0.32, -R * 0.52);
+  ctx.restore();
+}
 
 function AnimazioneSessione({ ratio = "4 / 3" }) {
   const box = useRef(anyOf(null));
+  const tela = useRef(anyOf(null));
   const [u, setU] = useState(0); // avanzamento del giro 0..1
   useEffect(() => {
     const ridotto = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (ridotto) { setU(0.3); return; }
+    if (ridotto) { setU(0.22); return; }
     let raf = 0, visibile = false, inizio = 0;
-    const GIRO = 10000;
+    const GIRO = 16000;
     const passo = (ora) => {
       if (!inizio) inizio = ora;
       setU(((ora - inizio) % GIRO) / GIRO);
@@ -2161,19 +2282,39 @@ function AnimazioneSessione({ ratio = "4 / 3" }) {
     return () => { io.disconnect(); cancelAnimationFrame(raf); };
   }, []);
 
-  const W = 200, H = 60, N = 160;
-  const traccia = (f, fino) => {
+  const D = DATI_V03, M = D.M;
+  const m = Math.min(M - 1, Math.floor(u * M));
+  const vel = D.all.vel[m];
+  useEffect(() => {
+    const c = tela.current;
+    if (!c) return;
+    const r = c.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; }
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    disegnaOnboard(ctx, w, h, u, vel);
+  });
+
+  const W = 200, H = 80;
+  const traccia = (f, fino, y0, y1) => {
     const pts = [""].slice(0, 0);
-    const last = Math.max(1, Math.round(fino * N));
-    for (let i = 0; i <= last; i++) { const q = i / N; pts.push(`${(q * W).toFixed(1)},${(H - 6 - f(q) * (H - 20)).toFixed(1)}`); }
+    const last = Math.max(1, Math.round(fino * (M - 1)));
+    for (let i = 0; i <= last; i += 3) pts.push(`${((i / (M - 1)) * W).toFixed(1)},${(y1 - f(i) * (y1 - y0)).toFixed(1)}`);
     return "M" + pts.join(" L");
   };
-  const pista = "M" + PISTA_V03.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" L") + " Z";
+  const vN = (arr) => (i) => (arr[i] - 60) / 240;
+  const sep = linguaCorrente() === "en" ? "." : ",";
+  const secondi = D.all.tem[m];
+  const tempo = `${Math.floor(secondi / 60)}:${(secondi % 60).toFixed(1).padStart(4, "0")}`.replace(".", sep);
+  const distacco = (D.all.tem[m] - D.rif.tem[m]).toFixed(2).replace(".", sep);
+  const z0 = D.zone[0]?.c ?? 0.1, z2 = D.zone[Math.min(2, D.zone.length - 1)]?.c ?? 0.6;
+  const dentro = (a, b) => ((u - a + 1) % 1) < b;
+  const nota1 = dentro(z0 + 0.03, 0.14), nota2 = dentro(z2 + 0.05, 0.13);
+  const parla = nota1 || nota2;
   const [px, py] = PISTA_V03[Math.round(u * (PISTA_V03.length - 1))];
-  const secondi = 104.8 * u + distaccoV03(u);
-  const tempo = `${Math.floor(secondi / 60)}:${(secondi % 60).toFixed(1).padStart(4, "0")}`.replace(".", linguaCorrente() === "en" ? "." : ",");
-  const distacco = distaccoV03(u).toFixed(2).replace(".", linguaCorrente() === "en" ? "." : ",");
-  const nota = u >= 0.2 && u <= 0.4;
+  const pista = "M" + PISTA_V03.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" L") + " Z";
   const cx = (u * W).toFixed(1);
   return (
     <div className="media liveAnim" ref={box} style={{ aspectRatio: ratio }}
@@ -2184,35 +2325,43 @@ function AnimazioneSessione({ ratio = "4 / 3" }) {
         <span className="liveTempo">{tempo}</span>
         <span className="liveDelta">+{distacco} s</span>
       </div>
-      <div className="liveCorpo" aria-hidden="true">
+      <div className="liveOnboard" aria-hidden="true">
+        <canvas ref={tela} />
         <div className="liveMappa">
-          <span className="liveMappaEt">{t("Pista")}</span>
-          <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
-            <path d={pista} fill="none" stroke="var(--bordoForte)" strokeWidth="5" strokeLinejoin="round" />
-            <path d={pista} fill="none" stroke="var(--nero3)" strokeWidth="2.5" strokeLinejoin="round" />
-            <line x1={PISTA_V03[0][0]} x2={PISTA_V03[0][0]} y1={PISTA_V03[0][1] - 4} y2={PISTA_V03[0][1] + 4} stroke="var(--bianco)" strokeWidth="1.2" />
-            <circle cx={px} cy={py} r="4.2" fill="var(--verde)" stroke="var(--nero)" strokeWidth="1.5" />
+          <svg viewBox="4 2 92 92">
+            <path d={pista} fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="4" strokeLinejoin="round" />
+            <circle cx={px} cy={py} r="7" fill="var(--verde)" stroke="#000" strokeWidth="2" />
           </svg>
         </div>
-        <div className="liveTele">
-          <div className="liveCanale">
-            <span className="liveCanaleEt">{t("Gas")}</span>
-            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-              <path d={traccia((q) => gasV03(q, true), 1)} className="liveRif" vectorEffect="non-scaling-stroke" />
-              <path d={traccia((q) => gasV03(q, false), u)} className="liveGas" vectorEffect="non-scaling-stroke" />
-              <line x1={cx} x2={cx} y1="0" y2={H} className="liveCursore" vectorEffect="non-scaling-stroke" />
-            </svg>
-          </div>
-          <div className="liveCanale">
-            <span className="liveCanaleEt">{t("Freno")}</span>
-            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-              <path d={traccia((q) => frenoV03(q, true), 1)} className="liveRif" vectorEffect="non-scaling-stroke" />
-              <path d={traccia((q) => frenoV03(q, false), u)} className="liveFreno" vectorEffect="non-scaling-stroke" />
-              <line x1={cx} x2={cx} y1="0" y2={H} className="liveCursore" vectorEffect="non-scaling-stroke" />
-            </svg>
-          </div>
-          <div className="liveNota" data-on={nota ? "1" : "0"}><b>{t("Coach")}</b>{t("Hai frenato 10 metri troppo presto: aspetta il cartello dei 100.")}</div>
+        <div className="liveCam" data-on={parla ? "1" : "0"}>
+          <svg viewBox="0 0 80 60" preserveAspectRatio="xMidYMax meet">
+            <ellipse cx="40" cy="64" rx="27" ry="20" fill="#4a5262" />
+            <circle cx="40" cy="27" r="12" fill="#8a7a6e" />
+            <path d="M27 27a13 13 0 0 1 26 0" fill="none" stroke="#111" strokeWidth="3" />
+            <rect x="24" y="24" width="5" height="9" rx="2" fill="#111" />
+            <rect x="51" y="24" width="5" height="9" rx="2" fill="#111" />
+            <path d="M27 32q2 8 9 8" fill="none" stroke="#111" strokeWidth="1.6" />
+          </svg>
+          <span>{t("Coach")}</span>
+          <div className="liveOnde"><i /><i /><i /></div>
         </div>
+        <div className="liveSott" data-on={nota1 ? "1" : "0"}><b>{t("Coach")}</b>{t("Hai frenato 10 metri troppo presto: aspetta il cartello dei 100.")}</div>
+        <div className="liveSott" data-on={nota2 ? "1" : "0"}><b>{t("Coach")}</b>{t("In uscita apri il gas prima: guadagni tutto il rettilineo.")}</div>
+      </div>
+      <div className="liveTele" aria-hidden="true">
+        <span className="liveTeleEt" style={{ top: "5%" }}>{t("Velocità")}</span>
+        <span className="liveTeleEt" style={{ top: "60%" }}>{t("Gas")}</span>
+        <span className="liveTeleEt" style={{ top: "80%" }}>{t("Freno")}</span>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+          <line x1="0" x2={W} y1="46" y2="46" className="liveSep" vectorEffect="non-scaling-stroke" />
+          <path d={traccia(vN(D.rif.vel), 1, 6, 44)} className="liveRif" vectorEffect="non-scaling-stroke" />
+          <path d={traccia(vN(D.all.vel), u, 6, 44)} className="liveVel" vectorEffect="non-scaling-stroke" />
+          <path d={traccia((i) => D.gas(i / M, true), 1, 50, 62)} className="liveRif" vectorEffect="non-scaling-stroke" />
+          <path d={traccia((i) => D.gas(i / M, false), u, 50, 62)} className="liveGas" vectorEffect="non-scaling-stroke" />
+          <path d={traccia((i) => D.freno(i / M, true), 1, 66, 78)} className="liveRif" vectorEffect="non-scaling-stroke" />
+          <path d={traccia((i) => D.freno(i / M, false), u, 66, 78)} className="liveFreno" vectorEffect="non-scaling-stroke" />
+          <line x1={cx} x2={cx} y1="0" y2={H} className="liveCursore" vectorEffect="non-scaling-stroke" />
+        </svg>
       </div>
       <div className="livePiede" aria-hidden="true">
         <span className="liveLeg"><i />{t("Allievo")}</span>

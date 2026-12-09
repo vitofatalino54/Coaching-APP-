@@ -1624,6 +1624,8 @@ export const EN: Record<string, string> = {
   "Freno": "Brake",
   "Hai frenato 10 metri troppo presto: aspetta il cartello dei 100.": "You braked 10 metres too early: wait for the 100 board.",
   "Giro del coach": "Coach's lap",
+  "Velocità": "Speed",
+  "In uscita apri il gas prima: guadagni tutto il rettilineo.": "Get on the throttle earlier on exit: you gain the whole straight.",
   "esempio": "example",
   "iRating": "iRating",
 };
