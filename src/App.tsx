@@ -559,6 +559,23 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .mediaPlay{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;border:0;background:rgba(15,16,20,.72);color:#fff;font-size:22px;cursor:pointer}
 .media{position:relative;overflow:hidden;background:var(--nero2);border:1px solid var(--bordo)}
 .media video,.media img{width:100%;height:100%;object-fit:cover;display:block}
+.irAnim{display:flex;flex-direction:column;padding:14px 14px 10px}
+.irAnim svg{flex:1 1 auto;width:100%;min-height:0;overflow:visible}
+.irAnimTesta{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.irAnimEt{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--grigio)}
+.irAnimVal{display:block;font-size:30px;line-height:1.1;color:var(--bianco);font-variant-numeric:tabular-nums}
+.irAnimDelta{font-size:12.5px;font-weight:700;color:var(--verde);background:var(--verdeSoft);border-radius:3px;padding:4px 8px;white-space:nowrap;
+  opacity:0;transform:translateY(4px);transition:opacity .4s,transform .4s}
+.irAnimDelta[data-on="1"]{opacity:1;transform:none}
+.irAnimGriglia{stroke:var(--bordoTenue);stroke-width:1}
+.irAnimLinea{fill:none;stroke:var(--verde);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.irAnimMarca{stroke:var(--viola);stroke-width:1.5;stroke-dasharray:4 4;opacity:.35;transition:opacity .3s}
+.irAnimMarca[data-on="1"]{opacity:1}
+.irAnimMarcaEt{position:absolute;top:66px;transform:translateX(6px);font-size:11px;font-weight:700;color:var(--viola);white-space:nowrap;
+  opacity:.45;transition:opacity .3s}
+.irAnimMarcaEt[data-on="1"]{opacity:1}
+.irAnimPiede{display:flex;justify-content:space-between;font-size:11px;color:var(--grigio2);margin-top:6px}
+.irAnimEsempio{text-transform:uppercase;letter-spacing:.08em;font-size:10px;color:var(--grigio)}
 
 /* ---- home ----
    Il momento forte e' uno solo: la torre dei tempi nell'hero, coach
@@ -1957,6 +1974,86 @@ function Media({ id, ratio = "16 / 9", nota, tipo = "video", telefono = false })
   );
 }
 
+/* V04 — curva iRating che sale, disegnata nel sito (niente video): 30 giorni
+   prima della prima sessione di coaching e 30 dopo. Si anima solo quando è
+   visibile; con "riduci movimento" attivo mostra subito il risultato finale.
+   I numeri sono un esempio, e lo dice. */
+const CURVA_V04 = (() => {
+  const out = [0].slice(0, 0);
+  let seme = 7;
+  const caso = () => { seme = (seme * 9301 + 49297) % 233280; return seme / 233280 - 0.5; };
+  for (let g = 0; g <= 60; g++) {
+    const prima = 1450 + caso() * 46 - (g % 7 === 3 ? 18 : 0);
+    const dopo = 1450 + 392 * Math.pow((g - 30) / 30, 0.85) + caso() * 38;
+    out.push(Math.round(g <= 30 ? prima : g === 60 ? 1842 : dopo));
+  }
+  return out;
+})();
+
+function AnimazioneIRating({ ratio = "4 / 3" }) {
+  const box = useRef(anyOf(null));
+  const [p, setP] = useState(0); // avanzamento 0..1 del disegno
+  useEffect(() => {
+    const ridotto = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (ridotto) { setP(1); return; }
+    let raf = 0, visibile = false, inizio = 0;
+    const CICLO = 9000, DISEGNO = 5200;
+    const passo = (ora) => {
+      if (!inizio) inizio = ora;
+      const t = (ora - inizio) % CICLO;
+      setP(Math.min(1, t / DISEGNO));
+      if (visibile) raf = requestAnimationFrame(passo);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      visibile = e.isIntersecting;
+      cancelAnimationFrame(raf);
+      if (visibile) { inizio = 0; raf = requestAnimationFrame(passo); }
+    }, { threshold: 0.3 });
+    if (box.current) io.observe(box.current);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, []);
+
+  const W = 400, H = 220, top = 14, bas = 196;
+  const min = 1380, max = 1880;
+  const x = (i) => 8 + (i / 60) * (W - 16);
+  const y = (v) => bas - ((v - min) / (max - min)) * (bas - top);
+  const n = CURVA_V04.length;
+  const ultimo = Math.max(1, Math.round(p * (n - 1)));
+  const punti = CURVA_V04.slice(0, ultimo + 1).map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+  const linea = "M" + punti.join(" L");
+  const area = `${linea} L${x(ultimo).toFixed(1)},${bas} L${x(0)},${bas} Z`;
+  const valore = CURVA_V04[ultimo];
+  const delta = valore - CURVA_V04[30];
+  const dopoMarcatore = ultimo >= 30;
+  const fine = p >= 1;
+  return (
+    <div className="media irAnim" ref={box} style={{ aspectRatio: ratio }}
+         role="img" aria-label={t("Esempio: iRating da {0} a {1} nei 30 giorni dopo la prima sessione di coaching.", migliaia(CURVA_V04[30]), migliaia(1842))}>
+      <div className="irAnimTesta" aria-hidden="true">
+        <div>
+          <span className="irAnimEt">{t("iRating")}</span>
+          <b className="irAnimVal mn">{migliaia(valore)}</b>
+        </div>
+        <span className="irAnimDelta" data-on={fine ? "1" : "0"}>+{migliaia(Math.max(0, delta))} {t("iR in 30 giorni")}</span>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="irAnimFondo" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="var(--verde)" stopOpacity=".28" />
+            <stop offset="1" stopColor="var(--verde)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[0.25, 0.5, 0.75].map((f) => <line key={f} x1="0" x2={W} y1={top + (bas - top) * f} y2={top + (bas - top) * f} className="irAnimGriglia" vectorEffect="non-scaling-stroke" />)}
+        <line x1={x(30)} x2={x(30)} y1={top - 6} y2={bas} className="irAnimMarca" vectorEffect="non-scaling-stroke" data-on={dopoMarcatore ? "1" : "0"} />
+        <path d={area} fill="url(#irAnimFondo)" />
+        <path d={linea} className="irAnimLinea" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <span className="irAnimMarcaEt" data-on={dopoMarcatore ? "1" : "0"} style={{ left: `${(x(30) / W) * 100}%` }} aria-hidden="true">{t("1ª sessione di coaching")}</span>
+      <div className="irAnimPiede" aria-hidden="true"><span>{t("30 giorni prima")}</span><span className="irAnimEsempio">{t("esempio")}</span><span>{t("30 giorni dopo")}</span></div>
+    </div>
+  );
+}
+
 function Spark({ curva, start, w = 110, h = 36 }) {
   const min = Math.min(...curva), max = Math.max(...curva);
   const pts = curva.map((v, i) => {
@@ -2127,7 +2224,7 @@ function Home({ vaiLogin, vaiCandidatura }) {
             </div>
             <div className="passo">
               <div className="num">03</div>
-              <Media id="V04" ratio="4 / 3" nota={t("Curva iRating che sale, con il marcatore della prima sessione.")} />
+              <AnimazioneIRating ratio="4 / 3" />
               <h3>{t("Corri e misura")}</h3>
               <p>{t("Gareggi come sempre. CORDA registra i tuoi risultati e li analizza con i trenta giorni precedenti, mostrando i risultati delle sessioni di coaching.")}</p>
             </div>

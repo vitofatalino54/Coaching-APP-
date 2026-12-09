@@ -1613,4 +1613,11 @@ export const EN: Record<string, string> = {
   "Il tuo iRating": "Your iRating",
   "Intanto puoi scrivere tu iRating e licenza: il coach li vede accanto alla tua targa come «dichiarato», finché non colleghi l'account.": "Meanwhile you can enter your iRating and licence yourself: the coach sees them next to your plate as “self-reported” until you link your account.",
   "iRating non ancora indicato dal pilota": "iRating not yet entered by the driver",
+  "Esempio: iRating da {0} a {1} nei 30 giorni dopo la prima sessione di coaching.": "Example: iRating from {0} to {1} in the 30 days after the first coaching session.",
+  "iR in 30 giorni": "iR in 30 days",
+  "1ª sessione di coaching": "1st coaching session",
+  "30 giorni prima": "30 days before",
+  "30 giorni dopo": "30 days after",
+  "esempio": "example",
+  "iRating": "iRating",
 };
