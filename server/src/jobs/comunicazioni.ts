@@ -9,7 +9,7 @@ import { conTraccia } from "./lavori.js";
 
 const firma = "\n\n— CORDA Racing Academy";
 
-export const emailLancio = (lingua: string, appUrl: string) => lingua === "en"
+export const emailLancio = (lingua: string, appUrl: string) => lingua !== "it" // es e fr ricevono l'inglese
   ? { oggetto: "CORDA Racing Academy is open: you can book your coach",
       testo: `Hi,\n\nyou asked to be told when bookings open: they are open now. Pick your coach, buy a pack of hours and book your first session:\n${appUrl}\n\nYou got this email because you joined the waiting list. We won't write again about it.${firma}` }
   : { oggetto: "CORDA Racing Academy è aperta: puoi prenotare il tuo coach",

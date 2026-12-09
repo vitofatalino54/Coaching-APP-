@@ -23,14 +23,14 @@ export function inviatoreResend(apiKey: string, mittente: string): Inviatore {
 const DURATA_LINK_MIN = 60;
 
 function quando(iso: string, fuso: string, lingua: string) {
-  return new Intl.DateTimeFormat(lingua === "en" ? "en-GB" : "it-IT", {
+  return new Intl.DateTimeFormat(lingua === "it" ? "it-IT" : "en-GB", {
     timeZone: fuso, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
   }).format(new Date(iso));
 }
 
 /* Testo di ogni tipo di notifica, in italiano o inglese secondo l'utente. */
 export function componi(n: { tipo: string; dati: any; nome: string; lingua: string; fuso: string; coach?: string }, appUrl: string): { oggetto: string; testo: string } | null {
-  const en = n.lingua === "en";
+  const en = n.lingua !== "it"; // es e fr ricevono l'inglese
   const ciao = en ? `Hi ${n.nome},` : `Ciao ${n.nome},`;
   const firma = "\n\n— CORDA Racing Academy";
   switch (n.tipo) {

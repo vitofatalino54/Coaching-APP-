@@ -237,3 +237,19 @@ describe("vetrina pubblica dei coach", () => {
     expect((await a.inject({ method: "GET", url: "/api/coach" })).statusCode).toBe(401);
   });
 });
+
+describe("lingue del sito", () => {
+  it("spagnolo e francese accettati; le email arrivano in inglese", async () => {
+    const a = await crea(true);
+    const r = await a.inject({ method: "POST", url: "/api/auth/registrazione",
+      payload: { email: `es-${Math.random().toString(36).slice(2, 8)}@corda.test`, password: "password-lunga-3", nome: "Piloto",
+        ruolo: "pilota", accetto_termini: true, lingua: "es" } });
+    expect(r.statusCode).toBe(201);
+    expect((await db.query("select lingua from utente where id = $1", [r.json().utente.id])).rows[0].lingua).toBe("es");
+    expect((await a.inject({ method: "POST", url: "/api/lista-attesa", payload: { email: "fr@esempio.it", lingua: "fr" } })).statusCode).toBe(200);
+    expect((await a.inject({ method: "POST", url: "/api/lista-attesa", payload: { email: "de@esempio.it", lingua: "de" } })).statusCode).toBe(400);
+    const posta: Email[] = [];
+    await avvisoLancio(db, async (e: Email) => { posta.push(e); }, "https://corda.test", false);
+    expect(posta.find((e) => e.a === "fr@esempio.it")!.oggetto).toContain("is open");
+  });
+});

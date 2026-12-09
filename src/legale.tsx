@@ -380,7 +380,7 @@ const EN = (): Record<ChiaveDoc, Doc> => ({
 });
 
 export function documento(k: ChiaveDoc): Doc {
-  return (linguaCorrente() === "en" ? EN() : IT())[k];
+  return (linguaCorrente() === "it" ? IT() : EN())[k];
 }
 
 /* Testo in paragrafi ed elenchi. */
@@ -398,8 +398,14 @@ function Corpo({ righe }: { righe: string[] }) {
 }
 
 export function PaginaLegale({ doc, vai, indietro }: { doc: ChiaveDoc; vai: (k: ChiaveDoc) => void; indietro: () => void }) {
-  const en = linguaCorrente() === "en";
+  const l = linguaCorrente();
+  const en = l !== "it";
   const d = documento(doc);
+  const soloInglese = l === "es"
+    ? "Los textos legales están disponibles en inglés e italiano."
+    : l === "fr"
+      ? "Les textes juridiques sont disponibles en anglais et en italien."
+      : "";
   return (
     <div className="w colonna legale">
       <button className="indietro" onClick={indietro}>{en ? "← Back" : "← Indietro"}</button>
@@ -418,6 +424,7 @@ export function PaginaLegale({ doc, vai, indietro }: { doc: ChiaveDoc; vai: (k: 
         </div>
       )}
       <h1 className="paginaTitolo">{d.titolo}</h1>
+      {soloInglese && <p className="nota" lang={l}>{soloInglese}</p>}
       <p className="nota">{en ? "Last updated: " : "Ultimo aggiornamento: "}{new Date(VERSIONE).toLocaleDateString(en ? "en-GB" : "it-IT", { day: "numeric", month: "long", year: "numeric" })}</p>
       {d.sezioni.map((s, i) => (
         <section key={i}>
@@ -432,7 +439,7 @@ export function PaginaLegale({ doc, vai, indietro }: { doc: ChiaveDoc; vai: (k: 
 /* Collegamenti a piè di pagina, uguali ovunque. */
 export function LinkLegali({ vai }: { vai: (k: ChiaveDoc) => void }) {
   return (
-    <nav className="linkLegali" aria-label={linguaCorrente() === "en" ? "Legal" : "Note legali"}>
+    <nav className="linkLegali" aria-label={linguaCorrente() === "it" ? "Note legali" : "Legal"}>
       {DOCUMENTI.map((k) => (
         <a key={k} href={`#${k}`} onClick={(e) => { e.preventDefault(); vai(k); }}>{documento(k).titolo}</a>
       ))}

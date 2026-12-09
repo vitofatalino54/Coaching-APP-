@@ -158,7 +158,7 @@ export async function creaApp(d: Dipendenze) {
   app.get("/api/io", async (req) => io(req));
   app.patch("/api/io", async (req) => {
     const u = io(req);
-    const b = leggi(z.object({ lingua: z.enum(["it", "en"]).optional(), fuso: z.string().optional(), nome: z.string().trim().min(2).max(100).optional() }), req.body);
+    const b = leggi(z.object({ lingua: z.enum(auth.LINGUE_SITO).optional(), fuso: z.string().optional(), nome: z.string().trim().min(2).max(100).optional() }), req.body);
     if (b.fuso) { try { new Intl.DateTimeFormat("it", { timeZone: b.fuso }); } catch { throw err.regola("fuso_non_valido", "Il fuso orario non è valido.", "Scegli un fuso dall'elenco."); } }
     await d.db.query("update utente set lingua = coalesce($2, lingua), fuso = coalesce($3, fuso), nome = coalesce($4, nome) where id = $1",
       [u.id, b.lingua ?? null, b.fuso ?? null, b.nome ?? null]);
@@ -751,7 +751,7 @@ export async function creaApp(d: Dipendenze) {
   /* Lista d'attesa: pubblica, risponde sempre allo stesso modo (non rivela
      se l'indirizzo c'era già). Al lancio parte un'email sola. */
   app.post("/api/lista-attesa", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req) => {
-    const b = leggi(z.object({ email: z.string().trim().toLowerCase().email().max(254), lingua: z.enum(["it", "en"]).default("it"),
+    const b = leggi(z.object({ email: z.string().trim().toLowerCase().email().max(254), lingua: z.enum(auth.LINGUE_SITO).default("it"),
       coach_id: Uuid.optional() }), req.body);
     const coach = b.coach_id ? (await d.db.query("select 1 from profilo_coach where utente_id = $1", [b.coach_id])).rowCount ? b.coach_id : null : null;
     await d.db.query(

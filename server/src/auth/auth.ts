@@ -16,7 +16,7 @@ export const hashToken = (t: string) => createHash("sha256").update(t).digest("h
 const nuovoToken = () => randomBytes(32).toString("base64url");
 
 export type Ruolo = "pilota" | "coach" | "admin";
-export type Utente = { id: string; email: string; nome: string; ruoli: Ruolo[]; lingua: "it" | "en"; fuso: string };
+export type Utente = { id: string; email: string; nome: string; ruoli: Ruolo[]; lingua: "it" | "en" | "es" | "fr"; fuso: string };
 
 const Password = z.string().min(10, "almeno 10 caratteri").max(200);
 const Email = z.string().trim().toLowerCase().email().max(254);
@@ -40,6 +40,9 @@ export const DatiFiscali = z.object({
 
 /* Lingue in cui un coach può fare coaching (ISO 639-1). La stessa lista è in
    src/App.tsx (LINGUE_COACH): se si aggiunge una lingua, va aggiunta lì. */
+/* Lingue del sito (stessa lista di src/i18n.ts). */
+export const LINGUE_SITO = ["it", "en", "es", "fr"] as const;
+
 export const LINGUE_COACHING = ["it", "en", "es", "fr", "de", "pt", "nl", "pl", "hr", "sl", "cs", "hu", "ro", "el",
   "sv", "da", "no", "fi", "tr", "ja"] as const;
 export const LingueCoaching = z.array(z.enum(LINGUE_COACHING)).min(1).max(10)
@@ -52,7 +55,7 @@ export const Registrazione = z.object({
   password: Password,
   nome: z.string().trim().min(2).max(100),
   ruolo: z.enum(["pilota", "coach"]),
-  lingua: z.enum(["it", "en"]).default("it"),
+  lingua: z.enum(LINGUE_SITO).default("it"),
   fuso: Fuso.default("Europe/Rome"),
   fiscale: DatiFiscali.optional(),
   // solo coach, e per il coach obbligatori (lo controlla la rotta): si

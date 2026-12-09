@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { CALENDARI, stagioneInCorso, serieDaId } from "./calendari";
-import { t, tr, locale, linguaCorrente, impostaLingua } from "./i18n";
+import { t, tr, locale, linguaCorrente, impostaLingua, LINGUE as LINGUE_SITO } from "./i18n";
 import { BASI, PEDALIERE, POSTAZIONI, ALTRO, tipoDi } from "./periferiche";
 import { api, modoLive, salvaToken, haToken, suUscita } from "./api";
 import { PaginaLegale, LinkLegali, DOCUMENTI, type ChiaveDoc } from "./legale";
@@ -579,10 +579,10 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 @media (min-width:700px){.vetrinaPunti{grid-template-columns:repeat(3,1fr)}.vetrinaFiltri{grid-template-columns:1fr 1fr;max-width:640px}.vetrinaGriglia{grid-template-columns:1fr 1fr}.vetrinaDuo{grid-template-columns:1fr 1fr}}
 @media (min-width:1100px){.vetrinaGriglia{grid-template-columns:repeat(3,1fr)}}
 .navcta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.lingSel{display:inline-flex;border:1px solid var(--bordo);border-radius:999px;padding:2px;gap:2px}
-.lingSel button{font:inherit;font-size:12px;font-weight:700;letter-spacing:.06em;padding:5px 9px;border-radius:999px;border:0;background:transparent;color:var(--grigio);cursor:pointer;min-width:34px}
-.lingSel button[data-on="1"]{background:var(--violaSoft);color:var(--viola)}
-.lingSel button:focus-visible{outline:2px solid var(--viola);outline-offset:1px}
+.lingSel{position:relative;display:inline-flex;align-items:center;border:1px solid var(--bordo);border-radius:999px;min-height:40px;padding:0 12px;cursor:pointer}
+.lingSel span{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--viola)}
+.lingSel select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0}
+.lingSel:focus-within{outline:2px solid var(--viola);outline-offset:1px}
 .temaSelect{background:var(--nero2);border:1px solid var(--bordo);color:var(--grigio);max-width:100%;
   font-family:var(--fT);font-size:11px;padding:6px 8px;border-radius:2px;cursor:pointer}
 
@@ -1823,7 +1823,7 @@ function Identita({ numero, foto = null, cat = "coperte", nome = "", taglia = "m
 /* Etichetta iRating accanto alla targa: licenza (colori iRacing), valore e
    "verificato" solo se arriva dall'account iRacing collegato. */
 const COLORI_LICENZA = { R: "#B40800", D: "#FC8A27", C: "#FEEC04", B: "#00C702", A: "#0153DB", P: "#111" };
-const migliaia = (n) => String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, linguaCorrente() === "en" ? "," : ".");
+const migliaia = (n) => String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ({ en: ",", fr: "\u202f" }[linguaCorrente()] ?? "."));
 function EtichettaIR({ ir, lic = "", verificato = false, taglia = "" }) {
   if (!ir) return null;
   return (
@@ -2752,7 +2752,7 @@ function VetrinaCoach({ vaiRegistrazione, vaiCandidatura }) {
                   </div>
                   <div className="vetrinaNumeri">
                     <div><b className="mn">{tr(irTesto(c.ir))}</b><span>{t("iRating")}</span></div>
-                    <div><b className="mn">{c.prezzo ? <>{t("da")}{" "}{tr(c.prezzo)} €</> : "—"}</b><span>{t("all'ora")}</span></div>
+                    <div><b className="mn">{c.prezzo ? t("da {0} €", tr(c.prezzo)) : "—"}</b><span>{t("all'ora")}</span></div>
                   </div>
                   {c.auto.length > 0 && (
                     <div className="chips">
@@ -9689,13 +9689,13 @@ export default function App() {
     await avviaSessione(r.utente, ruolo);
   };
   const registraPilota = async ({ nome, email, password }) => {
-    const r = await api("POST", "/api/auth/registrazione", { corpo: { nome, email, password, accetto_termini: true, ruolo: "pilota", lingua: lingua === "en" ? "en" : "it",
+    const r = await api("POST", "/api/auth/registrazione", { corpo: { nome, email, password, accetto_termini: true, ruolo: "pilota", lingua,
       fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Rome" } });
     salvaToken(r.token);
     await avviaSessione(r.utente, "pilota");
   };
   const registraCoach = async (dati) => {
-    const r = await api("POST", "/api/auth/registrazione", { corpo: { ...dati, accetto_termini: true, ruolo: "coach", lingua: lingua === "en" ? "en" : "it",
+    const r = await api("POST", "/api/auth/registrazione", { corpo: { ...dati, accetto_termini: true, ruolo: "coach", lingua,
       fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Rome" } });
     salvaToken(r.token);
     setUtente(r.utente);
@@ -9792,12 +9792,12 @@ export default function App() {
             </nav>
           )}
           <div className="navcta">
-            <div className="lingSel" role="group" aria-label={t("Lingua del sito")}>
-              {["it", "en"].map((l) => (
-                <button key={l} data-on={lingua === l ? "1" : "0"} aria-pressed={lingua === l}
-                        lang={l} onClick={() => cambiaLingua(l)}>{l.toUpperCase()}</button>
-              ))}
-            </div>
+            <label className="lingSel">
+              <span aria-hidden="true">{lingua.toUpperCase()}<svg width="9" height="6" viewBox="0 0 9 6"><path d="M1 1l3.5 3.5L8 1" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg></span>
+              <select aria-label={t("Lingua del sito")} value={lingua} onChange={(e) => cambiaLingua(e.target.value)}>
+                {LINGUE_SITO.map((l) => <option key={l.codice} value={l.codice} lang={l.codice}>{l.nome}</option>)}
+              </select>
+            </label>
             {pagina === "app" && modoLive && utente && utente.ruoli.length > 1 && (
               <select aria-label={t("Area")} value={ruolo} style={{ minHeight: 40 }}
                       onChange={(e) => { const r = e.target.value; if (r === "pilota") avviaSessione(utente, "pilota"); else { setRuolo(r); setTabCoach("oggi"); setCoach(null); } }}>
