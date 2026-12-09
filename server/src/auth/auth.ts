@@ -48,9 +48,9 @@ export const Registrazione = z.object({
   fiscale: DatiFiscali.optional(),
   // obbligatorio: senza accettazione di Termini e Privacy non si crea l'account
   accetto_termini: z.literal(true, { message: "per registrarti devi accettare i Termini di servizio e aver letto l'Informativa privacy" }),
-}).refine((r) => r.ruolo !== "coach" || r.fiscale, {
-  message: "per registrarti come coach servono i dati fiscali", path: ["fiscale"],
 });
+// i dati fiscali del coach sono obbligatori, salvo in accesso anticipato
+// (si chiedono poi, prima della verifica dei pagamenti): lo controlla la rotta
 
 async function creaSessione(q: Q, utenteId: string) {
   const token = nuovoToken();
@@ -79,11 +79,11 @@ export async function registra(db: Db, input: z.infer<typeof Registrazione>) {
     if (input.ruolo === "pilota") {
       await tx.query("insert into profilo_pilota (utente_id) values ($1)", [id]);
     } else {
-      const f = input.fiscale!;
+      const f = input.fiscale;
       await tx.query(
         `insert into profilo_coach (utente_id, nome_fiscale, codice_fiscale, partita_iva, indirizzo, paese)
          values ($1,$2,$3,$4,$5,$6)`,
-        [id, f.nome_fiscale, f.codice_fiscale, f.partita_iva ?? null, f.indirizzo, f.paese],
+        [id, f?.nome_fiscale ?? null, f?.codice_fiscale ?? null, f?.partita_iva ?? null, f?.indirizzo ?? null, f?.paese ?? null],
       );
     }
     return { utenteId: id, token: await creaSessione(tx, id) };
@@ -91,14 +91,14 @@ export async function registra(db: Db, input: z.infer<typeof Registrazione>) {
 }
 
 /* Un utente già pilota può diventare anche coach (o viceversa). */
-export async function aggiungiRuolo(db: Db, utenteId: string, ruolo: "pilota" | "coach", fiscale?: z.infer<typeof DatiFiscali>) {
+export async function aggiungiRuolo(db: Db, utenteId: string, ruolo: "pilota" | "coach", fiscale?: z.infer<typeof DatiFiscali>, fiscaleFacoltativo = false) {
   await inTx(db, async (tx) => {
     if (ruolo === "coach") {
-      if (!fiscale) throw err.regola("dati_fiscali_mancanti", "Per diventare coach servono i dati fiscali.", "Compila i dati fiscali e riprova.");
+      if (!fiscale && !fiscaleFacoltativo) throw err.regola("dati_fiscali_mancanti", "Per diventare coach servono i dati fiscali.", "Compila i dati fiscali e riprova.");
       await tx.query(
         `insert into profilo_coach (utente_id, nome_fiscale, codice_fiscale, partita_iva, indirizzo, paese)
          values ($1,$2,$3,$4,$5,$6) on conflict do nothing`,
-        [utenteId, fiscale.nome_fiscale, fiscale.codice_fiscale, fiscale.partita_iva ?? null, fiscale.indirizzo, fiscale.paese],
+        [utenteId, fiscale?.nome_fiscale ?? null, fiscale?.codice_fiscale ?? null, fiscale?.partita_iva ?? null, fiscale?.indirizzo ?? null, fiscale?.paese ?? null],
       );
     } else {
       await tx.query("insert into profilo_pilota (utente_id) values ($1) on conflict do nothing", [utenteId]);

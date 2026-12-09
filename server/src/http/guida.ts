@@ -16,7 +16,7 @@ export const StatoGuida = z.object({
   capiti: z.array(Chiave).max(60).default([]),
 }).refine((x) => Object.keys(x.nascosta).length <= 10 && Object.keys(x.visite).length <= 60, "troppe voci");
 
-export function registraGuida(app: FastifyInstance, a: { db: Db; io: (req: FastifyRequest) => Utente }) {
+export function registraGuida(app: FastifyInstance, a: { db: Db; io: (req: FastifyRequest) => Utente; accessoAnticipato?: boolean }) {
   const { db } = a;
 
   async function passi(u: Utente, visite: Record<string, number>) {
@@ -30,7 +30,9 @@ export function registraGuida(app: FastifyInstance, a: { db: Db; io: (req: Fasti
                 c.stripe_trasferimenti_attivi as pagamenti,
                 exists (select 1 from post_coach p where p.coach_id = c.utente_id and p.eliminato_il is null) as post
            from profilo_coach c where c.utente_id = $1`, [u.id])).rows[0];
-      if (r) out.coach = ["profilo", "link", "agenda", "offerta", "pagamenti", "post"].map((k) => ({ k, fatto: !!r[k] }));
+      // in accesso anticipato la verifica dei pagamenti non si può ancora fare
+      const k = ["profilo", "link", "agenda", "offerta", ...(a.accessoAnticipato ? [] : ["pagamenti"]), "post"];
+      if (r) out.coach = k.map((k) => ({ k, fatto: !!r[k] }));
     }
     if (u.ruoli.includes("pilota")) {
       const r = (await db.query(
@@ -41,7 +43,7 @@ export function registraGuida(app: FastifyInstance, a: { db: Db; io: (req: Fasti
       out.pilota = [
         // la Scheda Pilota vive nel browser: vale la visita
         { k: "scheda", fatto: (visite.p_scheda ?? 0) > 0 },
-        ...["pacchetto", "prenota", "scrivi", "conferma"].map((k) => ({ k, fatto: !!r[k] })),
+        ...(a.accessoAnticipato ? ["scrivi"] : ["pacchetto", "prenota", "scrivi", "conferma"]).map((k) => ({ k, fatto: !!r[k] })),
       ];
     }
     return out;

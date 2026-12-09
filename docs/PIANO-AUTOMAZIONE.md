@@ -16,13 +16,16 @@ Ultimo aggiornamento: 9 dicembre 2026
 | Approvazione dei coach | Automatica (`APPROVAZIONE_AUTOMATICA_COACH=true`) | `render.yaml` |
 | Email del sito | Resend, dominio verificato, DMARC attivo | `server/src/email/` |
 | Inoltro di info@ | Cloudflare Email Routing verso la casella del titolare | Cloudflare |
+| Riepilogo settimanale | Email il lunedì mattina agli indirizzi di `ADMIN_EMAILS`: coach e piloti nuovi, profili completi, lista d'attesa, sessioni, contestazioni e segnalazioni aperte, lavori in errore | `server/src/jobs/comunicazioni.ts` |
+| Accesso anticipato | `ACCESSO_ANTICIPATO=true`: coach registrati con nome, email e password; acquisti chiusi; lista d'attesa per i piloti | `render.yaml`, `server/src/http/app.ts` |
+| Email di lancio | Quando `ACCESSO_ANTICIPATO` passa a `false`: un'email sola a chi è in lista d'attesa e ai coach l'invito a dare i dati fiscali e fare la verifica Stripe | `server/src/jobs/comunicazioni.ts` |
 
 ## Da fare, in ordine
 
 | # | Attività | Proposta | Chi | Tempo di gestione dopo |
 |---|---|---|---|---|
 | 1 | **Database** | Passare `corda-db` a un piano a pagamento con backup automatici (il piano gratuito scade dopo 30 giorni) | Titolare, con guida | 0 |
-| 2 | **Riepilogo settimanale** | Email ogni lunedì all'admin: incassi, nuovi coach e piloti, contestazioni aperte, contenuti segnalati, errori della settimana | Sviluppo | 5 min/settimana |
+| 2 | ~~Riepilogo settimanale~~ | Fatto (vedi sopra). Da aggiungere gli incassi quando i pagamenti sono aperti | Sviluppo | 5 min/settimana |
 | 3 | **Allarmi** | Email immediata solo se: il server non risponde, un lavoro pianificato fallisce, un pagamento o un rimborso resta bloccato | Sviluppo | 0 se va tutto bene |
 | 4 | **Contestazioni** | Se il coach non risponde entro 48 ore, la contestazione si chiude da sola a favore del pilota; l'admin interviene solo se il coach contesta | Sviluppo | Solo eccezioni |
 | 5 | **Contenuti segnalati** | Dopo 3 segnalazioni da persone diverse il contenuto si nasconde da solo; revisione nel riepilogo | Sviluppo | Nel riepilogo |

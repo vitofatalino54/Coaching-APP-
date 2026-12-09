@@ -39,6 +39,10 @@ services:
         value: "true"
       - key: APPROVAZIONE_AUTOMATICA_COACH
         value: "true"
+      # accesso anticipato: coach registrati senza dati fiscali, acquisti
+      # chiusi, lista d'attesa. Per il lancio: "false" (parte l'email a chi aspetta)
+      - key: ACCESSO_ANTICIPATO
+        value: "true"
       # commissione CORDA a scaglioni, per coppia pilota–coach, in punti base:
       # 15% le prime 10 ore, 12% dall'11ª alla 40ª, 8% dalla 41ª. Si applica
       # quando una sessione viene confermata (e resta scritta su quella maturazione).
@@ -61,7 +65,7 @@ services:
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_MITTENTE
-        value: "CORDA Racing Academy <onboarding@resend.dev>"
+        value: "CORDA Racing Academy <noreply@cordaracingacademy.com>"
       # la tua email: con quell'account vedi l'area Amministrazione
       - key: ADMIN_EMAILS
         sync: false

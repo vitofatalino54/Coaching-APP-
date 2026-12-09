@@ -237,6 +237,7 @@ function applicaRegole(r) {
   COMMISSIONE_SCAGLIONI = r.commissione_scaglioni || [];
   // la tabella dei piani è costruita all'avvio: il piano base segue il server
   COMMISSIONI_PIANO.free = COMMISSIONE_CORDA_PCT;
+  ACCESSO_ANTICIPATO = !!r.accesso_anticipato;
 }
 
 /* --------------------------- chat coach ↔ pilota (mock) ---------------------------
@@ -386,6 +387,9 @@ function testoScaglioni() {
 }
 let TETTO_ORE_MENSILI = 100; // saldo massimo consentito nel portafoglio
 const DURATA_SESSIONE_ORE = 1; // ogni sessione prenotata vale 1 ora dal portafoglio
+// accesso anticipato (dal server): coach già registrabili, acquisti chiusi,
+// al posto di "Compra" la lista d'attesa
+let ACCESSO_ANTICIPATO = false;
 let FINESTRA_CANCELLAZIONE_ORE = 24; // sotto questa soglia, cancellare non rimborsa
 
 // logistica della Scheda Pilota: lingua e fuso, stessa idea di FASCE_ORARIE
@@ -1322,6 +1326,16 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .rigaFile .b{white-space:nowrap}
 .rigaFileTesto{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
 .errCampo{display:block;color:var(--rosso2);font-size:12.5px;margin-top:4px}
+.bannerAnticipato{background:var(--nero2);border-bottom:1px solid var(--ambra);padding:10px 0}
+.bannerAnticipato p{margin:0;font-size:13px;line-height:1.55;color:var(--grigio2)}
+.bannerAnticipato p b{color:var(--ambra)}
+.bannerAnticipato .linkBtn{margin-top:0;color:var(--bianco)}
+.attesaForm{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:stretch}
+.attesaForm input{flex:1 1 220px;min-height:44px;font-size:16px}
+.attesaForm .b{min-height:44px}
+.attesaForm .erroreBox{flex-basis:100%}
+.attesaForm.compatto{margin-top:8px}
+.attesaOk{color:var(--verde);font-size:13.5px;margin:10px 0 0}
 .linkBtn{all:unset;cursor:pointer;color:var(--grigio);font-size:12.5px;text-decoration:underline;margin-top:10px;display:inline-block}
 .segnala{margin-top:10px}
 .homeCartella{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;gap:6px;
@@ -2197,6 +2211,61 @@ function AccettaTermini({ ok, setOk }: { ok: boolean; setOk: (v: boolean) => voi
 /* ---------------------------------- LOGIN ---------------------------------- */
 
 /* Errore dal server: cosa è successo e cosa fare, mai un codice muto. */
+/* Lista d'attesa: l'email resta sul server; al lancio parte un'email sola. */
+function ListaAttesa({ emailIniziale = "", coachId = "", compatto = false }) {
+  const [email, setEmail] = useState(emailIniziale);
+  const [stato, setStato] = useState(""); // "" | "invio" | "ok"
+  const [errore, setErrore] = useState(anyOf(null));
+  const invia = async (ev) => {
+    ev.preventDefault();
+    setStato("invio"); setErrore(null);
+    try {
+      await api("POST", "/api/lista-attesa", { corpo: { email, lingua: linguaCorrente(), ...(coachId ? { coach_id: coachId } : {}) } });
+      setStato("ok");
+    } catch (e) { setErrore(e); setStato(""); }
+  };
+  if (stato === "ok") return <p className="attesaOk" role="status">✓ {t("Fatto: ti scriviamo appena si può prenotare. Una sola email, niente pubblicità.")}</p>;
+  return (
+    <form className={compatto ? "attesaForm compatto" : "attesaForm"} onSubmit={invia}>
+      <label htmlFor={`attesa-${coachId || "sito"}`} className="sr">{t("La tua email")}</label>
+      <input id={`attesa-${coachId || "sito"}`} type="email" required autoComplete="email" inputMode="email"
+             placeholder={t("La tua email")} value={email} onChange={(e) => setEmail(e.target.value)} />
+      <button className="b b-rosso" disabled={stato === "invio"}>{stato === "invio" ? t("Attendi…") : t("Avvisami all'apertura")}</button>
+      {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+    </form>
+  );
+}
+
+function BannerAnticipato({ coach = false, email = "" }) {
+  const [aperto, setAperto] = useState(false);
+  return (
+    <div className="bannerAnticipato" role="note">
+      <div className="w">
+        <p><b>{t("Accesso anticipato.")}</b>{" "}{coach
+          ? t("Prepara profilo, agenda e offerte: le prenotazioni apriranno a breve e ti avvisiamo noi. La verifica dei pagamenti si fa al lancio.")
+          : t("I coach stanno creando il profilo: le prenotazioni apriranno a breve.")}
+          {!coach && !aperto && <>{" "}<button className="linkBtn" onClick={() => setAperto(true)}>{t("Avvisami all'apertura")}</button></>}
+        </p>
+        {!coach && aperto && <ListaAttesa emailIniziale={email} compatto />}
+      </div>
+    </div>
+  );
+}
+
+/* Al posto dell'acquisto, in accesso anticipato. */
+function AttesaAcquisto({ coach, emailIniziale, onChiudi }) {
+  return (
+    <div className="w colonna">
+      <button className="indietro" onClick={onChiudi}>{t("← Torna al profilo di")}{" "}{tr(coach.nome)}</button>
+      <h1 className="paginaTitolo" style={{ marginBottom: 12 }}>{t("Le prenotazioni apriranno a breve")}</h1>
+      <div className="blocco" style={{ marginBottom: 40 }}>
+        <p className="nota" style={{ marginTop: 0 }}>{t("CORDA Racing Academy è in accesso anticipato: i coach stanno preparando profilo, agenda e offerte. Lascia la tua email e ti scriviamo quando puoi comprare le ore con")}{" "}{tr(coach.nome)}.</p>
+        <ListaAttesa emailIniziale={emailIniziale} coachId={coach.live ? String(coach.id) : ""} />
+      </div>
+    </div>
+  );
+}
+
 function ErroreBox({ e, onChiudi = anyOf(null) }) {
   const campi = e?.dati?.campi;
   return (
@@ -2981,7 +3050,7 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
               <div className="kval" style={{ fontSize: 26 }}>{tr(o.ore)}{" "}{t("ore")}</div>
               <div className="ccsm">{tr(o.prezzo.toFixed(2))}{" "}{t("€ totali")}</div>
               <button className="b b-blu" style={{ marginTop: 10, width: "100%" }}
-                      onClick={() => apriAcquistoOre?.(c, o)}>{t("Compra")}</button>
+                      onClick={() => apriAcquistoOre?.(c, o)}>{ACCESSO_ANTICIPATO ? t("Avvisami all'apertura") : t("Compra")}</button>
             </div>
           ))}
         </div>
@@ -4873,7 +4942,7 @@ function Percorso({
                         <div className="kval" style={{ fontSize: 22 }}>{tr(o.ore)}{" "}{t("ore")}</div>
                         <div className="ccsm">{tr(o.prezzo.toFixed(2))}{" "}{t("€ totali")}</div>
                         <button className="b b-blu" style={{ marginTop: 10, width: "100%" }}
-                                onClick={() => apriAcquistoOre(c, o)}>{t("Compra")}</button>
+                                onClick={() => apriAcquistoOre(c, o)}>{ACCESSO_ANTICIPATO ? t("Avvisami all'apertura") : t("Compra")}</button>
                       </div>
                     ))}
                   </div>
@@ -6110,6 +6179,48 @@ function ContenutiSegnalati({ lista, invio, azione }) {
   );
 }
 
+/* Coach registrati in accesso anticipato: i dati fiscali si danno qui, al
+   lancio, prima della verifica dei pagamenti. */
+function DatiFiscaliCoach({ fatto }) {
+  const [f, setF] = useState({ nome_fiscale: "", codice_fiscale: "", partita_iva: "", via: "", citta: "", cap: "", provincia: "", paese: "IT" });
+  const [errore, setErrore] = useState(anyOf(null));
+  const [invio, setInvio] = useState(false);
+  const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
+  const campo = (k, etichetta, auto = "") => (
+    <div className="campo"><label htmlFor={`df-${k}`}>{etichetta}</label>
+      <input id={`df-${k}`} autoComplete={auto || undefined} value={f[k]} onChange={set(k)} /></div>
+  );
+  const salva = async () => {
+    setErrore(null); setInvio(true);
+    try {
+      await api("PUT", "/api/coach-area/fiscale", { corpo: {
+        nome_fiscale: f.nome_fiscale, codice_fiscale: f.codice_fiscale,
+        ...(f.partita_iva.trim() ? { partita_iva: f.partita_iva.trim() } : {}),
+        indirizzo: { via: f.via, citta: f.citta, cap: f.cap, ...(f.provincia.trim() ? { provincia: f.provincia } : {}) },
+        paese: f.paese } });
+      await fatto();
+    } catch (e) { setErrore(e); } finally { setInvio(false); }
+  };
+  return (
+    <div className="blocco">
+      <p className="nota" style={{ marginTop: 0 }}>{t("Prima della verifica dei pagamenti servono i tuoi dati fiscali: servono per pagarti i compensi e per le ricevute. Non compaiono sul profilo pubblico.")}</p>
+      {campo("nome_fiscale", t("Intestatario"), "name")}
+      {campo("codice_fiscale", t("Codice fiscale"))}
+      {campo("partita_iva", t("Partita IVA (facoltativa)"))}
+      {campo("via", t("Indirizzo"), "street-address")}
+      {campo("citta", t("Città"), "address-level2")}
+      {campo("cap", t("CAP"), "postal-code")}
+      {campo("provincia", t("Provincia"), "address-level1")}
+      <div className="campo"><label htmlFor="df-paese">{t("Paese")}</label>
+        <select id="df-paese" value={f.paese} onChange={set("paese")}>
+          {["IT", "SM", "CH", "FR", "DE", "ES", "AT", "GB", "NL", "BE", "PT", "US"].map((c) => <option key={c} value={c}>{c}</option>)}
+        </select></div>
+      {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+      <button className="b b-rosso" style={{ marginTop: 10 }} disabled={invio} onClick={salva}>{invio ? t("Attendi…") : t("Salva i dati fiscali")}</button>
+    </div>
+  );
+}
+
 function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
   const [errore, setErrore] = useState(anyOf(null));
   const guidaCtx = React.useContext(GuidaCtx);
@@ -6317,14 +6428,14 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
       {testa(t("Ciao {0}", utente?.nome || ""))}
       {avvisi}
       {candidatura && candidatura !== "approvata" && (
-        <div className="notaBox ambra"><p><b>{t("Candidatura in revisione.")}</b>{" "}{t("Il tuo profilo non è ancora visibile ai piloti: intanto puoi preparare agenda, offerte e verifica dei pagamenti.")}</p></div>
+        <div className="notaBox ambra"><p><b>{t("Candidatura in revisione.")}</b>{" "}{ACCESSO_ANTICIPATO ? t("Il tuo profilo non è ancora visibile ai piloti: intanto puoi preparare presentazione, agenda e offerte.") : t("Il tuo profilo non è ancora visibile ai piloti: intanto puoi preparare agenda, offerte e verifica dei pagamenti.")}</p></div>
       )}
       <PrimiPassi area="coach" vai={(k) => { setVista(k); window.scrollTo(0, 0); }} />
       {dati && !dati.profilo.link_sessione && !guidaVisibile && (
         <div className="notaBox ambra"><p><b>{t("Indica dove fai le sessioni.")}</b>{" "}{t("Aggiungi il link di Discord, Zoom o Google Meet: i piloti lo aprono da CORDA all'ora della sessione.")}</p>
           <button className="b b-ghost" style={{ marginTop: 8 }} onClick={() => setVista("profilo")}>{t("Vai al profilo")}</button></div>
       )}
-      {dati && !dati.stripe.puo_essere_liquidato && !guidaVisibile && (
+      {dati && !ACCESSO_ANTICIPATO && !dati.stripe.puo_essere_liquidato && !guidaVisibile && (
         <div className="notaBox"><p>{tr(dati.stripe.messaggio)}</p><button className="b b-ghost" style={{ marginTop: 8 }} onClick={() => setVista("compensi")}>{t("Vai ai compensi")}</button></div>
       )}
       {dati && (
@@ -6333,8 +6444,8 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
             nota: prossime[0] ? t("con {0}", prossime[0].pilota_nome) : t("nessuna in programma") },
           { k: "sessioni", etichetta: t("Sessioni in programma"), valore: tr(prossime.length), vai: () => setVista("agenda") },
           { k: "allievi", etichetta: t("Allievi"), valore: tr(dati.allievi.length), vai: () => setVista("allievi") },
-          { k: "pagamenti", etichetta: t("Pagamenti"), valore: dati.stripe.puo_essere_liquidato ? t("Attivi") : t("Da completare"),
-            tono: dati.stripe.puo_essere_liquidato ? "" : "ambra", vai: () => setVista("compensi") },
+          { k: "pagamenti", etichetta: t("Pagamenti"), valore: dati.stripe.puo_essere_liquidato ? t("Attivi") : ACCESSO_ANTICIPATO ? t("Al lancio") : t("Da completare"),
+            tono: dati.stripe.puo_essere_liquidato || ACCESSO_ANTICIPATO ? "" : "ambra", vai: () => setVista("compensi") },
         ]} />
       )}
       <div className="stit"><span>{t("Prossime sessioni")}</span><span>{tr(prossime.length)}</span></div>
@@ -6440,6 +6551,13 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
       {testa(t("Compensi"))}
       {avvisi}
       <div className="stit"><span>{t("Verifica dei pagamenti")}</span></div>
+      {ACCESSO_ANTICIPATO ? (
+      <div className="blocco">
+        <p className="nota" style={{ marginTop: 0 }}>{t("Siamo in accesso anticipato: i piloti non possono ancora comprare ore, quindi non ci sono compensi. Al lancio ti chiediamo i dati fiscali e la verifica dei pagamenti con Stripe, e ti avvisiamo via email.")}</p>
+      </div>
+      ) : !dati.profilo.codice_fiscale && !dati.stripe.account_creato ? (
+        <DatiFiscaliCoach fatto={caricaBase} />
+      ) : (
       <div className="blocco">
         <p className="nota" style={{ marginTop: 0 }}>{tr(dati.stripe.messaggio)}</p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 10 }}>
@@ -6447,6 +6565,7 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
           {dati.stripe.account_creato && <button className="b b-ghost" disabled={invio} onClick={aggiornaVerifica}>{t("Aggiorna stato")}</button>}
         </div>
       </div>
+      )}
       <div className="stit"><span>{t("Estratto")}</span></div>
       {!compensi ? <Caricamento /> : (
         <div className="blocco" style={{ marginBottom: 40 }}>
@@ -8024,7 +8143,9 @@ function CoachPiani() {
 const FASCE_ORARIE = ["Feriali mattina", "Feriali pomeriggio", "Feriali sera", "Weekend giorno", "Weekend sera"];
 
 function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
-  const [step, setStep] = useState(1); // 1 requisiti · 2 questionario · 25 account (live) · 3 conferma
+  // in accesso anticipato si va dritti all'account: nome, email, password
+  const leggera = modoLive && ACCESSO_ANTICIPATO;
+  const [step, setStep] = useState(leggera ? 25 : 1); // 1 requisiti · 2 questionario · 25 account (live) · 3 conferma
 
   // live: account e dati fiscali, che servono per pagare i compensi
   const [acc, setAcc] = useState({ nome: "", email: "", password: "", nome_fiscale: "", codice_fiscale: "", partita_iva: "",
@@ -8040,12 +8161,12 @@ function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
     try {
       await registraCoach({
         nome: acc.nome, email: acc.email, password: acc.password,
-        fiscale: {
+        ...(leggera ? {} : { fiscale: {
           nome_fiscale: acc.nome_fiscale || acc.nome, codice_fiscale: acc.codice_fiscale,
           ...(acc.partita_iva.trim() ? { partita_iva: acc.partita_iva.trim() } : {}),
           indirizzo: { via: acc.via, citta: acc.citta, cap: acc.cap, ...(acc.provincia.trim() ? { provincia: acc.provincia } : {}) },
           paese: acc.paese,
-        },
+        } }),
       });
       setStep(3);
     } catch (e) { setErroreAcc(e); }
@@ -8081,7 +8202,14 @@ function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
     return (
       <div className="w colonna">
         <button className="indietro" onClick={chiudi}>{t("← Torna alla home")}</button>
-        <Settori attivo={3} etichette={[t("Requisiti"), t("Questionario"), t("Prova")]} />
+        {!leggera && <Settori attivo={3} etichette={[t("Requisiti"), t("Questionario"), t("Prova")]} />}
+        {leggera ? (
+          <div className="ok" style={{ marginBottom: 40 }}>
+            <h2 style={{ fontSize: 24, color: "var(--verde)" }}>{t("Profilo creato")}</h2>
+            <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>{t("Benvenuto tra i primi coach di CORDA Racing Academy. Ora prepara presentazione, agenda e offerte: al lancio sarai tra i primi profili che i piloti vedono, e ti avvisiamo noi via email.")}</p>
+            <button className="b b-rosso" style={{ marginTop: 14 }} onClick={vaiLoginCoach}>{t("Vai all'area coach")}</button>
+          </div>
+        ) : <>
         <div className="ok">
           <h2 style={{ fontSize: 24, color: "var(--verde)" }}>{t("Candidatura inviata")}</h2>
           <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.6 }}>{t("Requisiti verificati, questionario ricevuto. Le risposte aperte le leggiamo a mano: se il profilo torna, ti scriviamo per fissare la prova.")}</p>
@@ -8095,6 +8223,7 @@ function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
           {modoLive && <p className="nota">{t("Il tuo account è già attivo: puoi entrare nell'area coach per preparare agenda, offerte e verifica dei pagamenti. Il profilo diventa visibile ai piloti quando la candidatura è approvata.")}</p>}
           {modoLive && <button className="b b-rosso" style={{ marginTop: 10 }} onClick={vaiLoginCoach}>{t("Vai all'area coach")}</button>}
         </div>
+        </>}
       </div>
     );
 
@@ -8107,13 +8236,18 @@ function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
     );
     return (
       <div className="w colonna">
-        <button className="indietro" onClick={() => setStep(2)}>{t("← Torna al questionario")}</button>
-        <Settori attivo={3} etichette={[t("Requisiti"), t("Questionario"), t("Account")]} />
+        {leggera
+          ? <button className="indietro" onClick={chiudi}>{t("← Torna alla home")}</button>
+          : <button className="indietro" onClick={() => setStep(2)}>{t("← Torna al questionario")}</button>}
+        {!leggera && <Settori attivo={3} etichette={[t("Requisiti"), t("Questionario"), t("Account")]} />}
         <h2 className="h2" style={{ marginBottom: 6 }}>{t("Il tuo account coach")}</h2>
-        <p className="p" style={{ marginTop: 0 }}>{t("I dati fiscali servono per pagarti i compensi e per le ricevute. Restano sul server di CORDA e non compaiono sul tuo profilo pubblico.")}</p>
+        <p className="p" style={{ marginTop: 0 }}>{leggera
+          ? t("Crea gratis il tuo profilo da coach: bastano nome, email e password. I dati fiscali e la verifica dei pagamenti si chiedono solo al lancio, prima di ricevere compensi.")
+          : t("I dati fiscali servono per pagarti i compensi e per le ricevute. Restano sul server di CORDA e non compaiono sul tuo profilo pubblico.")}</p>
         {campo("nome", t("Nome e cognome"), "text", "name")}
         {campo("email", t("Email"), "email", "email")}
         {campo("password", t("Password (almeno 10 caratteri)"), "password", "new-password")}
+        {!leggera && <>
         <div className="stit"><span>{t("Dati fiscali")}</span></div>
         {campo("nome_fiscale", t("Intestatario (se diverso dal nome)"))}
         {campo("codice_fiscale", t("Codice fiscale"))}
@@ -8128,11 +8262,12 @@ function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
             {["IT", "SM", "CH", "FR", "DE", "ES", "AT", "GB", "NL", "BE", "PT", "US"].map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
+        </>}
         <AccettaTermini ok={accettoAcc} setOk={setAccettoAcc} />
         {erroreAcc && <ErroreBox e={erroreAcc} onChiudi={() => setErroreAcc(null)} />}
         <div style={{ margin: "16px 0 40px" }}>
           <button className="b b-rosso b-lg" style={{ width: "100%" }} disabled={invioAcc} onClick={inviaAccount}>
-            {invioAcc ? t("Attendi…") : t("Invia candidatura")}
+            {invioAcc ? t("Attendi…") : leggera ? t("Crea il profilo") : t("Invia candidatura")}
           </button>
         </div>
       </div>
@@ -8482,6 +8617,7 @@ export default function App() {
      server dopo ogni operazione, niente viene ricalcolato qui. */
   const [utente, setUtente] = useState(anyOf(null));
   const [avvio, setAvvio] = useState(modoLive); // true finché non sappiamo se c'è una sessione
+  const [beta, setBeta] = useState(false); // accesso anticipato, dal server
   const [caricando, setCaricando] = useState(false);
   const [erroreLive, setErroreLive] = useState(anyOf(null));
   const [esitoAcquisto, setEsitoAcquisto] = useState(anyOf(null)); // ritorno dal Checkout
@@ -8548,7 +8684,7 @@ export default function App() {
     if (!modoLive) return;
     const via = suUscita(() => { setUtente(null); setPagina("login"); setErroreLive({ cosa: "La sessione è scaduta.", azione: "Accedi di nuovo." }); });
     (async () => {
-      try { applicaRegole(await api("GET", "/api/regole")); } catch (e) { setErroreLive(e); }
+      try { const r = await api("GET", "/api/regole"); applicaRegole(r); setBeta(!!r.accesso_anticipato); } catch (e) { setErroreLive(e); }
       const q = new URLSearchParams(window.location.search);
       const acq = q.get("acquisto");
       if (acq) {
@@ -8717,6 +8853,9 @@ export default function App() {
         </div>
       </header>
 
+      {beta && !docLegale && !avvio && !tokenReimposta && (
+        <BannerAnticipato coach={pagina === "candidatura" || (pagina === "app" && ruolo === "coach")} email={utente?.email || ""} />
+      )}
       {erroreLive && (
         <div className="w erroreFisso"><ErroreBox e={erroreLive} onChiudi={() => setErroreLive(null)} /></div>
       )}
@@ -8792,7 +8931,10 @@ export default function App() {
                   messaggi={chatMessaggi} setMessaggi={aggiornaMessaggi}
                   notificheEmail={notificheEmail} setNotificheEmail={setNotificheEmail} />
           )}
-          {ruolo === "pilota" && !chatCoachId && acquisto && (
+          {ruolo === "pilota" && !chatCoachId && acquisto && ACCESSO_ANTICIPATO && (
+            <AttesaAcquisto coach={anyOf(acquisto).coach} emailIniziale={utente?.email || ""} onChiudi={chiudiAcquistoOre} />
+          )}
+          {ruolo === "pilota" && !chatCoachId && acquisto && !ACCESSO_ANTICIPATO && (
             <AcquistoOre coach={anyOf(acquisto).coach} offerta={anyOf(acquisto).offerta}
                          walletCoach={walletDi(anyOf(acquisto).coach.id).disponibili}
                          oreDisponibiliTotali={oreDisponibiliTotali}

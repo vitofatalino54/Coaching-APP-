@@ -15,6 +15,9 @@ const Schema = z.object({
   // revisione. Con una chiave Stripe non di sandbox non sarebbe comunque
   // possibile avviare il server (vedi STRIPE_SECRET_KEY).
   APPROVAZIONE_AUTOMATICA_COACH: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  // accesso anticipato: i coach si registrano e preparano il profilo, i piloti
+  // non possono ancora comprare ore (lasciano l'email per l'apertura)
+  ACCESSO_ANTICIPATO: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   // esegue i lavori pianificati dentro il server ogni 15 minuti (per hosting
   // senza scheduler); altrimenti si usa "npm run jobs" da uno scheduler
   LAVORI_INTERNI: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),

@@ -10,7 +10,7 @@ import { confermaScadute } from "../domain/sessioni.js";
 import { liquida } from "../domain/liquidazioni.js";
 import { eseguiRimborsoStripe } from "../domain/rimborsi.js";
 
-async function conTraccia<T>(db: Db, lavoro: string, fn: () => Promise<T>): Promise<T | "gia_in_esecuzione"> {
+export async function conTraccia<T>(db: Db, lavoro: string, fn: () => Promise<T>): Promise<T | "gia_in_esecuzione"> {
   const c = await db.connect();
   try {
     const lock = await c.query("select pg_try_advisory_lock(hashtextextended($1, 0)) as ok", [`lavoro:${lavoro}`]);

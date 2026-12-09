@@ -44,8 +44,8 @@ export function orologio(iso: string) {
   return { adesso: () => new Date(t), vai: (iso2: string) => { t = new Date(iso2).getTime(); }, avanti: (ore: number) => { t += ore * 3_600_000; } };
 }
 
-export function ambiente(db: Db, gw: Gateway, adesso: () => Date, archivio: Archivio | null = null) {
-  const cfg = leggiConfig({ DATABASE_URL: URL_TEST, STRIPE_WEBHOOK_SECRET: SEGRETO_WH, APP_URL: "https://corda.test" } as any);
+export function ambiente(db: Db, gw: Gateway, adesso: () => Date, archivio: Archivio | null = null, extra: Record<string, string> = {}) {
+  const cfg = leggiConfig({ DATABASE_URL: URL_TEST, STRIPE_WEBHOOK_SECRET: SEGRETO_WH, APP_URL: "https://corda.test", ...extra } as any);
   const regole: Regole = regoleDa(cfg);
   return { cfg, regole, app: creaApp({ db, gw, cfg, regole, adesso, archivio }) };
 }

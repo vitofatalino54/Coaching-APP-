@@ -53,6 +53,10 @@ export function componi(n: { tipo: string; dati: any; nome: string; lingua: stri
         ? { oggetto: "Confirm your session", testo: `${ciao}\n\nplease confirm your last session with ${n.coach}, or report a problem. If you do nothing, it will be confirmed automatically on ${q} and the coach will be paid.\n\n${appUrl}${firma}` }
         : { oggetto: "Conferma la tua sessione", testo: `${ciao}\n\nconferma l'ultima sessione con ${n.coach}, oppure segnala un problema. Se non fai niente, si conferma da sola ${q} e il coach viene pagato.\n\n${appUrl}${firma}` };
     }
+    case "lancio_coach":
+      return en
+        ? { oggetto: "CORDA Racing Academy is open: activate payments", testo: `${ciao}\n\nbookings are open: drivers can now buy hours with you. To get paid, open the Earnings section, enter your tax details and complete the payment verification with Stripe (it takes a few minutes):\n${appUrl}\n\nUntil it's done your earnings build up but are not transferred.${firma}` }
+        : { oggetto: "CORDA Racing Academy è aperta: attiva i pagamenti", testo: `${ciao}\n\nle prenotazioni sono aperte: i piloti possono comprare le ore con te. Per ricevere i compensi apri la sezione Compensi, inserisci i dati fiscali e completa la verifica dei pagamenti con Stripe (bastano pochi minuti):\n${appUrl}\n\nFinché non è fatta, i compensi maturano ma non ti vengono trasferiti.${firma}` };
     default:
       return null;
   }

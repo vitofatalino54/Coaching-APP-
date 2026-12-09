@@ -104,8 +104,15 @@ export async function creaApp(d: Dipendenze) {
 
   const limiteAuth = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
 
+  // In accesso anticipato il coach si registra senza dati fiscali: li dà
+  // prima della verifica dei pagamenti, al lancio.
+  const fiscaleObbligatorio = () => {
+    throw new ErroreCorda(400, "dati_fiscali_mancanti", "Per registrarti come coach servono i dati fiscali (campo fiscale).", "Compila i dati fiscali e riprova.");
+  };
   app.post("/api/auth/registrazione", limiteAuth, async (req, rep) => {
-    const r = await auth.registra(d.db, leggi(auth.Registrazione, req.body));
+    const dati = leggi(auth.Registrazione, req.body);
+    if (dati.ruolo === "coach" && !dati.fiscale && !d.cfg.ACCESSO_ANTICIPATO) fiscaleObbligatorio();
+    const r = await auth.registra(d.db, dati);
     await auth.concediAdmin(d.db, d.cfg.ADMIN_EMAILS, (req.body as any)?.email?.trim?.().toLowerCase?.());
     if (d.cfg.APPROVAZIONE_AUTOMATICA_COACH)
       await d.db.query("update profilo_coach set candidatura = 'approvata' where utente_id = $1", [r.utenteId]);
@@ -147,7 +154,7 @@ export async function creaApp(d: Dipendenze) {
   app.post("/api/io/ruoli", async (req) => {
     const u = io(req);
     const b = leggi(z.object({ ruolo: z.enum(["pilota", "coach"]), fiscale: auth.DatiFiscali.optional() }), req.body);
-    await auth.aggiungiRuolo(d.db, u.id, b.ruolo, b.fiscale);
+    await auth.aggiungiRuolo(d.db, u.id, b.ruolo, b.fiscale, d.cfg.ACCESSO_ANTICIPATO);
     return auth.utenteDaToken(d.db, req.token!);
   });
 
@@ -201,6 +208,9 @@ export async function creaApp(d: Dipendenze) {
   });
   app.post("/api/pilota/acquisti", async (req, rep) => {
     const u = conRuolo(req, "pilota");
+    if (d.cfg.ACCESSO_ANTICIPATO)
+      throw err.regola("accesso_anticipato", "Le prenotazioni non sono ancora aperte: siamo in accesso anticipato.",
+        "Lascia la tua email con «Avvisami all'apertura»: ti scriviamo appena si può prenotare.");
     const b = leggi(z.object({ offerta_id: Uuid, usa_credito: z.boolean().default(true) }), req.body);
     const r = await avviaAcquisto(d.db, d.gw, { pilotaId: u.id, email: u.email, offertaId: b.offerta_id, usaCredito: b.usa_credito,
       chiave: chiave(req), ora: adesso(), regole: d.regole, appUrl: d.cfg.APP_URL });
@@ -499,7 +509,11 @@ export async function creaApp(d: Dipendenze) {
   });
   app.post("/api/coach-area/stripe/onboarding", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
     const u = conRuolo(req, "coach");
-    const c = (await d.db.query("select stripe_account_id, paese from profilo_coach where utente_id = $1", [u.id])).rows[0];
+    if (d.cfg.ACCESSO_ANTICIPATO)
+      throw err.regola("accesso_anticipato", "La verifica dei pagamenti si apre al lancio.", "Intanto prepara profilo, agenda e offerte: ti avvisiamo noi.");
+    const c = (await d.db.query("select stripe_account_id, paese, codice_fiscale from profilo_coach where utente_id = $1", [u.id])).rows[0];
+    if (!c.codice_fiscale || !c.paese)
+      throw err.regola("dati_fiscali_mancanti", "Prima della verifica dei pagamenti servono i tuoi dati fiscali.", "Compilali nell'area Compensi e riprova.");
     let accountId: string = c.stripe_account_id;
     if (!accountId) {
       accountId = (await d.gw.creaAccountCoach({ email: u.email, nome: u.nome, paese: c.paese, coachId: u.id })).id;
@@ -508,6 +522,18 @@ export async function creaApp(d: Dipendenze) {
     // il link è monouso e va dato solo al coach autenticato, mai via email
     const l = await d.gw.linkOnboarding({ accountId, refreshUrl: `${d.cfg.APP_URL}/?stripe=rinnova`, returnUrl: `${d.cfg.APP_URL}/?stripe=ritorno` });
     return { url: l.url };
+  });
+  /* Dati fiscali dati dopo la registrazione (coach dell'accesso anticipato).
+     Si possono correggere finché la verifica dei pagamenti non è partita. */
+  app.put("/api/coach-area/fiscale", async (req) => {
+    const u = conRuolo(req, "coach");
+    const f = leggi(auth.DatiFiscali, req.body);
+    const r = await d.db.query(
+      `update profilo_coach set nome_fiscale = $2, codice_fiscale = $3, partita_iva = $4, indirizzo = $5, paese = $6
+        where utente_id = $1 and stripe_account_id is null`,
+      [u.id, f.nome_fiscale, f.codice_fiscale, f.partita_iva ?? null, f.indirizzo, f.paese]);
+    if (!r.rowCount) throw err.regola("verifica_avviata", "La verifica dei pagamenti è già partita: i dati fiscali si cambiano da lì.", "Scrivi a info@cordaracingacademy.com se c'è un errore.");
+    return { ok: true };
   });
   app.post("/api/coach-area/stripe/aggiorna", async (req) => {
     const u = conRuolo(req, "coach");
@@ -655,7 +681,7 @@ export async function creaApp(d: Dipendenze) {
   });
 
   registraMateriali(app, { db: d.db, archivio: d.archivio ?? null, adesso, io, conRuolo });
-  registraGuida(app, { db: d.db, io });
+  registraGuida(app, { db: d.db, io, accessoAnticipato: d.cfg.ACCESSO_ANTICIPATO });
 
   /* Regole correnti, pubbliche: il front-end le mostra, non le decide. */
   app.get("/api/regole", async () => ({
@@ -664,7 +690,21 @@ export async function creaApp(d: Dipendenze) {
     commissione_scaglioni: d.regole.commissioneScaglioni.map((x) => ({ da_ore: x.daOre, bp: x.bp })),
     trattenuta_contanti_bp: d.regole.trattenutaContantiBp, recesso_giorni: d.regole.recessoGiorni,
     giorni_lavorativi_liquidazione: d.regole.giorniLavorativiLiquidazione, valuta: "EUR",
+    accesso_anticipato: d.cfg.ACCESSO_ANTICIPATO,
   }));
+
+  /* Lista d'attesa: pubblica, risponde sempre allo stesso modo (non rivela
+     se l'indirizzo c'era già). Al lancio parte un'email sola. */
+  app.post("/api/lista-attesa", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req) => {
+    const b = leggi(z.object({ email: z.string().trim().toLowerCase().email().max(254), lingua: z.enum(["it", "en"]).default("it"),
+      coach_id: Uuid.optional() }), req.body);
+    const coach = b.coach_id ? (await d.db.query("select 1 from profilo_coach where utente_id = $1", [b.coach_id])).rowCount ? b.coach_id : null : null;
+    await d.db.query(
+      `insert into lista_attesa (email, lingua, coach_id) values ($1,$2,$3)
+       on conflict (email) do update set lingua = excluded.lingua, coach_id = coalesce(excluded.coach_id, lista_attesa.coach_id)`,
+      [b.email, b.lingua, coach]);
+    return { ok: true, messaggio: "Fatto: ti scriviamo appena si può prenotare." };
+  });
 
   app.get("/api/salute", async () => {
     await d.db.query("select 1");

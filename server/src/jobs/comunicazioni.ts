@@ -1,0 +1,104 @@
+/* Comunicazioni automatiche che non riguardano una sessione:
+   - lancio: quando l'accesso anticipato si spegne, chi era in lista d'attesa
+     riceve un'email (una sola, anche se il lavoro gira di nuovo);
+   - riepilogo settimanale: il lunedì mattina (ora di Roma) un'email agli
+     amministratori con i numeri della settimana. Nessun altro avviso. */
+import type { Db } from "../db.js";
+import type { Inviatore } from "../email/invio.js";
+import { conTraccia } from "./lavori.js";
+
+const firma = "\n\n— CORDA Racing Academy";
+
+export const emailLancio = (lingua: string, appUrl: string) => lingua === "en"
+  ? { oggetto: "CORDA Racing Academy is open: you can book your coach",
+      testo: `Hi,\n\nyou asked to be told when bookings open: they are open now. Pick your coach, buy a pack of hours and book your first session:\n${appUrl}\n\nYou got this email because you joined the waiting list. We won't write again about it.${firma}` }
+  : { oggetto: "CORDA Racing Academy è aperta: puoi prenotare il tuo coach",
+      testo: `Ciao,\n\nci avevi chiesto di avvisarti quando aprivano le prenotazioni: ora sono aperte. Scegli il coach, compra un pacchetto di ore e prenota la prima sessione:\n${appUrl}\n\nHai ricevuto questa email perché ti eri iscritto alla lista d'attesa. Non ti scriveremo altro per questo.${firma}` };
+
+/* Un'email per indirizzo, al massimo `limite` per giro: il resto al giro dopo. */
+export const avvisoLancio = (db: Db, invia: Inviatore | null, appUrl: string, accessoAnticipato: boolean, limite = 50) =>
+  conTraccia(db, "avviso_lancio", async () => {
+    if (accessoAnticipato || !invia) return { inviate: 0, motivo: accessoAnticipato ? "accesso_anticipato" : "email_spenta" };
+    // i coach dell'accesso anticipato: un avviso (via la coda delle notifiche)
+    // per dare i dati fiscali e fare la verifica dei pagamenti
+    const coach = await db.query(
+      `insert into notifica (utente_id, tipo, dati, chiave)
+       select utente_id, 'lancio_coach', '{}'::jsonb, 'lancio_coach:' || utente_id
+         from profilo_coach where stripe_trasferimenti_attivi = false
+       on conflict (chiave) do nothing`);
+    const r = await db.query("select id, email, lingua from lista_attesa where avvisato_il is null order by id limit $1", [limite]);
+    let inviate = 0, errori = 0;
+    for (const x of r.rows) {
+      try {
+        await invia({ a: x.email, ...emailLancio(x.lingua, appUrl) });
+        await db.query("update lista_attesa set avvisato_il = now() where id = $1", [x.id]);
+        inviate++;
+      } catch { errori++; }
+    }
+    return { inviate, errori, avvisi_coach: coach.rowCount };
+  });
+
+/* Lunedì in Italia, dalle 8 in poi. */
+function eLunediMattina(ora: Date) {
+  const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", weekday: "short", hour: "2-digit", hourCycle: "h23" }).formatToParts(ora);
+  const giorno = p.find((x) => x.type === "weekday")?.value;
+  const h = Number(p.find((x) => x.type === "hour")?.value);
+  return giorno === "Mon" && h >= 8;
+}
+
+export async function numeriSettimana(db: Db, ora: Date) {
+  const q = async (sql: string, p: unknown[] = [ora]) => Number((await db.query(sql, p)).rows[0].n);
+  const settimana = "$1::timestamptz - interval '7 days'";
+  return {
+    coach_nuovi: await q(`select count(*) n from utente where 'coach' = any(ruoli) and creato_il > ${settimana}`),
+    coach_totali: await q("select count(*) n from utente where 'coach' = any(ruoli)", []),
+    // profilo pronto: presentazione scritta e almeno un'offerta attiva
+    coach_profilo_completo: await q(`select count(*) n from profilo_coach c where length(trim(c.bio)) >= 20
+                                       and exists (select 1 from offerta o where o.coach_id = c.utente_id and o.attiva)`, []),
+    coach_senza_dati_fiscali: await q("select count(*) n from profilo_coach where codice_fiscale is null", []),
+    piloti_nuovi: await q(`select count(*) n from utente where 'pilota' = any(ruoli) and creato_il > ${settimana}`),
+    lista_attesa_nuovi: await q(`select count(*) n from lista_attesa where creato_il > ${settimana}`),
+    lista_attesa_totale: await q("select count(*) n from lista_attesa where avvisato_il is null", []),
+    sessioni_confermate: await q(`select count(*) n from sessione where stato = 'confermata' and fine > ${settimana}`),
+    contestazioni_aperte: await q("select count(*) n from contestazione where risolta_il is null", []),
+    segnalazioni_aperte: await q("select count(*) n from segnalazione where stato = 'aperta'", []),
+    lavori_in_errore: await q(`select count(*) n from esecuzione_lavoro where esito = 'errore' and iniziato_il > ${settimana}`),
+  };
+}
+
+export function testoRiepilogo(n: Awaited<ReturnType<typeof numeriSettimana>>, appUrl: string, accessoAnticipato: boolean) {
+  const daFare: string[] = [];
+  if (n.contestazioni_aperte) daFare.push(`• ${n.contestazioni_aperte} contestazioni da guardare`);
+  if (n.segnalazioni_aperte) daFare.push(`• ${n.segnalazioni_aperte} segnalazioni di contenuti da guardare`);
+  if (n.lavori_in_errore) daFare.push(`• ${n.lavori_in_errore} lavori pianificati finiti in errore (guarda i log su Render)`);
+  return {
+    oggetto: `CORDA: riepilogo della settimana${daFare.length ? ` — ${daFare.length} cose da guardare` : ""}`,
+    testo: [
+      "Ciao,", "",
+      accessoAnticipato ? "Il sito è in accesso anticipato." : "Il sito è aperto.", "",
+      "Ultimi 7 giorni:",
+      `• coach nuovi: ${n.coach_nuovi} (in totale ${n.coach_totali}, con profilo completo ${n.coach_profilo_completo})`,
+      `• piloti nuovi: ${n.piloti_nuovi}`,
+      `• iscritti alla lista d'attesa: ${n.lista_attesa_nuovi} (in attesa in totale ${n.lista_attesa_totale})`,
+      `• sessioni confermate: ${n.sessioni_confermate}`,
+      ...(accessoAnticipato ? [] : [`• coach senza dati fiscali: ${n.coach_senza_dati_fiscali}`]),
+      "",
+      daFare.length ? "Da guardare:\n" + daFare.join("\n") : "Niente da fare questa settimana.",
+      "", appUrl,
+    ].join("\n") + firma,
+  };
+}
+
+/* Una volta a settimana: se nei 6 giorni prima un riepilogo è già partito, non si rimanda. */
+export async function riepilogoSettimanale(db: Db, invia: Inviatore | null, appUrl: string, admin: string[], accessoAnticipato: boolean, ora = new Date(), forza = false) {
+  if (!invia || admin.length === 0) return "email_spenta";
+  if (!forza && !eLunediMattina(ora)) return "non_oggi";
+  const gia = "select 1 from esecuzione_lavoro where lavoro = 'riepilogo_settimanale' and esito = 'ok' and iniziato_il > now() - interval '6 days'";
+  if ((await db.query(gia)).rowCount) return "gia_inviato";
+  return conTraccia(db, "riepilogo_settimanale", async () => {
+    const n = await numeriSettimana(db, ora);
+    const e = testoRiepilogo(n, appUrl, accessoAnticipato);
+    for (const a of admin) await invia({ a, ...e });
+    return n;
+  });
+}
