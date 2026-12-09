@@ -173,6 +173,20 @@ export async function creaApp(d: Dipendenze) {
   });
 
   /* ── Catalogo coach (pubblico per chi ha fatto l'accesso) ────────── */
+  /* Vetrina pubblica, senza accesso: solo i dati del profilo pubblico dei
+     coach approvati (mai email, dati fiscali o Stripe), per convincere chi
+     visita il sito a registrarsi. */
+  app.get("/api/vetrina", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async () => {
+    const r = await d.db.query(
+      `select u.id, u.nome, c.bio, c.vetture, c.lingue, c.nazionalita, c.fascia_dichiarata, c.irating, c.irating_aggiornato_il,
+              (select json_agg(json_build_object('id', o.id, 'nome', o.nome, 'ore', o.ore, 'prezzo_cents', o.prezzo_cents, 'valuta', o.valuta) order by o.ore)
+                 from offerta o where o.coach_id = u.id and o.attiva) as offerte
+         from profilo_coach c join utente u on u.id = c.utente_id
+        where c.candidatura = 'approvata'
+        order by c.irating desc nulls last, u.nome
+        limit 200`);
+    return r.rows;
+  });
   app.get("/api/coach", async (req) => {
     io(req);
     const f = leggi(z.object({ vettura: z.string().optional(), lingua: z.string().optional() }), req.query);

@@ -548,6 +548,36 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 @media(min-width:820px){.navlinks{display:flex}}
 .navlinks button{background:none;border:0;color:var(--grigio);font-size:14px;cursor:pointer;font-family:inherit;padding:4px 0}
 .navlinks button:hover{color:var(--bianco)}
+.navlinks button[data-on="1"]{color:var(--bianco)}
+.linkVetrina{display:inline-block;margin-top:16px;background:none;border:0;padding:6px 0;color:var(--viola);font:inherit;font-size:15px;font-weight:600;cursor:pointer;text-align:left}
+.vetrina{padding-bottom:48px}
+.vetrinaLead{max-width:720px;margin-top:6px}
+.vetrinaPunti{list-style:none;padding:0;margin:18px 0 8px;display:grid;gap:10px}
+.vetrinaPunti li{padding:12px 14px;border:1px solid var(--bordo);border-radius:3px;background:var(--nero2);color:var(--grigio);font-size:14.5px;line-height:1.5}
+.vetrinaPunti b{color:var(--bianco)}
+.vetrinaFiltri{display:grid;gap:0 14px;margin-top:18px}
+.vetrinaGriglia{display:grid;gap:14px;margin-top:14px}
+.vetrinaCard{border:1px solid var(--bordo);border-radius:4px;background:var(--nero2);padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.vetrinaTesta{display:flex;gap:14px;align-items:center;min-width:0}
+.vetrinaNome{min-width:0;display:flex;flex-direction:column;gap:4px}
+.vetrinaNome h2{margin:0;font-size:20px;line-height:1.2}
+.vetrinaNumeri{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid var(--bordo);border-bottom:1px solid var(--bordo);padding:12px 0}
+.vetrinaNumeri div{display:flex;flex-direction:column;gap:2px}
+.vetrinaNumeri b{font-size:24px;color:var(--bianco)}
+.vetrinaNumeri div:first-child b{color:var(--verde)}
+.vetrinaNumeri span{font-size:12.5px;color:var(--grigio2)}
+.vetrinaBio{margin:0;color:var(--grigio);font-size:14.5px;line-height:1.6}
+.vetrinaBio.corta{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.vetrinaPacchetti{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--grigio)}
+.vetrinaPacchetti b{color:var(--bianco)}
+.vetrinaAzioni{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:auto}
+.vetrinaAzioni .b{flex:1 1 220px}
+.vetrinaVuota{margin-top:18px}
+.vetrinaDuo{margin-top:34px;display:grid;gap:14px}
+.vetrinaDuo h3{margin:0 0 8px}
+.vetrinaDuo p{color:var(--grigio);font-size:14.5px;line-height:1.6;margin:0 0 14px}
+@media (min-width:700px){.vetrinaPunti{grid-template-columns:repeat(3,1fr)}.vetrinaFiltri{grid-template-columns:1fr 1fr;max-width:640px}.vetrinaGriglia{grid-template-columns:1fr 1fr}.vetrinaDuo{grid-template-columns:1fr 1fr}}
+@media (min-width:1100px){.vetrinaGriglia{grid-template-columns:repeat(3,1fr)}}
 .navcta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .lingSel{display:inline-flex;border:1px solid var(--bordo);border-radius:999px;padding:2px;gap:2px}
 .lingSel button{font:inherit;font-size:12px;font-weight:700;letter-spacing:.06em;padding:5px 9px;border-radius:999px;border:0;background:transparent;color:var(--grigio);cursor:pointer;min-width:34px}
@@ -2616,7 +2646,158 @@ function TorreTempi({ coaches, titolo, sottotitolo = "", onApri = anyOf(null), e
   );
 }
 
-function Home({ vaiLogin, vaiCandidatura }) {
+/* Vetrina pubblica dei coach (senza accesso): chi visita il sito vede chi
+   c'è, in che lingua fa coaching e quanto costa, e si registra per
+   prenotare. Dati dal server (/api/vetrina, solo profilo pubblico); nella
+   demo i coach di esempio. */
+function VetrinaCoach({ vaiRegistrazione, vaiCandidatura }) {
+  const [coaches, setCoaches] = useState(anyOf(modoLive ? null : COACHES));
+  const [errore, setErrore] = useState(anyOf(null));
+  const [lingua, setLingua] = useState("");
+  const [vettura, setVettura] = useState("");
+  const [aperto, setAperto] = useState("");
+  const carica = () => {
+    setErrore(null);
+    api("GET", "/api/vetrina").then((r) => setCoaches(r.map(adattaCoach))).catch(setErrore);
+  };
+  useEffect(() => { if (modoLive) carica(); }, []);
+  const tutti = coaches || [];
+  const lingueUsate = tutti.flatMap((c) => c.lingue || []);
+  const lingueDisp = ordinaLingue().filter((k) => lingueUsate.includes(k));
+  const vettureDisp = [""].slice(0, 0);
+  tutti.forEach((c) => (c.auto || []).forEach((v) => { if (!vettureDisp.includes(v)) vettureDisp.push(v); }));
+  vettureDisp.sort((a, b) => a.localeCompare(b));
+  const lista = tutti
+    .filter((c) => (!lingua || (c.lingue || []).includes(lingua)) && (!vettura || c.auto.includes(vettura)))
+    .sort((a, b) => (b.ir || 0) - (a.ir || 0));
+  const prezzi = tutti.map((c) => c.prezzo).filter((x) => x > 0);
+
+  return (
+    <div className="w vetrina">
+      <div className="paginaTesta">
+        <h1 className="paginaTitolo">{t("I coach di CORDA")}</h1>
+        {coaches && <span className="paginaConta mn">{tr(lista.length)}{" "}{t("coach")}</span>}
+      </div>
+      <p className="lead vetrinaLead">{t("Guarda chi c'è prima di registrarti: iRating, vetture, lingua e prezzi. Per scrivere a un coach e prenotare ti serve un account, ed è gratis.")}</p>
+
+      <ul className="vetrinaPunti">
+        <li><b>{t("Account gratis.")}</b>{" "}{t("Paghi solo i pacchetti di ore che scegli.")}</li>
+        <li><b>{t("Pagamento protetto.")}</b>{" "}{t("Resta in deposito fino a 24 ore dopo la sessione: se il coach non si presenta, torna a te.")}</li>
+        <li><b>{t("Le ore restano tue.")}</b>{" "}{t("Le usi quando vuoi, sul calendario del coach.")}</li>
+      </ul>
+      {!modoLive && <p className="nota">{t("Demo: coach e prezzi di esempio.")}</p>}
+
+      {errore && (
+        <div className="blocco">
+          <p style={{ margin: 0 }}>{t("Non riusciamo a caricare i coach in questo momento.")}</p>
+          <button className="b b-ghost" style={{ marginTop: 12 }} onClick={carica}>{t("Riprova")}</button>
+        </div>
+      )}
+      {!coaches && !errore && <p className="nota">{t("Carico i coach…")}</p>}
+
+      {coaches && tutti.length === 0 && (
+        <div className="blocco vetrinaVuota">
+          <p style={{ marginTop: 0 }}><b>{t("I primi coach stanno preparando il profilo.")}</b>{" "}{t("Crea l'account adesso: appena aprono le prenotazioni ti avvisiamo per email.")}</p>
+          <div className="ctas" style={{ marginTop: 14 }}>
+            <button className="b b-blu" onClick={vaiRegistrazione}>{t("Crea un account gratis")}</button>
+            <button className="b b-ghost" onClick={vaiCandidatura}>{t("Sei un coach? Candidati")}</button>
+          </div>
+        </div>
+      )}
+
+      {tutti.length > 0 && (
+        <>
+          <div className="vetrinaFiltri">
+            {lingueDisp.length > 1 && (
+              <div className="campo">
+                <label htmlFor="vt-lingua">{t("Lingua del coach")}</label>
+                <select id="vt-lingua" value={lingua} onChange={(e) => setLingua(e.target.value)}>
+                  <option value="">{t("Tutte le lingue")}</option>
+                  {lingueDisp.map((k) => <option key={k} value={k}>{tr(nomeLingua(k))}</option>)}
+                </select>
+              </div>
+            )}
+            {vettureDisp.length > 1 && (
+              <div className="campo">
+                <label htmlFor="vt-auto">{t("Vettura")}</label>
+                <select id="vt-auto" value={vettura} onChange={(e) => setVettura(e.target.value)}>
+                  <option value="">{t("Tutte le vetture")}</option>
+                  {vettureDisp.map((v) => <option key={v} value={v}>{tr(v)}</option>)}
+                </select>
+              </div>
+            )}
+          </div>
+          {prezzi.length > 0 && (
+            <p className="nota">{Math.min(...prezzi) === Math.max(...prezzi)
+              ? t("Da {0} € l'ora. Ordinati per iRating del coach, indicato da lui e aggiornato dal suo profilo.", Math.min(...prezzi))
+              : t("Prezzi da {0} a {1} € l'ora. Ordinati per iRating del coach, indicato da lui e aggiornato dal suo profilo.", Math.min(...prezzi), Math.max(...prezzi))}</p>
+          )}
+          {lista.length === 0 && (
+            <div className="blocco">
+              <p style={{ margin: 0 }}>{t("Nessun coach con questi filtri.")}</p>
+              <button className="b b-ghost" style={{ marginTop: 12 }} onClick={() => { setLingua(""); setVettura(""); }}>{t("Azzera i filtri")}</button>
+            </div>
+          )}
+          <div className="vetrinaGriglia">
+            {lista.map((c) => {
+              const apri = aperto === String(c.id);
+              return (
+                <article className="vetrinaCard" key={c.id}>
+                  <div className="vetrinaTesta">
+                    <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} taglia="lg" />
+                    <div className="vetrinaNome">
+                      <h2>{tr(c.nome)}</h2>
+                      <LingueCoach c={c} />
+                    </div>
+                  </div>
+                  <div className="vetrinaNumeri">
+                    <div><b className="mn">{tr(irTesto(c.ir))}</b><span>{t("iRating")}</span></div>
+                    <div><b className="mn">{c.prezzo ? <>{t("da")}{" "}{tr(c.prezzo)} €</> : "—"}</b><span>{t("all'ora")}</span></div>
+                  </div>
+                  {c.auto.length > 0 && (
+                    <div className="chips">
+                      {c.auto.slice(0, 4).map((a) => <span className="chip" key={a}>{tr(a)}</span>)}
+                      {c.auto.length > 4 && <span className="chip">+{tr(c.auto.length - 4)}</span>}
+                    </div>
+                  )}
+                  {c.bio && <p className={apri ? "vetrinaBio" : "vetrinaBio corta"}>{tr(c.bio)}</p>}
+                  {(c.offerte || []).length > 0 && (
+                    <div className="vetrinaPacchetti">
+                      {c.offerte.map((o, i) => (
+                        <span key={o.id || i}><b className="mn">{tr(o.ore)}{" "}{t("ore")}</b>{" · "}{tr(Math.round(o.prezzo))}{" €"}</span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="vetrinaAzioni">
+                    <button className="b b-blu" onClick={vaiRegistrazione}>{ACCESSO_ANTICIPATO ? t("Registrati, ti avvisiamo all'apertura") : t("Registrati per prenotare")}</button>
+                    {c.bio && c.bio.length > 140 && (
+                      <button className="apri" onClick={() => setAperto(apri ? "" : String(c.id))}>{apri ? t("Meno") : t("Leggi tutto")}</button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      <div className="duo vetrinaDuo">
+        <div className="blocco">
+          <h3>{t("Sei un pilota?")}</h3>
+          <p>{t("Crei l'account in un minuto, scrivi al coach in chat e prenoti dal suo calendario. Note, compiti e materiali restano nel tuo percorso.")}</p>
+          <button className="b b-blu" onClick={vaiRegistrazione}>{t("Crea un account gratis")}</button>
+        </div>
+        <div className="blocco">
+          <h3>{t("Sei un coach?")}</h3>
+          <p>{t("Fatti trovare dai piloti: profilo, calendario, pagamenti e chat in un posto solo. Crei il profilo gratis, commissione del 15% solo sulle ore vendute.")}</p>
+          <button className="b b-ghost" onClick={vaiCandidatura}>{t("Candidati come coach")}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Home({ vaiLogin, vaiCandidatura, vaiVetrina }) {
   const classifica = [...COACHES].sort((a, b) => b.irMed - a.irMed).slice(0, 5);
   const perIr = [...COACHES].sort((a, b) => b.ir - a.ir).slice(0, 5);
   const esempio = COACHES[0];
@@ -2635,6 +2816,7 @@ function Home({ vaiLogin, vaiCandidatura }) {
               <button className="b b-blu b-lg" onClick={() => vaiLogin("pilota")}>{t("Trova un coach")}</button>
               <button className="b b-ghost b-lg" onClick={vaiCandidatura}>{t("Candidati come coach")}</button>
             </div>
+            <button className="linkVetrina" onClick={vaiVetrina}>{t("Guarda i coach e i prezzi, senza registrarti")}{" →"}</button>
           </div>
           {STAT_ALLIEVI ? (
             <div>
@@ -2655,6 +2837,7 @@ function Home({ vaiLogin, vaiCandidatura }) {
                 <li>{t("La lingua in cui fa coaching.")}</li>
                 <li>{t("Il prezzo all'ora e i pacchetti di ore.")}</li>
               </ul>
+              <button className="b b-ghost" style={{ marginTop: 14 }} onClick={vaiVetrina}>{t("Guarda i coach")}</button>
             </div>
           )}
         </div>
@@ -3145,12 +3328,12 @@ function AdminLive() {
   );
 }
 
-function Login({ ruolo, setRuolo, entra, accedi = anyOf(null), registraPilota = anyOf(null), vaiCandidatura = anyOf(null) }) {
+function Login({ ruolo, setRuolo, entra, accedi = anyOf(null), registraPilota = anyOf(null), vaiCandidatura = anyOf(null), nuovoIniziale = false }) {
   // modalità live: credenziali vere, controllate dal server
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [nome, setNome] = useState("");
-  const [nuovo, setNuovo] = useState(false);
+  const [nuovo, setNuovo] = useState(nuovoIniziale);
   const [accetto, setAccetto] = useState(false);
   const [errore, setErrore] = useState(anyOf(null));
   const [invio, setInvio] = useState(false);
@@ -3200,7 +3383,7 @@ function Login({ ruolo, setRuolo, entra, accedi = anyOf(null), registraPilota = 
     <div className="auth">
       <div className="authbox">
         <h2 style={{ fontSize: 28 }}>
-          {ruolo === "coach" ? t("Accedi all'area coach") : t("Accedi come pilota")}
+          {ruolo === "coach" ? t("Accedi all'area coach") : modoLive && nuovo ? t("Crea il tuo account pilota") : t("Accedi come pilota")}
         </h2>
 
         <div className="tabs">
@@ -9185,7 +9368,18 @@ function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
 /* ---------------------------------- APP ---------------------------------- */
 
 export default function App() {
-  const [pagina, setPagina] = useState("home"); // home | login | app | candidatura | legale
+  const [pagina, setPagina] = useState(location.hash === "#coach" ? "coach" : "home"); // home | coach | login | app | candidatura | legale
+  const [loginNuovo, setLoginNuovo] = useState(false);
+  // la vetrina ha un indirizzo suo (#coach), da condividere; il tasto indietro ci torna
+  useEffect(() => {
+    const suHash = () => setPagina((p) => (location.hash === "#coach" ? "coach" : p === "coach" ? "home" : p));
+    window.addEventListener("hashchange", suHash);
+    window.addEventListener("popstate", suHash);
+    return () => { window.removeEventListener("hashchange", suHash); window.removeEventListener("popstate", suHash); };
+  }, []);
+  useEffect(() => {
+    if (pagina !== "coach" && location.hash === "#coach") history.replaceState(null, "", location.pathname + location.search);
+  }, [pagina]);
   // pagine legali: raggiungibili anche da indirizzo diretto (#termini, #privacy…)
   const docDaHash = () => (DOCUMENTI as string[]).includes(location.hash.slice(1)) ? (location.hash.slice(1) as ChiaveDoc) : null;
   const [docLegale, setDocLegale] = useState<ChiaveDoc | null>(docDaHash);
@@ -9529,7 +9723,12 @@ export default function App() {
     await caricaPilota().catch(setErroreLive);
   };
 
-  const vaiLogin = (r) => { setRuolo(r); setPagina("login"); };
+  const vaiLogin = (r, nuovo = false) => {
+    // dalla vetrina: il tasto Indietro di Safari riporta ai coach
+    if (location.hash === "#coach") history.pushState(null, "", location.pathname + location.search);
+    setRuolo(r); setLoginNuovo(nuovo); setPagina("login"); window.scrollTo(0, 0);
+  };
+  const vaiVetrina = () => { if (location.hash !== "#coach") history.pushState(null, "", "#coach"); setPagina("coach"); window.scrollTo(0, 0); };
   const vaiCandidatura = () => setPagina("candidatura");
   const entra = () => { setPagina("app"); setTab(ruolo === "coach" ? "dash" : "cerca"); setCoach(null); };
   const esci = () => {
@@ -9585,9 +9784,10 @@ export default function App() {
                 : <span className="irTag">{t("Collega iRacing")}</span>}
             </button>
           )}
-          {pagina === "home" && (
+          {(pagina === "home" || pagina === "coach") && (
             <nav className="navlinks">
-              <button onClick={() => document.getElementById("come")?.scrollIntoView({ behavior: "smooth" })}>{t("Come funziona")}</button>
+              <button data-on={pagina === "coach" ? "1" : "0"} onClick={vaiVetrina}>{t("I coach")}</button>
+              <button onClick={() => { if (pagina !== "home") { setPagina("home"); setTimeout(() => document.getElementById("come")?.scrollIntoView({ behavior: "smooth" }), 50); } else document.getElementById("come")?.scrollIntoView({ behavior: "smooth" }); }}>{t("Come funziona")}</button>
               <button onClick={vaiCandidatura}>{t("Per i coach")}</button>
             </nav>
           )}
@@ -9634,8 +9834,9 @@ export default function App() {
         <EsitoAcquisto esito={esitoAcquisto} loggato={!!utente}
                        chiudi={() => { setEsitoAcquisto(null); if (utente) { setTab("percorso"); caricaPilota().catch(setErroreLive); } else vaiLogin("pilota"); }} />
       )}
-      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "home" && <Home vaiLogin={vaiLogin} vaiCandidatura={vaiCandidatura} />}
-      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "login" && <Login ruolo={ruolo} setRuolo={setRuolo} entra={entra}
+      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "home" && <Home vaiLogin={vaiLogin} vaiCandidatura={vaiCandidatura} vaiVetrina={vaiVetrina} />}
+      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "coach" && <VetrinaCoach vaiRegistrazione={() => vaiLogin("pilota", true)} vaiCandidatura={vaiCandidatura} />}
+      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "login" && <Login key={loginNuovo ? "nuovo" : "accedi"} nuovoIniziale={loginNuovo} ruolo={ruolo} setRuolo={setRuolo} entra={entra}
                                      accedi={accedi} registraPilota={registraPilota} vaiCandidatura={vaiCandidatura} />}
       {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "candidatura" && <Candidatura chiudi={esci} vaiLoginCoach={() => (modoLive && utente ? avviaSessione(utente, "coach") : vaiLogin("coach"))} registraCoach={registraCoach} />}
 

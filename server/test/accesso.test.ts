@@ -214,3 +214,26 @@ describe("iRating del coach", () => {
     expect(new Date(p2.irating_aggiornato_il).getTime()).toBeGreaterThan(Date.now() - 60e3);
   });
 });
+
+describe("vetrina pubblica dei coach", () => {
+  it("senza accesso: solo coach approvati e solo dati pubblici", async () => {
+    const a = await crea(true);
+    const reg = (nome: string, irating: number) => a.inject({ method: "POST", url: "/api/auth/registrazione",
+      payload: { email: `vetrina-${Math.random().toString(36).slice(2, 8)}@corda.test`, password: "password-lunga-3", nome,
+        ruolo: "coach", accetto_termini: true, nazionalita: "IT", lingue: ["it"], irating } });
+    const ok = await reg("Coach Vetrina", 14950);
+    const nascosto = await reg("Coach In Revisione", 14990);
+    await db.query("update profilo_coach set candidatura = 'approvata' where utente_id = $1", [ok.json().utente.id]);
+    const r = await a.inject({ method: "GET", url: "/api/vetrina" });
+    expect(r.statusCode).toBe(200);
+    const ids = r.json().map((c: any) => c.id);
+    expect(ids).toContain(ok.json().utente.id);
+    expect(ids).not.toContain(nascosto.json().utente.id);
+    const c = r.json().find((x: any) => x.id === ok.json().utente.id);
+    expect(c).toMatchObject({ nome: "Coach Vetrina", irating: 14950, nazionalita: "IT" });
+    const testo = JSON.stringify(r.json());
+    expect(testo).not.toMatch(/email|codice_fiscale|partita_iva|indirizzo|stripe|link_sessione/);
+    // il catalogo completo resta riservato a chi ha fatto l'accesso
+    expect((await a.inject({ method: "GET", url: "/api/coach" })).statusCode).toBe(401);
+  });
+});
