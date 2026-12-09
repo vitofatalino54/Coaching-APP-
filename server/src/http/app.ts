@@ -287,7 +287,7 @@ export async function creaApp(d: Dipendenze) {
 
   app.get("/api/pilota/profilo", async (req) => {
     const u = conRuolo(req, "pilota");
-    return (await d.db.query("select * from profilo_pilota where utente_id = $1", [u.id])).rows[0];
+    return (await d.db.query("select pp.*, u.nome from profilo_pilota pp join utente u on u.id = pp.utente_id where pp.utente_id = $1", [u.id])).rows[0];
   });
   app.put("/api/pilota/profilo", async (req) => {
     const u = conRuolo(req, "pilota");
@@ -302,6 +302,13 @@ export async function creaApp(d: Dipendenze) {
   });
   /* iRating e licenza dichiarati: null cancella. Diventano "verificati" solo
      col collegamento iRacing (iracing_collegato_il). */
+  /* Targa: numero di gara (1-2 cifre) e colore della banda; null = predefiniti. */
+  app.put("/api/pilota/targa", async (req) => {
+    const u = conRuolo(req, "pilota");
+    const b = leggi(z.object({ numero: z.string().regex(/^[0-9]{1,2}$/).nullable(), banda: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable() }), req.body);
+    return (await d.db.query("update profilo_pilota set numero = $2, banda = $3 where utente_id = $1 returning numero, banda",
+      [u.id, b.numero, b.banda])).rows[0];
+  });
   app.put("/api/pilota/irating", async (req) => {
     const u = conRuolo(req, "pilota");
     const b = leggi(z.object({ irating: z.number().int().min(1).max(15000).nullable(),
@@ -454,7 +461,7 @@ export async function creaApp(d: Dipendenze) {
               (select max(inizio) from sessione s where s.pilota_id = p.id and s.coach_id = $1 and s.inizio < now() and s.stato <> 'cancellata') as ultima_sessione,
               (select min(inizio) from sessione s where s.pilota_id = p.id and s.coach_id = $1 and s.inizio >= now() and s.stato = 'allocata') as prossima_sessione,
               (select count(*) from movimento m where m.tipo = 'maturazione_compenso' and m.pilota_id = p.id and m.coach_id = $1)::int as ore_svolte,
-              pp.irating, pp.licenza, pp.iracing_collegato_il is not null as verificato
+              pp.irating, pp.licenza, pp.iracing_collegato_il is not null as verificato, pp.numero, pp.banda
          from utente p left join profilo_pilota pp on pp.utente_id = p.id
         where exists (select 1 from acquisto a where a.pilota_id = p.id and a.coach_id = $1 and a.stato = 'pagato')
            or exists (select 1 from sessione s where s.pilota_id = p.id and s.coach_id = $1)
@@ -467,7 +474,7 @@ export async function creaApp(d: Dipendenze) {
     await verificaRelazione(u.id, pilotaId);
     const [p, note, compiti, sessioni] = await Promise.all([
       d.db.query(`select u.id, u.nome, u.fuso, pp.categoria, pp.vetture, pp.obiettivi, pp.fasce_orarie, pp.nota_coach,
-              pp.irating, pp.licenza, pp.iracing_collegato_il is not null as verificato
+              pp.irating, pp.licenza, pp.iracing_collegato_il is not null as verificato, pp.numero, pp.banda
          from utente u left join profilo_pilota pp on pp.utente_id = u.id where u.id = $1`, [pilotaId]),
       d.db.query("select * from nota where coach_id = $1 and pilota_id = $2 order by creata_il desc", [u.id, pilotaId]),
       d.db.query("select * from compito where coach_id = $1 and pilota_id = $2 order by creato_il desc", [u.id, pilotaId]),

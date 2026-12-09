@@ -1140,7 +1140,8 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .irEt[data-taglia="lg"]{height:30px;font-size:15px;padding:0 10px}
 .irEt[data-taglia="lg"] i{width:20px;height:20px;font-size:12px}
 .rigaAllievo{gap:10px;align-items:center}
-.rigaAllievo>span{flex:1 1 auto;min-width:0}
+.chatTarga{display:inline-flex;align-items:center;gap:8px}
+.rigaAllievo>span:not(.targa){flex:1 1 auto;min-width:0}
 .allievoId{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 4px}
 .editorIdTarga{display:flex;flex-direction:column;align-items:flex-start;gap:10px;flex:none}
 .irDichiarato{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:14px}
@@ -6442,7 +6443,7 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
   if (chatCon) {
     const al = (dati?.allievi || []).find((a) => a.id === chatCon.id);
     return <ChatLive coachId={utente?.id} pilotaId={chatCon.id} io={utente?.id} nomeAltro={chatCon.nome} chiudi={() => { setChatCon(null); caricaConv(); }}
-                     etichetta={al ? <EtichettaIR ir={al.irating} lic={al.licenza} verificato={al.verificato} /> : null} />;
+                     etichetta={al ? <span className="chatTarga"><Identita numero={al.numero} nome={al.nome} banda={al.banda || ""} taglia="sm" /><EtichettaIR ir={al.irating} lic={al.licenza} verificato={al.verificato} /></span> : null} />;
   }
 
   // ---- scheda allievo ----
@@ -6454,7 +6455,7 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
         {!allievo ? <Caricamento /> : (
           <>
             {testa(allievo.pilota?.nome)}
-            <div className="allievoId">
+            <div className="allievoId"><Identita numero={allievo.pilota?.numero} nome={allievo.pilota?.nome || ""} banda={allievo.pilota?.banda || ""} taglia="lg" />
               {allievo.pilota?.irating ? <EtichettaIR ir={allievo.pilota.irating} lic={allievo.pilota.licenza} verificato={allievo.pilota.verificato} taglia="lg" />
                 : <span className="nn">{t("iRating non ancora indicato dal pilota")}</span>}</div>
             <div className="stit"><span>{t("Sessioni")}</span></div>
@@ -6554,6 +6555,7 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
         {dati.allievi.length === 0 && <VuotoEsplicito>{t("Ancora nessun allievo: compaiono qui dopo il primo acquisto di ore.")}</VuotoEsplicito>}
         {dati.allievi.map((a) => (
           <div className="riga rigaAllievo" key={a.id}>
+            <Identita numero={a.numero} nome={a.nome} banda={a.banda || ""} />
             <span><b>{a.nome}</b>{" "}<EtichettaIR ir={a.irating} lic={a.licenza} verificato={a.verificato} /><br /><span className="nn">{t("{0} ore disponibili", a.ore_residue)}{a.prossima_sessione ? ` · ${t("prossima")} ${quando(a.prossima_sessione)}` : ""}{a.commissione_bp != null ? ` · ${t("{0} ore svolte, commissione {1}", a.ore_svolte, pctBp(a.commissione_bp))}` : ""}</span></span>
             <button className="b b-ghost" onClick={() => setAllievoId(a.id)}>{t("Apri")}</button>
           </div>
@@ -8538,6 +8540,19 @@ export default function App() {
   const [ruolo, setRuolo] = useState("pilota");
   const [tab, setTab] = useState("home");
   const [identitaPilota, setIdentitaPilota] = useState({ numero: PILOTA_DEMO.numero, foto: anyOf(PILOTA_DEMO.foto), banda: "" });
+  // live: numero e banda si salvano sul server (mezzo secondo dopo l'ultima
+  // modifica); il primo aggiornamento, quello del caricamento, non si rimanda
+  const targaSalvata = useRef(""); // "" = non ancora caricata dal server
+  useEffect(() => {
+    if (!modoLive || !targaSalvata.current) return;
+    const chiaveTarga = `${identitaPilota.numero}|${identitaPilota.banda}`;
+    if (chiaveTarga === targaSalvata.current) return;
+    const tm = setTimeout(() => {
+      targaSalvata.current = chiaveTarga;
+      api("PUT", "/api/pilota/targa", { corpo: { numero: identitaPilota.numero || null, banda: identitaPilota.banda || null } }).catch(setErroreLive);
+    }, 600);
+    return () => clearTimeout(tm);
+  }, [identitaPilota.numero, identitaPilota.banda]);
   const [tabCoach, setTabCoach] = useState("oggi");
   const [guidaAperta, setGuidaAperta] = useState(false);
   useEffect(() => { setGuidaAperta(false); }, [tab, tabCoach, ruolo, pagina]);
@@ -8705,9 +8720,16 @@ export default function App() {
   const ridisegna = () => setVersione((v) => v + 1);
 
   const caricaPilota = async () => {
-    const [coaches, port, sess, perc_] = await Promise.all([
+    const [coaches, port, sess, perc_, prof] = await Promise.all([
       api("GET", "/api/coach"), api("GET", "/api/pilota/portafoglio"), api("GET", "/api/pilota/sessioni"), api("GET", "/api/pilota/percorso"),
+      api("GET", "/api/pilota/profilo").catch(() => null),
     ]);
+    // targa salvata sul server: è la stessa che vede il coach
+    if (prof) {
+      const numero = prof.numero || numeroDa(prof.nome || ""), banda = prof.banda || "";
+      targaSalvata.current = `${numero}|${banda}`;
+      setIdentitaPilota((x) => ({ ...x, numero, banda }));
+    }
     COACHES.splice(0, COACHES.length, ...coaches.map(adattaCoach));
     // coach con ore ma non più in catalogo: restano visibili nel portafoglio
     for (const w of port.per_coach) if (!COACHES.some((c) => c.id === w.coach_id))

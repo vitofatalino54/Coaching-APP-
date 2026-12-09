@@ -128,5 +128,12 @@ describe("iRating dichiarato", () => {
     const det = await s.C("GET", `/api/coach-area/allievi/${s.pilota.utente.id}`);
     expect(det.body.pilota).toMatchObject({ irating: 1842, licenza: "A", verificato: false });
     expect((await s.P("PUT", "/api/pilota/irating", { irating: null, licenza: null })).body.irating).toBeNull();
+    // targa: numero e banda salvati, il coach li vede
+    expect((await s.P("PUT", "/api/pilota/targa", { numero: "123", banda: null })).status).toBe(400);
+    expect((await s.P("PUT", "/api/pilota/targa", { numero: "7", banda: "red" })).status).toBe(400);
+    await s.P("PUT", "/api/pilota/targa", { numero: "7", banda: "#E8862E" });
+    const l2 = await s.C("GET", "/api/coach-area/allievi");
+    expect(l2.body.find((x: any) => x.id === s.pilota.utente.id)).toMatchObject({ numero: "7", banda: "#E8862E" });
+    expect((await s.P("GET", "/api/pilota/profilo")).body).toMatchObject({ numero: "7", banda: "#E8862E", nome: "Luca Pilota" });
   });
 });
