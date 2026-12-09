@@ -2076,7 +2076,7 @@ function AnimazioneIRating({ ratio = "4 / 3" }) {
           <span className="irAnimEt">{t("iRating")}</span>
           <b className="irAnimVal mn">{migliaia(valore)}<span className="irAnimTrofeo" data-on={fine ? "1" : "0"} aria-hidden="true">🏆</span></b>
         </div>
-        <span className="irAnimDelta" data-on={fine ? "1" : "0"}>+{migliaia(Math.max(0, delta))} {t("iR in 30 giorni")}</span>
+        <span className="irAnimDelta" data-on={fine ? "1" : "0"}>+{migliaia(Math.max(0, delta))} iR</span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
         <defs>
