@@ -2091,7 +2091,7 @@ function AnimazioneIRating({ ratio = "4 / 3" }) {
         <path d={linea} className="irAnimLinea" vectorEffect="non-scaling-stroke" />
       </svg>
       <span className="irAnimMarcaEt" data-on={dopoMarcatore ? "1" : "0"} style={{ left: `${(x(30) / W) * 100}%` }} aria-hidden="true">{t("1ª sessione di coaching")}</span>
-      <div className="irAnimPiede" aria-hidden="true"><span>{t("30 giorni prima")}</span><span className="irAnimEsempio">{t("esempio")}</span><span>{t("1 anno dopo")}</span></div>
+      <div className="irAnimPiede" aria-hidden="true"><span>{t("Prima del coaching")}</span><span className="irAnimEsempio">{t("esempio")}</span><span>{t("1 anno dopo")}</span></div>
     </div>
   );
 }

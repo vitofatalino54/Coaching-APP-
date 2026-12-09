@@ -1615,7 +1615,7 @@ export const EN: Record<string, string> = {
   "iRating non ancora indicato dal pilota": "iRating not yet entered by the driver",
   "Esempio: iRating da {0} a {1} nell'anno dopo la prima sessione di coaching.": "Example: iRating from {0} to {1} in the year after the first coaching session.",
   "1ª sessione di coaching": "1st coaching session",
-  "30 giorni prima": "30 days before",
+  "Prima del coaching": "Before coaching",
   "1 anno dopo": "1 year later",
   "Esempio di sessione live: il coach segue la telemetria dell'allievo in tempo reale, la confronta con il proprio giro e gli dice dove frenare.": "Example of a live session: the coach follows the student's telemetry in real time, compares it with their own lap and tells them where to brake.",
   "Giro": "Lap",
