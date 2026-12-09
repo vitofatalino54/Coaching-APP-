@@ -567,6 +567,8 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .irAnimDelta{font-size:12.5px;font-weight:700;color:var(--verde);background:var(--verdeSoft);border-radius:3px;padding:4px 8px;white-space:nowrap;
   opacity:0;transform:translateY(4px);transition:opacity .4s,transform .4s}
 .irAnimDelta[data-on="1"]{opacity:1;transform:none}
+.irAnimTrofeo{display:inline-block;margin-left:8px;font-size:.9em;opacity:0;transform:scale(.3) rotate(-20deg);transition:opacity .25s,transform .45s cubic-bezier(.3,1.8,.5,1)}
+.irAnimTrofeo[data-on="1"]{opacity:1;transform:none}
 .irAnimGriglia{stroke:var(--bordoTenue);stroke-width:1}
 .irAnimLinea{fill:none;stroke:var(--verde);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .irAnimMarca{stroke:var(--viola);stroke-width:1.5;stroke-dasharray:4 4;opacity:.35;transition:opacity .3s}
@@ -2023,8 +2025,9 @@ const CURVA_V04 = (() => {
   const caso = () => { seme = (seme * 9301 + 49297) % 233280; return seme / 233280 - 0.5; };
   for (let g = 0; g <= 60; g++) {
     const prima = 1450 + caso() * 46 - (g % 7 === 3 ? 18 : 0);
-    const dopo = 1450 + 392 * Math.pow((g - 30) / 30, 0.85) + caso() * 38;
-    out.push(Math.round(g <= 30 ? prima : g === 60 ? 1842 : dopo));
+    const q = (g - 30) / 30;
+    const dopo = 1450 + 8550 * Math.pow(q, 1.45) + caso() * (60 + 380 * q);
+    out.push(Math.round(g <= 30 ? prima : g === 60 ? 10000 : dopo));
   }
   return out;
 })();
@@ -2053,7 +2056,7 @@ function AnimazioneIRating({ ratio = "4 / 3" }) {
   }, []);
 
   const W = 400, H = 220, top = 14, bas = 196;
-  const min = 1380, max = 1880;
+  const min = 1000, max = 10400;
   const x = (i) => 8 + (i / 60) * (W - 16);
   const y = (v) => bas - ((v - min) / (max - min)) * (bas - top);
   const n = CURVA_V04.length;
@@ -2067,11 +2070,11 @@ function AnimazioneIRating({ ratio = "4 / 3" }) {
   const fine = p >= 1;
   return (
     <div className="media irAnim" ref={box} style={{ aspectRatio: ratio }}
-         role="img" aria-label={t("Esempio: iRating da {0} a {1} nei 30 giorni dopo la prima sessione di coaching.", migliaia(CURVA_V04[30]), migliaia(1842))}>
+         role="img" aria-label={t("Esempio: iRating da {0} a {1} nei 30 giorni dopo la prima sessione di coaching.", migliaia(CURVA_V04[30]), migliaia(CURVA_V04[60]))}>
       <div className="irAnimTesta" aria-hidden="true">
         <div>
           <span className="irAnimEt">{t("iRating")}</span>
-          <b className="irAnimVal mn">{migliaia(valore)}</b>
+          <b className="irAnimVal mn">{migliaia(valore)}<span className="irAnimTrofeo" data-on={fine ? "1" : "0"} aria-hidden="true">🏆</span></b>
         </div>
         <span className="irAnimDelta" data-on={fine ? "1" : "0"}>+{migliaia(Math.max(0, delta))} {t("iR in 30 giorni")}</span>
       </div>
