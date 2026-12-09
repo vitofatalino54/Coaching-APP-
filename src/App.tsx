@@ -724,6 +724,8 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .check li{position:relative;padding:12px 0 12px 22px;color:var(--grigio);font-size:15px;line-height:1.55;
   border-top:1px solid var(--bordoTenue)}
 .check li::before{content:"";position:absolute;left:0;top:20px;width:8px;height:8px;background:var(--verde);border-radius:1px}
+.comeScegli .check{margin-top:10px}
+.comeScegli .check li:last-child{border-bottom:0}
 
 .due{display:grid;gap:16px;grid-template-columns:1fr}
 @media(min-width:760px){.due{grid-template-columns:1fr 1fr}}
@@ -2592,10 +2594,10 @@ function Settori({ attivo, etichette }) {
 /* La torre dei tempi: coach ordinati per iR mediano guadagnato dagli
    allievi. Viola solo per il primo (il "settore viola", il migliore della
    lista), verde per gli altri guadagni. Nessun volto: targhe. */
-function TorreTempi({ coaches, titolo, sottotitolo = "", onApri = anyOf(null), entra = false }) {
+function TorreTempi({ coaches, titolo, sottotitolo = "", onApri = anyOf(null), entra = false, misura = "allievi" }) {
   return (
     <div className="torre" data-entra={entra ? "1" : "0"}>
-      <div className="torreTesta"><span><b>{tr(titolo)}</b>{sottotitolo ? ` · ${sottotitolo}` : ""}</span><span>{t("iR allievi · tempo")}</span></div>
+      <div className="torreTesta"><span><b>{tr(titolo)}</b>{sottotitolo ? ` · ${sottotitolo}` : ""}</span><span>{misura === "ir" ? t("iRating") : t("iR allievi · tempo")}</span></div>
       {coaches.map((c, i) => {
         const Tag = onApri ? "button" : "div";
         return (
@@ -2604,8 +2606,9 @@ function TorreTempi({ coaches, titolo, sottotitolo = "", onApri = anyOf(null), e
             <span className="torrePos">{i + 1}</span>
             <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} />
             <span className="torreNome">{tr(c.nome)}<small>{c.spec.map(tr).join(", ")}</small></span>
-            <span className="torreDelta">+{tr(c.irMed)}</span>
-            <span className="torreGg">{tr(c.gg)}{" "}{t("gg")}</span>
+            {misura === "ir"
+              ? <span className="torreDelta">{tr(irTesto(c.ir))}</span>
+              : <><span className="torreDelta">+{tr(c.irMed)}</span><span className="torreGg">{tr(c.gg)}{" "}{t("gg")}</span></>}
           </Tag>
         );
       })}
@@ -2615,6 +2618,7 @@ function TorreTempi({ coaches, titolo, sottotitolo = "", onApri = anyOf(null), e
 
 function Home({ vaiLogin, vaiCandidatura }) {
   const classifica = [...COACHES].sort((a, b) => b.irMed - a.irMed).slice(0, 5);
+  const perIr = [...COACHES].sort((a, b) => b.ir - a.ir).slice(0, 5);
   const esempio = COACHES[0];
 
   return (
@@ -2624,33 +2628,53 @@ function Home({ vaiLogin, vaiCandidatura }) {
           <div>
             <BadgeIRacing />
             <h1 className="h1">{t("La piattaforma che unisce piloti e coach.")}</h1>
-            <p className="lead">{t("Qui i coach non si scelgono dalle stelline, ma da quanto fanno salire l'iRating dei loro allievi. Scorri e scopri come.")}</p>
+            <p className="lead">{STAT_ALLIEVI
+              ? t("Qui i coach non si scelgono dalle stelline, ma da quanto fanno salire l'iRating dei loro allievi. Scorri e scopri come.")
+              : t("Scegli il coach dal suo iRating, dalle vetture che conosce, dalla lingua e dal prezzo. Prenoti, paghi e fai la sessione live, tutto qui.")}</p>
             <div className="ctas">
               <button className="b b-blu b-lg" onClick={() => vaiLogin("pilota")}>{t("Trova un coach")}</button>
               <button className="b b-ghost b-lg" onClick={vaiCandidatura}>{t("Candidati come coach")}</button>
             </div>
           </div>
-          <div>
-            <TorreTempi coaches={classifica} titolo={t("Classifica coach")} sottotitolo={t("ultimi 90 giorni")} entra />
-            <p className="torreNota">{t("iR mediano guadagnato dagli allievi dopo la prima sessione, e giorni per ottenerlo.")}</p>
-          </div>
+          {STAT_ALLIEVI ? (
+            <div>
+              <TorreTempi coaches={classifica} titolo={t("Classifica coach")} sottotitolo={t("ultimi 90 giorni")} entra />
+              <p className="torreNota">{t("iR mediano guadagnato dagli allievi dopo la prima sessione, e giorni per ottenerlo.")}</p>
+            </div>
+          ) : !modoLive ? (
+            <div>
+              <TorreTempi coaches={perIr} titolo={t("Coach per iRating")} sottotitolo={t("esempio")} misura="ir" entra />
+              <p className="torreNota">{t("iRating dichiarato dal coach e aggiornato da lui dal profilo.")}</p>
+            </div>
+          ) : (
+            <div className="blocco comeScegli">
+              <div className="eyebrow">{t("Come scegli il coach")}</div>
+              <ul className="check">
+                <li>{t("Il suo iRating, aggiornato da lui dal profilo.")}</li>
+                <li>{t("Le vetture e le serie che conosce.")}</li>
+                <li>{t("La lingua in cui fa coaching.")}</li>
+                <li>{t("Il prezzo all'ora e i pacchetti di ore.")}</li>
+              </ul>
+            </div>
+          )}
         </div>
       </section>
 
-      <section className="band">
+      {STAT_ALLIEVI && <section className="band">
         <div className="w bandin">
           <div className="bcell"><b>18</b><span>{t("coach verificati")}</span></div>
           <div className="bcell"><b>+412</b><span>{t("iR mediani per allievo")}</span></div>
           <div className="bcell"><b>{t("30 gg")}</b><span>{t("tempo mediano")}</span></div>
           <div className="bcell"><b>{t("iRacing")}</b><span>{t("unica piattaforma supportata")}</span></div>
         </div>
-      </section>
+      </section>}
 
       <section className="sez" id="come">
         <div className="w">
           <div className="sezhead">
             <h2 className="h2">{t("Tre passaggi, comincia ora.")}</h2>
-            <p className="p">{t("Collega il tuo account iRacing una volta sola. CORDA sa da dove parti e misura quanto migliori.")}</p>
+            <p className="p">{STAT_ALLIEVI ? t("Collega il tuo account iRacing una volta sola. CORDA sa da dove parti e misura quanto migliori.")
+              : t("Scegli il coach, prenota un'ora in pista insieme e torna a correre con un piano chiaro.")}</p>
           </div>
           <div className="passi">
             <div className="passo">
@@ -2668,13 +2692,15 @@ function Home({ vaiLogin, vaiCandidatura }) {
             <div className="passo">
               <div className="num">03</div>
               <AnimazioneIRating ratio="4 / 3" />
-              <h3>{t("Corri e misura")}</h3>
-              <p>{t("Gareggi come sempre. CORDA registra i tuoi risultati e li analizza con i trenta giorni precedenti, mostrando i risultati delle sessioni di coaching.")}</p>
+              <h3>{STAT_ALLIEVI ? t("Corri e misura") : t("Corri e migliora")}</h3>
+              <p>{STAT_ALLIEVI ? t("Gareggi come sempre. CORDA registra i tuoi risultati e li analizza con i trenta giorni precedenti, mostrando i risultati delle sessioni di coaching.")
+                : t("Gareggi come sempre. Note, compiti e materiali del coach restano nel tuo percorso, così ogni sessione riparte da dove eravate rimasti.")}</p>
             </div>
           </div>
         </div>
       </section>
 
+      {STAT_ALLIEVI && (
       <section className="sez">
         <div className="w duo">
           <div>
@@ -2698,6 +2724,7 @@ function Home({ vaiLogin, vaiCandidatura }) {
           </div>
         </div>
       </section>
+      )}
 
       <section className="sez">
         <div className="w">
@@ -2705,12 +2732,14 @@ function Home({ vaiLogin, vaiCandidatura }) {
           <div className="due">
             <div className="porta">
               <h3>{t("Sono un pilota")}</h3>
-              <p>{t("Cerchi qualcuno che ti faccia trovare tempo o smettere di buttare via le gare. Scegli in base ai risultati con piloti che partivano dal tuo livello, non al canale YouTube più grosso.")}</p>
+              <p>{STAT_ALLIEVI ? t("Cerchi qualcuno che ti faccia trovare tempo o smettere di buttare via le gare. Scegli in base ai risultati con piloti che partivano dal tuo livello, non al canale YouTube più grosso.")
+                : t("Cerchi qualcuno che ti faccia trovare tempo o smettere di buttare via le gare. Scegli il coach dal suo iRating, dalle vetture che conosce e dalla lingua, non dal canale YouTube più grosso.")}</p>
               <button className="b b-blu" onClick={() => vaiLogin("pilota")}>{t("Entra come pilota")}</button>
             </div>
             <div className="porta">
               <h3>{t("Sono un coach")}</h3>
-              <p>{t("Hai già allievi su Discord e li gestisci a mano. Qui hai calendario, pagamenti, fatture e uno storico dei risultati che vale più di qualsiasi presentazione. Commissione del 15%.")}</p>
+              <p>{STAT_ALLIEVI ? t("Hai già allievi su Discord e li gestisci a mano. Qui hai calendario, pagamenti, fatture e uno storico dei risultati che vale più di qualsiasi presentazione. Commissione del 15%.")
+                : t("Hai già allievi su Discord e li gestisci a mano. Qui hai calendario, pagamenti, chat, note e materiali in un posto solo. Commissione del 15%.")}</p>
               <button className="b b-ghost" onClick={vaiCandidatura}>{t("Candidati come coach")}</button>
             </div>
           </div>
@@ -2734,25 +2763,41 @@ function Home({ vaiLogin, vaiCandidatura }) {
         <div className="w">
           <div className="sezhead"><h2 className="h2">{t("Quello che chiedono tutti.")}</h2></div>
           <div className="faq">
-            <details>
-              <summary>{t("Serve per forza collegare l'account iRacing?")}</summary>
-              <p>{t("Per prenotare no, per contare nei risultati sì. Senza collegamento la tua crescita non viene misurata e non finisce nel punteggio del coach.")}</p>
-            </details>
+            {STAT_ALLIEVI ? (
+              <details>
+                <summary>{t("Serve per forza collegare l'account iRacing?")}</summary>
+                <p>{t("Per prenotare no, per contare nei risultati sì. Senza collegamento la tua crescita non viene misurata e non finisce nel punteggio del coach.")}</p>
+              </details>
+            ) : (
+              <details>
+                <summary>{t("Serve collegare l'account iRacing?")}</summary>
+                <p>{t("No. Ti registri con email e password, scegli il coach e prenoti.")}</p>
+              </details>
+            )}
             <details>
               <summary>{t("E se il coach non si presenta?")}</summary>
               <p>{t("Il pagamento resta in deposito fino a 24 ore dopo la sessione. Se non si presenta, l'importo torna a te automaticamente.")}</p>
             </details>
-            <details>
-              <summary>{t("Come faccio a sapere che i numeri sono veri?")}</summary>
-              <p>{t("Arrivano dall'account iRacing degli allievi, non da quello del coach. Il coach può leggerli, non modificarli.")}</p>
-            </details>
+            {STAT_ALLIEVI ? (
+              <details>
+                <summary>{t("Come faccio a sapere che i numeri sono veri?")}</summary>
+                <p>{t("Arrivano dall'account iRacing degli allievi, non da quello del coach. Il coach può leggerli, non modificarli.")}</p>
+              </details>
+            ) : (
+              <details>
+                <summary>{t("Da dove arriva l'iRating del coach?")}</summary>
+                <p>{t("Lo indica il coach quando si registra e lo aggiorna dal suo profilo: sulla scheda vedi anche quando l'ha aggiornato l'ultima volta. Su iRacing puoi controllarlo cercando il suo nome.")}</p>
+              </details>
+            )}
             <details>
               <summary>{t("Perché i coach non hanno la foto?")}</summary>
-              <p>{t("Perché si sceglie dai risultati. Ogni coach compare con il suo numero di gara; chi vuole può aggiungere una foto dal proprio profilo.")}</p>
+              <p>{STAT_ALLIEVI ? t("Perché si sceglie dai risultati. Ogni coach compare con il suo numero di gara; chi vuole può aggiungere una foto dal proprio profilo.")
+                : t("Ogni coach compare con il suo numero di gara; chi vuole può aggiungere una foto dal proprio profilo.")}</p>
             </details>
             <details>
               <summary>{t("Funziona anche su altri simulatori?")}</summary>
-              <p>{t("Al momento no. CORDA lavora solo su iRacing, l'unico dove esiste un dato pubblico e confrontabile su cui misurare il progresso.")}</p>
+              <p>{STAT_ALLIEVI ? t("Al momento no. CORDA lavora solo su iRacing, l'unico dove esiste un dato pubblico e confrontabile su cui misurare il progresso.")
+                : t("Al momento no. CORDA lavora solo su iRacing, dove l'iRating dice a colpo d'occhio il livello di un pilota.")}</p>
             </details>
           </div>
         </div>
@@ -3216,6 +3261,14 @@ function Login({ ruolo, setRuolo, entra, accedi = anyOf(null), registraPilota = 
 
 /* ------------------------------- AREA PILOTA ------------------------------- */
 
+/* Statistiche sull'iRating guadagnato dagli allievi (classifica coach, curve,
+   fasce, Consigliato/Avviso, "I miei risultati"): servono le API di iRacing,
+   che oggi non danno accesso a nuovi siti. Finché è false i piloti scelgono
+   il coach dal suo iRating, dichiarato da lui e aggiornabile dal profilo.
+   Quando iRacing riapre e l'integrazione c'è, si rimette a true. */
+const STAT_ALLIEVI = false;
+const irTesto = (n) => (n ? Number(n).toLocaleString(locale()) : "—");
+
 // ---- calendari di stagione (dati in src/calendari.ts) ----
 const CLASSI_LICENZA = ["R", "D", "C", "B", "A"];
 const PROSSIMA_STAGIONE = "2027 Season 2"; // annunciata, calendario non ancora pubblicato
@@ -3319,6 +3372,7 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
       // senza iR verificato non c'e' una fascia reale su cui ordinare: si
       // ordina sul risultato complessivo (iR mediano), come la classifica in
       // home, invece che su una fascia assunta
+      if (!STAT_ALLIEVI) return (b.ir || 0) - (a.ir || 0);
       if (!iracingCollegato) return b.irMed - a.irMed;
       const fa = a.fasce[mia], fb = b.fasce[mia];
       if (fa && !fb) return -1;
@@ -3341,7 +3395,7 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
         <span className="paginaConta mn">{tr(list.length)}{" "}{t("coach")}</span>
       </div>
 
-      {!iracingCollegato && (
+      {!iracingCollegato && STAT_ALLIEVI && (
         <div className="lockbox lockRiga">
           <p>
             <b>{t("Collega iRacing per vedere i coach giusti per la tua fascia.")}</b>{" "}{t("Puoi guardarti intorno anche ora, ma gli stati Consigliato, Neutro e Avviso restano spenti finché l'account non è collegato.")}</p>
@@ -3353,7 +3407,7 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
         <aside className="filtri filtriLato" aria-label={t("Filtri")}>
           <div className="fhead">
             <span>{t("Filtri")}</span>
-            {filtriAttivi ? <button type="button" className="azzera" onClick={azzeraFiltri}>{t("Azzera")}</button> : <span>{t("Dati da iRacing")}</span>}
+            {filtriAttivi ? <button type="button" className="azzera" onClick={azzeraFiltri}>{t("Azzera")}</button> : STAT_ALLIEVI ? <span>{t("Dati da iRacing")}</span> : null}
           </div>
           <div className="frow">
             <label htmlFor="f0">{t("Categoria")}</label>
@@ -3422,7 +3476,8 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
 
         <div>
           <p className="nota" style={{ marginTop: 0, marginBottom: 12 }}>
-            {iracingCollegato
+            {!STAT_ALLIEVI ? t("Ordinati per iRating del coach: lo indica lui e lo aggiorna dal suo profilo.")
+              : iracingCollegato
               ? t("Ordinati per quanto fanno crescere piloti della tua fascia: chi fa numeri enormi con i principianti non è detto che li faccia con te.")
               : t("Ordinati per iR mediano guadagnato dagli allievi. Collega iRacing per l'ordine nella tua fascia.")}
           </p>
@@ -3445,17 +3500,21 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
                     <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} taglia="lg" />
                     <span className="ccCorpo">
                       <span className="ccnome">{tr(c.nome)}</span>
-                      <span className="ccsub">{t("Licenza")}{" "}{tr(c.lic)} · {tr(c.ir.toLocaleString(locale()))}{" "}{t("iR ·")}{" "}{c.obiettivi.map((k) => OBIETTIVI.find((o) => o.k === k)?.l || k).map(tr).join(", ")}</span>
+                      {STAT_ALLIEVI
+                        ? <span className="ccsub">{t("Licenza")}{" "}{tr(c.lic)} · {tr(c.ir.toLocaleString(locale()))}{" "}{t("iR ·")}{" "}{c.obiettivi.map((k) => OBIETTIVI.find((o) => o.k === k)?.l || k).map(tr).join(", ")}</span>
+                        : c.obiettivi.length > 0 && <span className="ccsub">{c.obiettivi.map((k) => OBIETTIVI.find((o) => o.k === k)?.l || k).map(tr).join(", ")}</span>}
                       <LingueCoach c={c} />
-                      <span className={f ? "fit" : "fit no"}>
+                      {STAT_ALLIEVI ? <span className={f ? "fit" : "fit no"}>
                         <span>{f ? <>{t("Con piloti come te")}{" "}<b className="mn">+{tr(f[0])}{" "}{t("iR in")}{" "}{tr(f[1])}{" "}{t("gg")}</b>, {tr(f[2])}{" "}{t("allievi")}</>
                            : iracingCollegato ? t("Nessun dato nella tua fascia") : t("Confronto nella tua fascia: collega iRacing")}</span>
                         {c.patto && <span className="chip p">{t("Patto di risultato")}</span>}
-                      </span>
+                      </span> : c.auto.length > 0 && <span className="ccsub ccAuto">{c.auto.slice(0, 3).map(tr).join(", ")}{c.auto.length > 3 ? ` +${c.auto.length - 3}` : ""}</span>}
                     </span>
                     <span className="ccDati">
                       {iracingCollegato && <span className={`stato stato-${stato}`}>{tr(STATO_LABEL[stato])}</span>}
-                      <span className="ccbig mn">+{tr(c.irMed)}<small>{" "}{t("iR in")}{" "}{tr(c.gg)}{" "}{t("gg")}</small></span>
+                      {STAT_ALLIEVI
+                        ? <span className="ccbig mn">+{tr(c.irMed)}<small>{" "}{t("iR in")}{" "}{tr(c.gg)}{" "}{t("gg")}</small></span>
+                        : <span className="ccbig mn">{tr(irTesto(c.ir))}<small>{" "}{t("iR")}</small></span>}
                       <span className="prezzo mn">{tr(c.prezzo)} €<small> /h</small></span>
                     </span>
                   </button>
@@ -3480,7 +3539,7 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
               );
             })}
           </div>
-          <p className="nota">{t("iR mediano degli allievi dopo la prima sessione, aggiornato dai loro account iRacing.")}</p>
+          {STAT_ALLIEVI && <p className="nota">{t("iR mediano degli allievi dopo la prima sessione, aggiornato dai loro account iRacing.")}</p>}
         </div>
       </div>
     </div>
@@ -3505,7 +3564,9 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
         <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} taglia="xl" />
         <div className="schedaNome">
           <h1 className="paginaTitolo">{tr(c.nome)}</h1>
-          <div className="ccsub">@{tr(c.tag)}{" "}{t("· licenza")}{" "}{tr(c.lic)} · {tr(c.ir.toLocaleString(locale()))}{" "}{t("iR ·")}{" "}{c.spec.map(tr).join(", ")}</div>
+          {STAT_ALLIEVI
+            ? <div className="ccsub">@{tr(c.tag)}{" "}{t("· licenza")}{" "}{tr(c.lic)} · {tr(c.ir.toLocaleString(locale()))}{" "}{t("iR ·")}{" "}{c.spec.map(tr).join(", ")}</div>
+            : c.spec.length > 0 && <div className="ccsub">{c.spec.map(tr).join(", ")}</div>}
           <LingueCoach c={c} className="ccsub schedaLingue" />
         </div>
         <div className="schedaAzioni">
@@ -3514,12 +3575,19 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
           </button>
         </div>
       </header>
-      <div className="schedaKpi">
-        <div><b className="mn numero-eroe">+{tr(c.irMed)}</b><span>{t("iR mediani allievi")}</span></div>
-        <div><b className="mn">{tr(c.gg)}{" "}{t("gg")}</b><span>{t("tempo mediano")}</span></div>
-        <div><b className="mn">{tr(c.tracciati)}</b><span>{t("allievi tracciati")}</span></div>
-        <div><b className="mn">{tr(c.prezzo)} €</b><span>{t("all'ora")}</span></div>
-      </div>
+      {STAT_ALLIEVI ? (
+        <div className="schedaKpi">
+          <div><b className="mn numero-eroe">+{tr(c.irMed)}</b><span>{t("iR mediani allievi")}</span></div>
+          <div><b className="mn">{tr(c.gg)}{" "}{t("gg")}</b><span>{t("tempo mediano")}</span></div>
+          <div><b className="mn">{tr(c.tracciati)}</b><span>{t("allievi tracciati")}</span></div>
+          <div><b className="mn">{tr(c.prezzo)} €</b><span>{t("all'ora")}</span></div>
+        </div>
+      ) : (
+        <div className="schedaKpi">
+          <div><b className="mn numero-eroe">{tr(irTesto(c.ir))}</b><span>{t("iRating")}{c.irAgg ? <>{" · "}{t("aggiornato il")}{" "}{tr(new Date(c.irAgg).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" }))}</> : null}</span></div>
+          <div><b className="mn">{tr(c.prezzo)} €</b><span>{t("all'ora")}</span></div>
+        </div>
+      )}
 
       <div className="schedaGrid">
       <div className="schedaMain">
@@ -3540,6 +3608,7 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
 
       {modoLive && c.live && <PaginaCoachPubblica coachId={c.id} nome={c.nome} />}
 
+      {STAT_ALLIEVI && <>
       <div className="stit"><span>{t("Risultati allievi · 90 giorni")}</span><span>{t("agg.")}{" "}{tr(c.agg)}</span></div>
       <div className="blocco">
         <div className="metricCurva" style={{ marginTop: 0, borderTop: 0, paddingTop: 0 }}>
@@ -3591,6 +3660,8 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
         <p className="nota" style={{ marginTop: 0 }}>{tr(fraseDichiarazione(c))}</p>
       </div>
 
+      </>}
+
       {c.patto && (
         <>
           <div className="stit"><span>{t("Patto di risultato")}</span></div>
@@ -3615,8 +3686,8 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
         {c.auto.map((a) => <span className="chip" key={a}>{tr(a)}</span>)}
       </div>
 
-      <div className="stit"><span>{t("Allievi verificati")}</span></div>
-      {c.rec.map((r, i) => (
+      {STAT_ALLIEVI && c.rec.length > 0 && <div className="stit"><span>{t("Allievi verificati")}</span></div>}
+      {STAT_ALLIEVI && c.rec.map((r, i) => (
         <div className="recens" key={i}>
           <div className="recmeta"><span style={{ color: "var(--bianco)" }}>{tr(r.chi)}</span><span>{tr(r.auto)}</span></div>
           <p>{tr(r.txt)}</p>
@@ -4907,8 +4978,8 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato, iden
                       banda={banda} setBanda={setBanda} accanto={etichettaIR} />
 
       {/* 1. identità verificata — strato 2 */}
-      <div className="stit" id="sp-iracing"><span>{t("Identità verificata")}</span></div>
-      {iracingCollegato ? (
+      <div className="stit" id="sp-iracing"><span>{STAT_ALLIEVI ? t("Identità verificata") : t("Il tuo livello")}</span></div>
+      {iracingCollegato && STAT_ALLIEVI ? (
         <div className="blocco">
           <div className="riga"><span>{t("Account iRacing")}</span><b className="mn" style={{ color: "var(--verde)" }}>{t("Collegato")}</b></div>
           <div className="riga"><span>{t("iRating")}</span><b className="mn" style={{ color: "var(--verde)" }}>{tr(PILOTA_DEMO.ir)}</b></div>
@@ -4916,11 +4987,13 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato, iden
           <div className="riga"><span>{t("Su CORDA da")}</span><b className="mn">{tr(PILOTA_DEMO.anniPiattaforma)}{" "}{t("anni")}</b></div>
         </div>
       ) : (
-        <div className="lockbox">
-          <div className="eyebrow">{t("Da collegare")}</div>
-          <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6 }}>{t("Collega il tuo account iRacing per verificare identità, iRating, licenza e Safety Rating: è quello che il coach vede quando siete abbinati, ed è quello che fa funzionare il matching con Consigliato/Neutro/Avviso.")}</p>
-          <button className="b b-blu" style={{ marginTop: 14 }} onClick={() => setIracingCollegato?.(true)}>{t("Collega il tuo account iRacing")}</button>
-          <p className="nota" style={{ marginTop: 18 }}>{t("Intanto puoi scrivere tu iRating e licenza: il coach li vede accanto alla tua targa come «dichiarato», finché non colleghi l'account.")}</p>
+        <div className={STAT_ALLIEVI ? "lockbox" : "blocco"}>
+          {STAT_ALLIEVI ? <>
+            <div className="eyebrow">{t("Da collegare")}</div>
+            <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6 }}>{t("Collega il tuo account iRacing per verificare identità, iRating, licenza e Safety Rating: è quello che il coach vede quando siete abbinati, ed è quello che fa funzionare il matching con Consigliato/Neutro/Avviso.")}</p>
+            <button className="b b-blu" style={{ marginTop: 14 }} onClick={() => setIracingCollegato?.(true)}>{t("Collega il tuo account iRacing")}</button>
+            <p className="nota" style={{ marginTop: 18 }}>{t("Intanto puoi scrivere tu iRating e licenza: il coach li vede accanto alla tua targa come «dichiarato», finché non colleghi l'account.")}</p>
+          </> : <p className="nota" style={{ marginTop: 0 }}>{t("Facoltativo: scrivi iRating e licenza, così il coach sa da dove parti. Li vede accanto alla tua targa come «dichiarato».")}</p>}
           <div className="irDichiarato">
             <div className="campo">
               <label htmlFor="irDich">{t("Il tuo iRating")}</label>
@@ -5579,6 +5652,7 @@ function Percorso({
         </>
       )}
 
+      {STAT_ALLIEVI && <>
       {/* 3. dati iRacing — strato 2 */}
       <div className="stit"><span>{t("I tuoi dati iRacing")}</span></div>
       {iracingCollegato ? (
@@ -5593,6 +5667,7 @@ function Percorso({
           <button className="b b-blu" style={{ marginTop: 14 }} onClick={() => setIracingCollegato?.(true)}>{t("Collega il tuo account iRacing")}</button>
         </div>
       )}
+      </>}
 
       </aside>
       </div>
@@ -6129,7 +6204,7 @@ function HomePilota({ nome, walletPerCoach, prenotazioni, note, vai }) {
         { k: "cerca", titolo: t("Cerca coach"), desc: t("Trova il coach giusto per il tuo livello, le tue vetture e le tue gare."), vai: () => vai("cerca") },
         { k: "percorso", titolo: t("Il mio percorso"), desc: t("Sessioni, ore, note e compiti del coach, messaggi."), conta: future.length || null, vai: () => vai("percorso") },
         ...(modoLive ? [{ k: "materiali", titolo: t("Materiali"), desc: t("Setup, giri, replay e telemetria che i tuoi coach condividono con te."), vai: () => vai("materiali") }] : []),
-        { k: "risultati", titolo: t("I miei risultati"), desc: t("Come stanno andando iRating e gare nel tempo."), vai: () => vai("risultati") },
+        ...(STAT_ALLIEVI ? [{ k: "risultati", titolo: t("I miei risultati"), desc: t("Come stanno andando iRating e gare nel tempo."), vai: () => vai("risultati") }] : []),
         { k: "scheda", titolo: t("Scheda Pilota"), desc: t("Il tuo profilo: obiettivi, disponibilità, postazione."), vai: () => vai("scheda") },
       ]} />
       <div style={{ height: 40 }} />
@@ -6882,7 +6957,7 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
       api("GET", "/api/coach-area/allievi"), api("GET", "/api/coach-area/stripe"),
     ]);
     setDati({ profilo, sessioni, allievi, stripe });
-    setProf({ bio: profilo.bio || "", vetture: profilo.vetture || [], lingue: (profilo.lingue || []).filter((k) => LINGUE_COACH.includes(k)), naz: profilo.nazionalita || "", fascia: profilo.fascia_dichiarata || "", link: profilo.link_sessione || "" });
+    setProf({ bio: profilo.bio || "", vetture: profilo.vetture || [], lingue: (profilo.lingue || []).filter((k) => LINGUE_COACH.includes(k)), naz: profilo.nazionalita || "", ir: profilo.irating ? String(profilo.irating) : "", irAgg: profilo.irating_aggiornato_il || null, fascia: profilo.fascia_dichiarata || "", link: profilo.link_sessione || "" });
   });
   const caricaDisp = () => prova(async () => {
     const d = adattaDisponibilita(await api("GET", "/api/coach-area/disponibilita"));
@@ -6959,7 +7034,9 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
 
   const salvaProfilo = () => prova(async () => {
     if (prof.lingue.length === 0) throw { cosa: t("Scegli almeno una lingua in cui fai coaching."), azione: t("Tocca le lingue che parli durante le sessioni, poi salva.") };
-    await api("PUT", "/api/coach-area/profilo", { corpo: { bio: prof.bio, vetture: prof.vetture, lingue: prof.lingue, ...(prof.naz ? { nazionalita: prof.naz } : {}), fascia_dichiarata: prof.fascia || null,
+    const irN = Number(prof.ir);
+    if (prof.ir && !(irN >= 1 && irN <= 15000)) throw { cosa: t("L'iRating deve essere un numero da 1 a 15.000."), azione: t("Scrivi il numero che vedi su iRacing, poi salva.") };
+    await api("PUT", "/api/coach-area/profilo", { corpo: { bio: prof.bio, vetture: prof.vetture, lingue: prof.lingue, ...(prof.naz ? { nazionalita: prof.naz } : {}), ...(prof.ir ? { irating: irN } : {}), fascia_dichiarata: prof.fascia || null,
       link_sessione: prof.link.trim() || null } });
     await caricaBase();
   }, t("Profilo salvato."));
@@ -7064,6 +7141,10 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
         <div className="notaBox ambra"><p><b>{t("Candidatura in revisione.")}</b>{" "}{ACCESSO_ANTICIPATO ? t("Il tuo profilo non è ancora visibile ai piloti: intanto puoi preparare presentazione, agenda e offerte.") : t("Il tuo profilo non è ancora visibile ai piloti: intanto puoi preparare agenda, offerte e verifica dei pagamenti.")}</p></div>
       )}
       <PrimiPassi area="coach" vai={(k) => { setVista(k); window.scrollTo(0, 0); }} />
+      {dati && !dati.profilo.irating && (
+        <div className="notaBox ambra"><p><b>{t("Indica il tuo iRating.")}</b>{" "}{t("I piloti scelgono il coach dal suo iRating: senza, il tuo profilo finisce in fondo all'elenco.")}</p>
+          <button className="b b-ghost" style={{ marginTop: 8 }} onClick={() => setVista("profilo")}>{t("Vai al profilo")}</button></div>
+      )}
       {dati && (!dati.profilo.nazionalita || !(dati.profilo.lingue || []).length) && (
         <div className="notaBox ambra"><p><b>{t("Indica nazionalità e lingue.")}</b>{" "}{t("I piloti cercano i coach anche per lingua: senza, il tuo profilo non compare in quelle ricerche.")}</p>
           <button className="b b-ghost" style={{ marginTop: 8 }} onClick={() => setVista("profilo")}>{t("Vai al profilo")}</button></div>
@@ -7161,6 +7242,10 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
           <div className="campo"><label htmlFor="pbio">{t("Bio")}</label><textarea id="pbio" value={prof.bio} onChange={(e) => setProf({ ...prof, bio: e.target.value })} /></div>
           <div className="campo"><label htmlFor="pvet">{t("Vetture con cui fai coaching")}</label><ScegliVetture id="pvet" value={prof.vetture} onChange={(v) => setProf({ ...prof, vetture: v })} />
             <p className="nota" style={{ marginTop: 6 }}>{t("I piloti ti trovano filtrando per vettura: scegli tutte quelle che conosci bene.")}</p></div>
+          <div className="campo"><label htmlFor="pir">{t("Il tuo iRating attuale")}</label>
+            <input id="pir" className="mn" inputMode="numeric" maxLength={5} placeholder="3500" value={prof.ir}
+                   onChange={(e) => setProf({ ...prof, ir: e.target.value.replace(/[^0-9]/g, "").slice(0, 5) })} />
+            <p className="nota" style={{ marginTop: 6 }}>{t("I piloti scelgono il coach anche da questo numero: tienilo aggiornato.")}{prof.irAgg ? <>{" "}{t("Ultimo aggiornamento:")}{" "}{tr(new Date(prof.irAgg).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }))}.</> : null}</p></div>
           <div className="campo"><label htmlFor="pnaz">{t("Nazionalità")}</label><ScegliPaese id="pnaz" value={prof.naz} onChange={(v) => setProf({ ...prof, naz: v })} /></div>
           <div className="campo"><label htmlFor="plin">{t("Lingue in cui fai coaching")}</label><ScegliLingue id="plin" value={prof.lingue} onChange={(v) => setProf({ ...prof, lingue: v })} /></div>
           <div className="campo"><label htmlFor="pfas">{t("Fascia di iRating a cui ti rivolgi")}</label>
@@ -8794,16 +8879,19 @@ function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
   const [invioAcc, setInvioAcc] = useState(false);
   const [accettoAcc, setAccettoAcc] = useState(false);
   const [naz, setNaz] = useState("");
+  const [irC, setIrC] = useState("");
   const [lingueC, setLingueC] = useState([""].slice(0, 0));
   const setA = (k) => (e) => setAcc((prev) => ({ ...prev, [k]: e.target.value }));
   const inviaAccount = async () => {
     setErroreAcc(null);
+    const irN = Number(irC);
+    if (!irC || !(irN >= 1 && irN <= 15000)) { setErroreAcc({ cosa: t("Indica il tuo iRating attuale."), azione: t("Scrivi il numero che vedi su iRacing (fino a 15.000): i piloti scelgono il coach anche in base a questo. Potrai aggiornarlo dal profilo.") }); return; }
     if (!naz || lingueC.length === 0) { setErroreAcc({ cosa: t("Indica la tua nazionalità e almeno una lingua in cui fai coaching."), azione: t("I piloti scelgono il coach anche in base alla lingua: scegli la nazionalità e tocca le lingue che parli durante le sessioni.") }); return; }
     if (!accettoAcc) { setErroreAcc({ cosa: t("Per inviare la candidatura devi accettare i Termini di servizio."), azione: t("Spunta la casella qui sopra.") }); return; }
     setInvioAcc(true);
     try {
       await registraCoach({
-        nome: acc.nome, email: acc.email, password: acc.password, nazionalita: naz, lingue: lingueC,
+        nome: acc.nome, email: acc.email, password: acc.password, nazionalita: naz, lingue: lingueC, irating: irN,
         ...(leggera ? {} : { fiscale: {
           nome_fiscale: acc.nome_fiscale || acc.nome, codice_fiscale: acc.codice_fiscale,
           ...(acc.partita_iva.trim() ? { partita_iva: acc.partita_iva.trim() } : {}),
@@ -8890,6 +8978,12 @@ function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
         {campo("nome", t("Nome e cognome"), "text", "name")}
         {campo("email", t("Email"), "email", "email")}
         {campo("password", t("Password (almeno 10 caratteri)"), "password", "new-password")}
+        <div className="campo">
+          <label htmlFor="ca-ir">{t("Il tuo iRating attuale")}</label>
+          <input id="ca-ir" className="mn" inputMode="numeric" maxLength={5} placeholder="3500" value={irC}
+                 onChange={(e) => setIrC(e.target.value.replace(/[^0-9]/g, "").slice(0, 5))} />
+          <p className="nota" style={{ marginTop: 6 }}>{t("Lo vedono i piloti sul tuo profilo e ordina l'elenco dei coach. Lo aggiorni tu dal profilo quando cambia.")}</p>
+        </div>
         <div className="campo">
           <label htmlFor="ca-naz">{t("Nazionalità")}</label>
           <ScegliPaese id="ca-naz" value={naz} onChange={setNaz} />
@@ -9558,7 +9652,7 @@ export default function App() {
                   <button data-on={tab === "cerca" ? "1" : "0"} onClick={() => { setTab("cerca"); setCoach(null); }}>{t("Cerca coach")}</button>
                   <button data-on={tab === "percorso" ? "1" : "0"} onClick={() => { setTab("percorso"); setCoach(null); }}>{t("Il mio percorso")}</button>
                   {modoLive && <button data-on={tab === "materiali" ? "1" : "0"} onClick={() => { setTab("materiali"); setCoach(null); }}>{t("Materiali")}</button>}
-                  <button data-on={tab === "risultati" ? "1" : "0"} onClick={() => { setTab("risultati"); setCoach(null); }}>{t("I miei risultati")}</button>
+                  {STAT_ALLIEVI && <button data-on={tab === "risultati" ? "1" : "0"} onClick={() => { setTab("risultati"); setCoach(null); }}>{t("I miei risultati")}</button>}
                   <button className="schedaTab" data-on={tab === "scheda" ? "1" : "0"}
                           onClick={() => { setTab("scheda"); setCoach(null); }}>{t("Scheda Pilota")}</button>
                 </>

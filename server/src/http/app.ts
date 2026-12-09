@@ -120,9 +120,9 @@ export async function creaApp(d: Dipendenze) {
   };
   app.post("/api/auth/registrazione", limiteAuth, async (req, rep) => {
     const dati = leggi(auth.Registrazione, req.body);
-    if (dati.ruolo === "coach" && (!dati.nazionalita || !dati.lingue?.length))
-      throw new ErroreCorda(400, "profilo_coach_incompleto", "Per registrarti come coach indica la nazionalità e almeno una lingua in cui fai coaching.",
-        "Scegli la nazionalità e tocca le lingue che parli durante le sessioni, poi riprova.");
+    if (dati.ruolo === "coach" && (!dati.nazionalita || !dati.lingue?.length || !dati.irating))
+      throw new ErroreCorda(400, "profilo_coach_incompleto", "Per registrarti come coach indica il tuo iRating, la nazionalità e almeno una lingua in cui fai coaching.",
+        "Scrivi il tuo iRating attuale, scegli la nazionalità e tocca le lingue che parli durante le sessioni, poi riprova.");
     if (dati.ruolo === "coach" && !dati.fiscale && !d.cfg.ACCESSO_ANTICIPATO) fiscaleObbligatorio();
     const r = await auth.registra(d.db, dati);
     await auth.concediAdmin(d.db, d.cfg.ADMIN_EMAILS, (req.body as any)?.email?.trim?.().toLowerCase?.());
@@ -177,20 +177,20 @@ export async function creaApp(d: Dipendenze) {
     io(req);
     const f = leggi(z.object({ vettura: z.string().optional(), lingua: z.string().optional() }), req.query);
     const r = await d.db.query(
-      `select u.id, u.nome, c.bio, c.vetture, c.lingue, c.nazionalita, c.fascia_dichiarata,
+      `select u.id, u.nome, c.bio, c.vetture, c.lingue, c.nazionalita, c.fascia_dichiarata, c.irating, c.irating_aggiornato_il,
               (select json_agg(json_build_object('id', o.id, 'nome', o.nome, 'ore', o.ore, 'prezzo_cents', o.prezzo_cents, 'valuta', o.valuta) order by o.ore)
                  from offerta o where o.coach_id = u.id and o.attiva) as offerte
          from profilo_coach c join utente u on u.id = c.utente_id
         where c.candidatura = 'approvata'
           and ($1::text is null or $1 = any(c.vetture)) and ($2::text is null or $2 = any(c.lingue))
-        order by u.nome`, [f.vettura ?? null, f.lingua ?? null]);
+        order by c.irating desc nulls last, u.nome`, [f.vettura ?? null, f.lingua ?? null]);
     return r.rows;
   });
   app.get("/api/coach/:id", async (req) => {
     io(req);
     const id = Uuid.parse((req.params as any).id);
     const r = await d.db.query(
-      `select u.id, u.nome, u.fuso, c.bio, c.vetture, c.lingue, c.nazionalita, c.fascia_dichiarata, c.candidatura
+      `select u.id, u.nome, u.fuso, c.bio, c.vetture, c.lingue, c.nazionalita, c.fascia_dichiarata, c.irating, c.irating_aggiornato_il, c.candidatura
          from profilo_coach c join utente u on u.id = c.utente_id where u.id = $1`, [id]);
     const c = r.rows[0];
     if (!c || (c.candidatura !== "approvata" && c.id !== req.utente!.id)) throw err.nonTrovato("Il coach");
@@ -362,7 +362,7 @@ export async function creaApp(d: Dipendenze) {
   app.get("/api/coach-area/profilo", async (req) => {
     const u = conRuolo(req, "coach");
     const r = await d.db.query(
-      `select bio, vetture, lingue, nazionalita, fascia_dichiarata, candidatura, nome_fiscale, codice_fiscale, partita_iva, indirizzo, paese,
+      `select bio, vetture, lingue, nazionalita, fascia_dichiarata, irating, irating_aggiornato_il, candidatura, nome_fiscale, codice_fiscale, partita_iva, indirizzo, paese,
               stripe_verifica, stripe_trasferimenti_attivi, link_sessione from profilo_coach where utente_id = $1`, [u.id]);
     return r.rows[0];
   });
@@ -371,6 +371,7 @@ export async function creaApp(d: Dipendenze) {
     const Lista = z.array(z.string().trim().min(1).max(100)).max(50);
     const b = leggi(z.object({ bio: z.string().max(4000).optional(), vetture: Lista.optional(), lingue: auth.LingueCoaching.optional(),
       nazionalita: auth.Nazionalita.optional(),
+      irating: auth.IRatingCoach.optional(),
       fascia_dichiarata: z.string().max(10).nullable().optional(),
       // stringa vuota o null = nessun link
       link_sessione: z.string().trim().max(300).nullable().optional() }), req.body);
@@ -384,8 +385,11 @@ export async function creaApp(d: Dipendenze) {
     await d.db.query(
       `update profilo_coach set bio = coalesce($2, bio), vetture = coalesce($3, vetture), lingue = coalesce($4, lingue),
               fascia_dichiarata = coalesce($5, fascia_dichiarata),
-              link_sessione = case when $6 then $7 else link_sessione end, nazionalita = coalesce($8, nazionalita) where utente_id = $1`,
-      [u.id, b.bio ?? null, b.vetture ?? null, b.lingue ?? null, b.fascia_dichiarata ?? null, link !== undefined, link ?? null, b.nazionalita ?? null]);
+              link_sessione = case when $6 then $7 else link_sessione end, nazionalita = coalesce($8, nazionalita),
+              irating_aggiornato_il = case when $9::int is not null and $9 is distinct from irating then now() else irating_aggiornato_il end,
+              irating = coalesce($9, irating) where utente_id = $1`,
+      [u.id, b.bio ?? null, b.vetture ?? null, b.lingue ?? null, b.fascia_dichiarata ?? null, link !== undefined, link ?? null, b.nazionalita ?? null,
+        b.irating ?? null]);
     return { ok: true };
   });
 

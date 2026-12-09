@@ -21,7 +21,7 @@ describe("accesso anticipato", () => {
     expect((await a.inject({ method: "GET", url: "/api/regole" })).json().accesso_anticipato).toBe(true);
 
     const r = await a.inject({ method: "POST", url: "/api/auth/registrazione",
-      payload: { email: "beta-coach@corda.test", password: "password-lunga-3", nome: "Coach Beta", ruolo: "coach", nazionalita: "IT", lingue: ["it"], accetto_termini: true } });
+      payload: { email: "beta-coach@corda.test", password: "password-lunga-3", nome: "Coach Beta", ruolo: "coach", nazionalita: "IT", lingue: ["it"], irating: 2400, accetto_termini: true } });
     expect(r.statusCode).toBe(201);
     const tok = r.json().token;
     const C = (method: string, url: string, payload?: any) => a.inject({ method, url, payload, headers: { authorization: `Bearer ${tok}` } });
@@ -64,7 +64,7 @@ describe("accesso anticipato", () => {
   it("fuori dall'accesso anticipato servono i dati fiscali, e si possono dare dopo", async () => {
     const beta = await crea(true);
     const r = await beta.inject({ method: "POST", url: "/api/auth/registrazione",
-      payload: { email: "beta-coach2@corda.test", password: "password-lunga-3", nome: "Coach Beta Due", ruolo: "coach", nazionalita: "IT", lingue: ["it"], accetto_termini: true } });
+      payload: { email: "beta-coach2@corda.test", password: "password-lunga-3", nome: "Coach Beta Due", ruolo: "coach", nazionalita: "IT", lingue: ["it"], irating: 2400, accetto_termini: true } });
     const tok = r.json().token;
     const a = await crea(false);
     const C = (method: string, url: string, payload?: any) => a.inject({ method, url, payload, headers: { authorization: `Bearer ${tok}` } });
@@ -100,7 +100,7 @@ describe("avviso registrazioni", () => {
       payload: { email: "capo@corda.test", password: "password-lunga-3", nome: "Capo", ruolo: "pilota", accetto_termini: true } });
     await db.query("update utente set ruoli = array_append(ruoli, 'admin') where id = $1", [adm.json().utente.id]);
     await a.inject({ method: "POST", url: "/api/auth/registrazione",
-      payload: { email: "nuovo-coach@corda.test", password: "password-lunga-3", nome: "Anna Veloce", ruolo: "coach", nazionalita: "IT", lingue: ["it"], accetto_termini: true } });
+      payload: { email: "nuovo-coach@corda.test", password: "password-lunga-3", nome: "Anna Veloce", ruolo: "coach", nazionalita: "IT", lingue: ["it"], irating: 2400, accetto_termini: true } });
     const posta: Email[] = [];
     await inviaNotifiche(db, async (e) => { posta.push(e); }, "https://corda.test", 500);
     const mie = posta.filter((e) => e.a === "capo@corda.test");
@@ -144,7 +144,7 @@ describe("nazionalità e lingue del coach", () => {
     const s = await scenario(a, db);
     const reg = (extra: any) => a.inject({ method: "POST", url: "/api/auth/registrazione",
       payload: { email: `lingue-${Math.random().toString(36).slice(2, 8)}@corda.test`, password: "password-lunga-3", nome: "Coach Lingue",
-        ruolo: "coach", accetto_termini: true, ...extra } });
+        ruolo: "coach", accetto_termini: true, irating: 2100, ...extra } });
     // senza nazionalità o senza lingue: rifiutato con un messaggio che dice cosa fare
     const senza = await reg({ lingue: ["en"] });
     expect(senza.statusCode).toBe(400);
@@ -173,5 +173,44 @@ describe("nazionalità e lingue del coach", () => {
     expect((await C("PUT", "/api/coach-area/profilo", { lingue: [] })).statusCode).toBe(400);
     await C("PUT", "/api/coach-area/profilo", { lingue: ["fr"], nazionalita: "FR" });
     expect((await C("GET", "/api/coach-area/profilo")).json()).toMatchObject({ nazionalita: "FR", lingue: ["fr"] });
+  });
+});
+
+describe("iRating del coach", () => {
+  it("obbligatorio alla registrazione, aggiornabile, ordina il catalogo", async () => {
+    const a = await crea(true);
+    const s = await scenario(a, db);
+    const reg = (extra: any) => a.inject({ method: "POST", url: "/api/auth/registrazione",
+      payload: { email: `ir-${Math.random().toString(36).slice(2, 8)}@corda.test`, password: "password-lunga-3", nome: "Coach iR",
+        ruolo: "coach", accetto_termini: true, nazionalita: "IT", lingue: ["it"], ...extra } });
+    const senza = await reg({});
+    expect(senza.statusCode).toBe(400);
+    expect(senza.json().errore.codice).toBe("profilo_coach_incompleto");
+    expect((await reg({ irating: 0 })).statusCode).toBe(400);
+    expect((await reg({ irating: 20000 })).statusCode).toBe(400);
+    expect((await reg({ irating: "alto" })).statusCode).toBe(400);
+    const ok = await reg({ irating: 14900 });
+    expect(ok.statusCode).toBe(201);
+    const id = ok.json().utente.id;
+    await db.query("update profilo_coach set candidatura = 'approvata' where utente_id = $1", [id]);
+    const C = (method: string, url: string, payload?: any) =>
+      a.inject({ method, url, payload, headers: { authorization: `Bearer ${ok.json().token}` } });
+    const p0 = (await C("GET", "/api/coach-area/profilo")).json();
+    expect(p0.irating).toBe(14900);
+    expect(p0.irating_aggiornato_il).toBeTruthy();
+    // il catalogo mette per primo l'iRating più alto
+    const tutti = (await s.P("GET", "/api/coach")).body;
+    expect(tutti[0]).toMatchObject({ id, irating: 14900 });
+    expect((await s.P("GET", `/api/coach/${id}`)).body).toMatchObject({ irating: 14900 });
+    // aggiornarlo cambia la data; salvare altro no
+    await db.query("update profilo_coach set irating_aggiornato_il = now() - interval '30 days' where utente_id = $1", [id]);
+    await C("PUT", "/api/coach-area/profilo", { bio: "ciao" });
+    const p1 = (await C("GET", "/api/coach-area/profilo")).json();
+    expect(new Date(p1.irating_aggiornato_il).getTime()).toBeLessThan(Date.now() - 86400e3);
+    expect((await C("PUT", "/api/coach-area/profilo", { irating: 16000 })).statusCode).toBe(400);
+    await C("PUT", "/api/coach-area/profilo", { irating: 3200 });
+    const p2 = (await C("GET", "/api/coach-area/profilo")).json();
+    expect(p2.irating).toBe(3200);
+    expect(new Date(p2.irating_aggiornato_il).getTime()).toBeGreaterThan(Date.now() - 60e3);
   });
 });

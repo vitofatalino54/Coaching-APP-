@@ -105,7 +105,7 @@ const IT = (): Record<ChiaveDoc, Doc> => ({
       { h: "Quali dati trattiamo", p: [
         "• Dati dell'account: nome, email, password (conservata solo in forma cifrata e non leggibile), lingua e fuso orario.",
         "• Profilo del pilota: categoria, vetture, obiettivi, fasce orarie preferite e le informazioni che scegli di condividere con i coach.",
-        "• Profilo del coach: dati pubblici del profilo (presentazione, vetture, nazionalità e lingue in cui fa coaching, visibili ai piloti) e dati fiscali (nome fiscale, codice fiscale, partita IVA se presente, indirizzo, paese), necessari per i pagamenti. Durante l'accesso anticipato i dati fiscali si chiedono solo al lancio.",
+        "• Profilo del coach: dati pubblici del profilo (presentazione, vetture, iRating indicato dal coach e data dell'ultimo aggiornamento, nazionalità e lingue in cui fa coaching, visibili ai piloti) e dati fiscali (nome fiscale, codice fiscale, partita IVA se presente, indirizzo, paese), necessari per i pagamenti. Durante l'accesso anticipato i dati fiscali si chiedono solo al lancio.",
         "• Lista d'attesa: l'email che lasci con «Avvisami all'apertura», usata solo per un'unica email quando aprono le prenotazioni.",
         "• Acquisti, ore, sessioni, cancellazioni, rimborsi e contestazioni.",
         "• Messaggi in chat, note, post, immagini e file caricati sulla piattaforma.",
@@ -277,7 +277,7 @@ const EN = (): Record<ChiaveDoc, Doc> => ({
       { h: "Data we process", p: [
         "• Account: name, email, password (stored only as a non-reversible hash), language and time zone.",
         "• Driver profile: category, cars, goals, preferred time slots and anything you choose to share with coaches.",
-        "• Coach profile: public profile data (bio, cars, nationality and coaching languages, visible to drivers) and tax details (legal name, tax code, VAT number if any, address, country), needed for payouts. During early access tax details are only requested at launch.",
+        "• Coach profile: public profile data (bio, cars, iRating entered by the coach and date of its last update, nationality and coaching languages, visible to drivers) and tax details (legal name, tax code, VAT number if any, address, country), needed for payouts. During early access tax details are only requested at launch.",
         "• Waiting list: the email you leave with “Notify me at launch”, used only for a single email when bookings open.",
         "• Purchases, hours, sessions, cancellations, refunds and disputes.",
         "• Chat messages, notes, posts, images and files uploaded to the platform.",

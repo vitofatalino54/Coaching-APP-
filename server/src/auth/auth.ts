@@ -45,6 +45,7 @@ export const LINGUE_COACHING = ["it", "en", "es", "fr", "de", "pt", "nl", "pl", 
 export const LingueCoaching = z.array(z.enum(LINGUE_COACHING)).min(1).max(10)
   .transform((l) => [...new Set(l)]);
 export const Nazionalita = z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "nazionalità non valida");
+export const IRatingCoach = z.number().int().min(1, "iRating non valido").max(15000, "iRating non valido");
 
 export const Registrazione = z.object({
   email: Email,
@@ -58,6 +59,8 @@ export const Registrazione = z.object({
   // mostrano ai piloti e servono al filtro per lingua
   nazionalita: Nazionalita.optional(),
   lingue: LingueCoaching.optional(),
+  // solo coach, obbligatorio per il coach: il livello su cui i piloti scelgono
+  irating: IRatingCoach.optional(),
   // obbligatorio: senza accettazione di Termini e Privacy non si crea l'account
   accetto_termini: z.literal(true, { message: "per registrarti devi accettare i Termini di servizio e aver letto l'Informativa privacy" }),
 });
@@ -93,10 +96,11 @@ export async function registra(db: Db, input: z.infer<typeof Registrazione>) {
     } else {
       const f = input.fiscale;
       await tx.query(
-        `insert into profilo_coach (utente_id, nome_fiscale, codice_fiscale, partita_iva, indirizzo, paese, nazionalita, lingue)
-         values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        `insert into profilo_coach (utente_id, nome_fiscale, codice_fiscale, partita_iva, indirizzo, paese, nazionalita, lingue,
+           irating, irating_aggiornato_il)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9, case when $9::int is null then null else now() end)`,
         [id, f?.nome_fiscale ?? null, f?.codice_fiscale ?? null, f?.partita_iva ?? null, f?.indirizzo ?? null, f?.paese ?? null,
-          input.nazionalita ?? null, input.lingue ?? []],
+          input.nazionalita ?? null, input.lingue ?? [], input.irating ?? null],
       );
     }
     return { utenteId: id, token: await creaSessione(tx, id) };

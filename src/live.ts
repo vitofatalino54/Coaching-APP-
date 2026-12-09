@@ -9,7 +9,7 @@ export const oraLocale = (d: Date) => `${due(d.getHours())}:${due(d.getMinutes()
 const numeroDa = (id: string) => String((parseInt(id.replace(/-/g, "").slice(0, 6), 16) % 89) + 10);
 
 export type CoachServer = {
-  id: string; nome: string; bio: string; vetture: string[]; lingue: string[]; nazionalita?: string | null; fascia_dichiarata: string | null; fuso?: string;
+  id: string; nome: string; bio: string; vetture: string[]; lingue: string[]; nazionalita?: string | null; fascia_dichiarata: string | null; fuso?: string; irating?: number | null; irating_aggiornato_il?: string | null;
   offerte: Array<{ id: string; nome: string; ore: number; prezzo_cents: number; valuta: string }> | null;
 };
 
@@ -21,11 +21,11 @@ export function adattaCoach(c: CoachServer) {
   const orari = offerte.map((o) => o.prezzo / o.ore);
   return {
     id: c.id, live: true, numero: numeroDa(c.id), foto: null, nome: c.nome, cat: ["coperte"], tag: c.nome.toLowerCase().replace(/[^a-z]/g, "").slice(0, 8),
-    lic: "—", ir: 0, prezzo: orari.length ? Math.round(Math.min(...orari)) : 0, fasciaDichiarata: c.fascia_dichiarata || "b2",
+    lic: "—", ir: c.irating || 0, prezzo: orari.length ? Math.round(Math.min(...orari)) : 0, fasciaDichiarata: c.fascia_dichiarata || "b2",
     auto: c.vetture || [], spec: [], obiettivi: [], irMed: 0, gg: 0, tracciati: 0, agg: "",
     fasce: { b1: null, b2: null, b3: null, b4: null }, curva: [] as number[], start: 0, patto: null,
     bio: c.bio || "", metodo: [] as string[], offerte, fuso: c.fuso || "Europe/Rome", fasceOrarie: [] as string[],
-    slots: [] as string[], rec: [] as any[], lingue: c.lingue || [], naz: c.nazionalita || null,
+    slots: [] as string[], rec: [] as any[], lingue: c.lingue || [], naz: c.nazionalita || null, irAgg: c.irating_aggiornato_il || null,
   };
 }
 

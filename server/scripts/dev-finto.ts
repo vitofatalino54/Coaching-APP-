@@ -97,7 +97,7 @@ if (process.argv.includes("--semina")) {
     if (r.statusCode !== 201) { if (r.statusCode === 409) return null; throw new Error(r.body); }
     return r.json() as { token: string; utente: { id: string } };
   };
-  const coach = await reg({ email: "coach@corda.local", password: "password-coach-1", nome: "Marco Bertolini", ruolo: "coach", nazionalita: "IT", lingue: ["it", "en"],
+  const coach = await reg({ email: "coach@corda.local", password: "password-coach-1", nome: "Marco Bertolini", ruolo: "coach", nazionalita: "IT", lingue: ["it", "en"], irating: 3150,
     fiscale: { nome_fiscale: "Marco Bertolini", codice_fiscale: "BRTMRC80A01H501Z", indirizzo: { via: "Via Roma 1", citta: "Roma", cap: "00100" }, paese: "IT" } });
   if (coach) {
     await db.query("update profilo_coach set candidatura = 'approvata', bio = $2, vetture = $3, lingue = $4, fascia_dichiarata = 'b3' where utente_id = $1",
