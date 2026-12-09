@@ -1618,6 +1618,12 @@ export const EN: Record<string, string> = {
   "1ª sessione di coaching": "1st coaching session",
   "30 giorni prima": "30 days before",
   "30 giorni dopo": "30 days after",
+  "Esempio di sessione live: il coach segue la telemetria dell'allievo in tempo reale, la confronta con il proprio giro e gli dice dove frenare.": "Example of a live session: the coach follows the student's telemetry in real time, compares it with their own lap and tells them where to brake.",
+  "Giro": "Lap",
+  "Gas": "Throttle",
+  "Freno": "Brake",
+  "Hai frenato 10 metri troppo presto: aspetta il cartello dei 100.": "You braked 10 metres too early: wait for the 100 board.",
+  "Giro del coach": "Coach's lap",
   "esempio": "example",
   "iRating": "iRating",
 };

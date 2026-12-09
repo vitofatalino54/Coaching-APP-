@@ -576,6 +576,34 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .irAnimMarcaEt[data-on="1"]{opacity:1}
 .irAnimPiede{display:flex;justify-content:space-between;font-size:11px;color:var(--grigio2);margin-top:6px}
 .irAnimEsempio{text-transform:uppercase;letter-spacing:.08em;font-size:10px;color:var(--grigio)}
+.liveAnim{display:flex;flex-direction:column;padding:10px 12px 8px;gap:6px}
+.liveTesta{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--grigio);white-space:nowrap}
+.livePunto{display:inline-flex;align-items:center;gap:5px;font-weight:700;letter-spacing:.08em;color:var(--distr2)}
+.livePunto::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--distr);animation:livePulsa 1.4s ease-in-out infinite}
+@keyframes livePulsa{50%{opacity:.25}}
+.liveTempo{color:var(--bianco);font-variant-numeric:tabular-nums}
+.liveDelta{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ambra);background:var(--ambraSoft);border-radius:3px;padding:2px 6px}
+.liveCorpo{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:38% 1fr;gap:8px}
+.liveMappa{background:var(--nero);border:1px solid var(--bordoTenue);border-radius:3px;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+.liveMappa svg{width:100%;height:100%}
+.liveMappaEt{position:absolute;left:6px;top:4px;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--grigio2)}
+.liveTele{display:grid;grid-template-rows:1fr 1fr;gap:6px;min-height:0;position:relative}
+.liveCanale{position:relative;background:var(--nero);border:1px solid var(--bordoTenue);border-radius:3px;min-height:0;overflow:hidden}
+.liveCanale svg{position:absolute;inset:0;width:100%;height:100%}
+.liveCanaleEt{position:absolute;left:6px;top:3px;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--grigio2);z-index:1}
+.liveRif{fill:none;stroke:var(--viola);stroke-width:1.5;stroke-dasharray:3 3;opacity:.8}
+.liveGas{fill:none;stroke:var(--verde);stroke-width:2;stroke-linejoin:round}
+.liveFreno{fill:none;stroke:var(--distr);stroke-width:2;stroke-linejoin:round}
+.liveCursore{stroke:var(--bianco);stroke-width:1;opacity:.5}
+.liveNota{position:absolute;right:4px;bottom:4px;max-width:58%;background:var(--nero3);border:1px solid var(--viola);border-radius:4px;padding:5px 8px;font-size:11px;line-height:1.3;color:var(--bianco);
+  opacity:0;transform:translateY(4px);transition:opacity .35s,transform .35s;z-index:2}
+.liveNota[data-on="1"]{opacity:1;transform:none}
+.liveNota b{color:var(--viola);margin-right:4px}
+.livePiede{display:flex;align-items:center;gap:12px;font-size:10.5px;color:var(--grigio2)}
+.liveLeg{display:inline-flex;align-items:center;gap:5px}
+.liveLeg i{display:inline-block;width:14px;height:0;border-top:2px solid var(--verde)}
+.liveLeg i.rif{border-top:2px dashed var(--viola)}
+.livePiede .irAnimEsempio{margin-left:auto}
 
 /* ---- home ----
    Il momento forte e' uno solo: la torre dei tempi nell'hero, coach
@@ -2054,6 +2082,147 @@ function AnimazioneIRating({ ratio = "4 / 3" }) {
   );
 }
 
+/* V03 — sessione live vista dal coach, disegnata nel sito (niente video):
+   mappa della pista con l'allievo che gira, gas e freno dell'allievo sopra
+   il giro di riferimento del coach, distacco che cresce in frenata e nota
+   del coach. Pista inventata, numeri di esempio. Si anima solo quando è
+   visibile; con "riduci movimento" resta ferma sul momento della nota. */
+const PISTA_V03 = (() => {
+  // tracciato inventato: punti di controllo lisciati (Catmull-Rom), poi
+  // ricampionati a passo costante così il puntino va a velocità regolare
+  const c = [[22,80],[58,84],[82,79],[90,66],[80,56],[62,58],[52,47],[58,34],[78,28],[86,17],[70,10],[40,13],[20,22],[12,40],[22,52],[16,66]];
+  const fitti = [[0, 0]].slice(0, 0);
+  for (let i = 0; i < c.length; i++) {
+    const p0 = c[(i - 1 + c.length) % c.length], p1 = c[i], p2 = c[(i + 1) % c.length], p3 = c[(i + 2) % c.length];
+    for (let k = 0; k < 20; k++) {
+      const q = k / 20, q2 = q * q, q3 = q2 * q;
+      const f = (a, b, d, e) => 0.5 * (2 * b + (d - a) * q + (2 * a - 5 * b + 4 * d - e) * q2 + (3 * b - a - 3 * d + e) * q3);
+      fitti.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  fitti.push(fitti[0]);
+  const lung = [0];
+  for (let i = 1; i < fitti.length; i++) lung.push(lung[i - 1] + Math.hypot(fitti[i][0] - fitti[i - 1][0], fitti[i][1] - fitti[i - 1][1]));
+  const tot = lung[lung.length - 1], out = [[0, 0]].slice(0, 0);
+  let j = 0;
+  for (let i = 0; i <= 240; i++) {
+    const d = (i / 240) * tot;
+    while (j < lung.length - 2 && lung[j + 1] < d) j++;
+    const r = (d - lung[j]) / (lung[j + 1] - lung[j] || 1);
+    out.push([fitti[j][0] + (fitti[j + 1][0] - fitti[j][0]) * r, fitti[j][1] + (fitti[j + 1][1] - fitti[j][1]) * r]);
+  }
+  return out;
+})();
+const ZONE_V03 = [0.14, 0.40, 0.66, 0.86];
+const frenoV03 = (u, rif) => {
+  let v = 0;
+  for (const c of ZONE_V03) {
+    const ini = rif ? c : c - 0.022, pic = ini + 0.008, fin = rif ? c + 0.05 : c + 0.068, alto = rif ? 1 : 0.78;
+    if (u >= ini && u <= pic) v = Math.max(v, alto * (u - ini) / (pic - ini));
+    else if (u > pic && u <= fin) v = Math.max(v, alto * (1 - (u - pic) / (fin - pic)));
+  }
+  return v;
+};
+const gasV03 = (u, rif) => {
+  let v = 1;
+  for (const c of ZONE_V03) {
+    const ini = rif ? c : c - 0.022, fin = rif ? c + 0.06 : c + 0.085, sale = rif ? 0.035 : 0.06;
+    if (u >= ini - 0.008 && u < ini) v = Math.min(v, (ini - u) / 0.008);
+    else if (u >= ini && u <= fin) v = 0;
+    else if (u > fin && u < fin + sale) v = Math.min(v, (u - fin) / sale);
+  }
+  return v;
+};
+const distaccoV03 = (u) => {
+  let d = 0;
+  ZONE_V03.forEach((c, i) => { const q = [0.09, 0.14, 0.08, 0.11][i]; d += q * Math.min(1, Math.max(0, (u - c + 0.022) / 0.1)); });
+  return d;
+};
+
+function AnimazioneSessione({ ratio = "4 / 3" }) {
+  const box = useRef(anyOf(null));
+  const [u, setU] = useState(0); // avanzamento del giro 0..1
+  useEffect(() => {
+    const ridotto = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (ridotto) { setU(0.3); return; }
+    let raf = 0, visibile = false, inizio = 0;
+    const GIRO = 10000;
+    const passo = (ora) => {
+      if (!inizio) inizio = ora;
+      setU(((ora - inizio) % GIRO) / GIRO);
+      if (visibile) raf = requestAnimationFrame(passo);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      visibile = e.isIntersecting;
+      cancelAnimationFrame(raf);
+      if (visibile) { inizio = 0; raf = requestAnimationFrame(passo); }
+    }, { threshold: 0.3 });
+    if (box.current) io.observe(box.current);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, []);
+
+  const W = 200, H = 60, N = 160;
+  const traccia = (f, fino) => {
+    const pts = [""].slice(0, 0);
+    const last = Math.max(1, Math.round(fino * N));
+    for (let i = 0; i <= last; i++) { const q = i / N; pts.push(`${(q * W).toFixed(1)},${(H - 6 - f(q) * (H - 20)).toFixed(1)}`); }
+    return "M" + pts.join(" L");
+  };
+  const pista = "M" + PISTA_V03.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" L") + " Z";
+  const [px, py] = PISTA_V03[Math.round(u * (PISTA_V03.length - 1))];
+  const secondi = 104.8 * u + distaccoV03(u);
+  const tempo = `${Math.floor(secondi / 60)}:${(secondi % 60).toFixed(1).padStart(4, "0")}`.replace(".", linguaCorrente() === "en" ? "." : ",");
+  const distacco = distaccoV03(u).toFixed(2).replace(".", linguaCorrente() === "en" ? "." : ",");
+  const nota = u >= 0.2 && u <= 0.4;
+  const cx = (u * W).toFixed(1);
+  return (
+    <div className="media liveAnim" ref={box} style={{ aspectRatio: ratio }}
+         role="img" aria-label={t("Esempio di sessione live: il coach segue la telemetria dell'allievo in tempo reale, la confronta con il proprio giro e gli dice dove frenare.")}>
+      <div className="liveTesta" aria-hidden="true">
+        <span className="livePunto">LIVE</span>
+        <span>{t("Giro")} 7</span>
+        <span className="liveTempo">{tempo}</span>
+        <span className="liveDelta">+{distacco} s</span>
+      </div>
+      <div className="liveCorpo" aria-hidden="true">
+        <div className="liveMappa">
+          <span className="liveMappaEt">{t("Pista")}</span>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
+            <path d={pista} fill="none" stroke="var(--bordoForte)" strokeWidth="5" strokeLinejoin="round" />
+            <path d={pista} fill="none" stroke="var(--nero3)" strokeWidth="2.5" strokeLinejoin="round" />
+            <line x1={PISTA_V03[0][0]} x2={PISTA_V03[0][0]} y1={PISTA_V03[0][1] - 4} y2={PISTA_V03[0][1] + 4} stroke="var(--bianco)" strokeWidth="1.2" />
+            <circle cx={px} cy={py} r="4.2" fill="var(--verde)" stroke="var(--nero)" strokeWidth="1.5" />
+          </svg>
+        </div>
+        <div className="liveTele">
+          <div className="liveCanale">
+            <span className="liveCanaleEt">{t("Gas")}</span>
+            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+              <path d={traccia((q) => gasV03(q, true), 1)} className="liveRif" vectorEffect="non-scaling-stroke" />
+              <path d={traccia((q) => gasV03(q, false), u)} className="liveGas" vectorEffect="non-scaling-stroke" />
+              <line x1={cx} x2={cx} y1="0" y2={H} className="liveCursore" vectorEffect="non-scaling-stroke" />
+            </svg>
+          </div>
+          <div className="liveCanale">
+            <span className="liveCanaleEt">{t("Freno")}</span>
+            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+              <path d={traccia((q) => frenoV03(q, true), 1)} className="liveRif" vectorEffect="non-scaling-stroke" />
+              <path d={traccia((q) => frenoV03(q, false), u)} className="liveFreno" vectorEffect="non-scaling-stroke" />
+              <line x1={cx} x2={cx} y1="0" y2={H} className="liveCursore" vectorEffect="non-scaling-stroke" />
+            </svg>
+          </div>
+          <div className="liveNota" data-on={nota ? "1" : "0"}><b>{t("Coach")}</b>{t("Hai frenato 10 metri troppo presto: aspetta il cartello dei 100.")}</div>
+        </div>
+      </div>
+      <div className="livePiede" aria-hidden="true">
+        <span className="liveLeg"><i />{t("Allievo")}</span>
+        <span className="liveLeg"><i className="rif" />{t("Giro del coach")}</span>
+        <span className="irAnimEsempio">{t("esempio")}</span>
+      </div>
+    </div>
+  );
+}
+
 function Spark({ curva, start, w = 110, h = 36 }) {
   const min = Math.min(...curva), max = Math.max(...curva);
   const pts = curva.map((v, i) => {
@@ -2218,7 +2387,7 @@ function Home({ vaiLogin, vaiCandidatura }) {
             </div>
             <div className="passo">
               <div className="num">02</div>
-              <Media id="V03" ratio="4 / 3" nota={t("Sessione live: schermo del coach con telemetria e onboard dell'allievo.")} />
+              <AnimazioneSessione ratio="4 / 3" />
               <h3>{t("Prima sessione live")}</h3>
               <p>{t("Un'ora in pista insieme, su linee e telemetria. Il pagamento resta in deposito fino a 24 ore dopo: se il coach non si presenta, torna a te.")}</p>
             </div>
