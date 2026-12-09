@@ -2070,7 +2070,7 @@ function AnimazioneIRating({ ratio = "4 / 3" }) {
   const fine = p >= 1;
   return (
     <div className="media irAnim" ref={box} style={{ aspectRatio: ratio }}
-         role="img" aria-label={t("Esempio: iRating da {0} a {1} nei 30 giorni dopo la prima sessione di coaching.", migliaia(CURVA_V04[30]), migliaia(CURVA_V04[60]))}>
+         role="img" aria-label={t("Esempio: iRating da {0} a {1} nell'anno dopo la prima sessione di coaching.", migliaia(CURVA_V04[30]), migliaia(CURVA_V04[60]))}>
       <div className="irAnimTesta" aria-hidden="true">
         <div>
           <span className="irAnimEt">{t("iRating")}</span>
@@ -2091,7 +2091,7 @@ function AnimazioneIRating({ ratio = "4 / 3" }) {
         <path d={linea} className="irAnimLinea" vectorEffect="non-scaling-stroke" />
       </svg>
       <span className="irAnimMarcaEt" data-on={dopoMarcatore ? "1" : "0"} style={{ left: `${(x(30) / W) * 100}%` }} aria-hidden="true">{t("1ª sessione di coaching")}</span>
-      <div className="irAnimPiede" aria-hidden="true"><span>{t("30 giorni prima")}</span><span className="irAnimEsempio">{t("esempio")}</span><span>{t("30 giorni dopo")}</span></div>
+      <div className="irAnimPiede" aria-hidden="true"><span>{t("30 giorni prima")}</span><span className="irAnimEsempio">{t("esempio")}</span><span>{t("1 anno dopo")}</span></div>
     </div>
   );
 }
