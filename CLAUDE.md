@@ -3,7 +3,7 @@
 Piattaforma che mette in contatto piloti di iRacing e coach: acquisto di pacchetti
 di ore, prenotazione delle sessioni, chat, materiali, pagamenti ai coach.
 
-- Sito: https://corda-sito.onrender.com (dominio comprato: cordaracingacademy.com, non ancora collegato al sito)
+- Sito: https://cordaracingacademy.com (dominio su Cloudflare collegato al sito statico `corda-sito`; resta raggiungibile anche https://corda-sito.onrender.com)
 - Front-end: React, tutto in `src/App.tsx`; traduzioni in `src/i18n-en.ts` (la chiave è il testo italiano)
 - Server: Fastify + Postgres in `server/`; test con `cd server && npx vitest run`
 - Deploy: Render (Blueprint `render.yaml`: `corda-api`, `corda-sito`, `corda-db`)

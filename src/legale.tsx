@@ -41,7 +41,7 @@ const IT = (): Record<ChiaveDoc, Doc> => ({
     breve: "Termini",
     sezioni: [
       { h: "1. Chi siamo", p: [
-        `CORDA Racing Academy (di seguito "CORDA") è una piattaforma online, raggiungibile all'indirizzo corda-sito.onrender.com, gestita da ${chi()}. Per qualsiasi comunicazione: ${T.email}.`,
+        `CORDA Racing Academy (di seguito "CORDA") è una piattaforma online, raggiungibile all'indirizzo cordaracingacademy.com, gestita da ${chi()}. Per qualsiasi comunicazione: ${T.email}.`,
         "Questi Termini regolano l'uso della piattaforma da parte dei piloti (chi acquista ore di coaching) e dei coach (chi le offre). Registrandoti dichiari di averli letti e accettati.",
       ] },
       { h: "2. Cosa fa CORDA", p: [
@@ -213,7 +213,7 @@ const EN = (): Record<ChiaveDoc, Doc> => ({
     breve: "Terms",
     sezioni: [
       { h: "1. Who we are", p: [
-        `CORDA Racing Academy ("CORDA") is an online platform at corda-sito.onrender.com, operated by ${who()}. Contact: ${T.email}.`,
+        `CORDA Racing Academy ("CORDA") is an online platform at cordaracingacademy.com, operated by ${who()}. Contact: ${T.email}.`,
         "These Terms govern the use of the platform by drivers (who buy coaching hours) and coaches (who offer them). By signing up you confirm you have read and accepted them. The Italian version prevails in case of discrepancy.",
       ] },
       { h: "2. What CORDA does", p: [

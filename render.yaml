@@ -29,10 +29,13 @@ services:
         fromDatabase:
           name: corda-db
           property: connectionString
+      # indirizzo pubblico del sito: link nelle email e ritorno da Stripe
       - key: APP_URL
-        value: "https://corda-sito.onrender.com"
+        value: "https://cordaracingacademy.com"
+      # da dove il browser può chiamare il server: dominio nuovo, www e il
+      # vecchio indirizzo di Render (che continua a funzionare)
       - key: CORS_ORIGINS
-        value: "https://corda-sito.onrender.com"
+        value: "https://cordaracingacademy.com,https://www.cordaracingacademy.com,https://corda-sito.onrender.com"
       - key: TRUST_PROXY
         value: "true"
       - key: LAVORI_INTERNI
