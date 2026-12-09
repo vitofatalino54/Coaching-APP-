@@ -97,11 +97,11 @@ if (process.argv.includes("--semina")) {
     if (r.statusCode !== 201) { if (r.statusCode === 409) return null; throw new Error(r.body); }
     return r.json() as { token: string; utente: { id: string } };
   };
-  const coach = await reg({ email: "coach@corda.local", password: "password-coach-1", nome: "Marco Bertolini", ruolo: "coach",
+  const coach = await reg({ email: "coach@corda.local", password: "password-coach-1", nome: "Marco Bertolini", ruolo: "coach", nazionalita: "IT", lingue: ["it", "en"],
     fiscale: { nome_fiscale: "Marco Bertolini", codice_fiscale: "BRTMRC80A01H501Z", indirizzo: { via: "Via Roma 1", citta: "Roma", cap: "00100" }, paese: "IT" } });
   if (coach) {
     await db.query("update profilo_coach set candidatura = 'approvata', bio = $2, vetture = $3, lingue = $4, fascia_dichiarata = 'b3' where utente_id = $1",
-      [coach.utente.id, "Ex pilota GT, lavoro su staccate e gestione gomme.", ["Porsche 911 GT3 R", "BMW M4 GT3"], ["Italiano", "Inglese"]]);
+      [coach.utente.id, "Ex pilota GT, lavoro su staccate e gestione gomme.", ["Porsche 911 GT3 R", "BMW M4 GT3"], ["it", "en"]]);
     const C = (method: string, url: string, payload?: any) => app.inject({ method: method as any, url, payload, headers: { authorization: `Bearer ${coach.token}` } });
     for (const [nome, ore, prezzo] of [["Pacchetto prova", 4, 17000], ["Pacchetto stagione", 8, 32000], ["Percorso completo", 12, 45600]] as const)
       await C("POST", "/api/coach-area/offerte", { nome, ore, prezzo_cents: prezzo });

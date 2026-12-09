@@ -33,6 +33,7 @@ Ultimo aggiornamento: 9 dicembre 2026
 | 6 | **Caricamenti interrotti** | Pulizia notturna dei file rimasti "in caricamento" da più di 24 ore | Sviluppo | 0 |
 | 7 | **Supporto** | Guida e FAQ più complete; avviso anti-aggiramento in chat | Sviluppo | Meno email a info@ |
 | 7b | ~~iRating dichiarato e targa~~ | Fatto: il pilota scrive iRating e licenza (il coach li vede come «dichiarato»); numero di gara e banda sono salvati sul server, il coach vede la stessa targa. La foto resta solo sul dispositivo | Sviluppo | 0 |
+| 7c | ~~Nazionalità e lingue del coach~~ | Fatto: obbligatorie alla registrazione (codici ISO, elenco fisso di lingue), mostrate su card e scheda coach, filtro «Lingua del coach» nella ricerca. I coach registrati prima vedono un avviso in home finché non le indicano | Sviluppo | 0 |
 | 8 | **Verifica dei coach** | Controllo automatico di licenza e iRating via API iRacing, quando iRacing riapre le registrazioni OAuth | Sviluppo | 0 |
 
 ## Restano manuali (per scelta)

@@ -38,6 +38,14 @@ export const DatiFiscali = z.object({
   paese: z.string().trim().toUpperCase().length(2),
 });
 
+/* Lingue in cui un coach può fare coaching (ISO 639-1). La stessa lista è in
+   src/App.tsx (LINGUE_COACH): se si aggiunge una lingua, va aggiunta lì. */
+export const LINGUE_COACHING = ["it", "en", "es", "fr", "de", "pt", "nl", "pl", "hr", "sl", "cs", "hu", "ro", "el",
+  "sv", "da", "no", "fi", "tr", "ja"] as const;
+export const LingueCoaching = z.array(z.enum(LINGUE_COACHING)).min(1).max(10)
+  .transform((l) => [...new Set(l)]);
+export const Nazionalita = z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "nazionalità non valida");
+
 export const Registrazione = z.object({
   email: Email,
   password: Password,
@@ -46,6 +54,10 @@ export const Registrazione = z.object({
   lingua: z.enum(["it", "en"]).default("it"),
   fuso: Fuso.default("Europe/Rome"),
   fiscale: DatiFiscali.optional(),
+  // solo coach, e per il coach obbligatori (lo controlla la rotta): si
+  // mostrano ai piloti e servono al filtro per lingua
+  nazionalita: Nazionalita.optional(),
+  lingue: LingueCoaching.optional(),
   // obbligatorio: senza accettazione di Termini e Privacy non si crea l'account
   accetto_termini: z.literal(true, { message: "per registrarti devi accettare i Termini di servizio e aver letto l'Informativa privacy" }),
 });
@@ -63,7 +75,7 @@ async function creaSessione(q: Q, utenteId: string) {
 
 /* Versione corrente dei documenti legali (data di pubblicazione). Va
    aggiornata insieme a src/legale.tsx quando i testi cambiano davvero. */
-export const TERMINI_VERSIONE = "2026-12-08";
+export const TERMINI_VERSIONE = "2026-12-09";
 
 export async function registra(db: Db, input: z.infer<typeof Registrazione>) {
   const password_hash = await hash(input.password, ARGON);
@@ -81,9 +93,10 @@ export async function registra(db: Db, input: z.infer<typeof Registrazione>) {
     } else {
       const f = input.fiscale;
       await tx.query(
-        `insert into profilo_coach (utente_id, nome_fiscale, codice_fiscale, partita_iva, indirizzo, paese)
-         values ($1,$2,$3,$4,$5,$6)`,
-        [id, f?.nome_fiscale ?? null, f?.codice_fiscale ?? null, f?.partita_iva ?? null, f?.indirizzo ?? null, f?.paese ?? null],
+        `insert into profilo_coach (utente_id, nome_fiscale, codice_fiscale, partita_iva, indirizzo, paese, nazionalita, lingue)
+         values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [id, f?.nome_fiscale ?? null, f?.codice_fiscale ?? null, f?.partita_iva ?? null, f?.indirizzo ?? null, f?.paese ?? null,
+          input.nazionalita ?? null, input.lingue ?? []],
       );
     }
     return { utenteId: id, token: await creaSessione(tx, id) };

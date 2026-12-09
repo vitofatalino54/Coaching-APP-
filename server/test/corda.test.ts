@@ -68,7 +68,7 @@ describe("autenticazione e ruoli", () => {
 
   it("il coach deve dare i dati fiscali alla registrazione", async () => {
     const r = await app.inject({ method: "POST", url: "/api/auth/registrazione",
-      payload: { email: "c2@corda.test", password: "password-lunga-3", nome: "Coach Senza Dati", ruolo: "coach", accetto_termini: true } });
+      payload: { email: "c2@corda.test", password: "password-lunga-3", nome: "Coach Senza Dati", ruolo: "coach", nazionalita: "IT", lingue: ["it"], accetto_termini: true } });
     expect(r.statusCode).toBe(400);
     expect(JSON.stringify(r.json())).toContain("fiscale");
   });

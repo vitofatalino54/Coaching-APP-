@@ -61,6 +61,7 @@ const FASCE_FRASE = {
 
 const COACHES = [
   {
+    naz: "IT", lingue: ["it", "en"],
     id: 1, numero: "14", foto: null, nome: "Marco Bertolini", cat: ["coperte"], tag: "vela", lic: "A", ir: 4820, prezzo: 45, fasciaDichiarata: "b2",
     auto: ["Ferrari 296 GT3", "Lamborghini Huracán GT3 EVO"], spec: ["Trail braking", "Qualifica"],
     obiettivi: ["frenata", "qualifica"], irMed: 412, gg: 30, tracciati: 14, agg: "6 ore fa",
@@ -77,6 +78,7 @@ const COACHES = [
       txt: "Mi ha smontato la staccata della prima variante e ricostruita in due sessioni." }],
   },
   {
+    naz: "HR", lingue: ["hr", "en", "it"],
     id: 2, numero: "27", foto: null, nome: "Elena Kovač", cat: ["coperte"], tag: "kovi", lic: "A", ir: 5610, prezzo: 60, fasciaDichiarata: "b3",
     auto: ["Porsche 911 GT3 R (992)", "BMW M4 GT3 EVO"], spec: ["Race craft", "Traffico"],
     obiettivi: ["attacco_difesa", "passo_gara"], irMed: 508, gg: 34, tracciati: 11, agg: "2 ore fa",
@@ -93,6 +95,7 @@ const COACHES = [
       txt: "Ho smesso di buttare via gare al primo giro. Sembra poco, vale mezzo campionato." }],
   },
   {
+    naz: "IT", lingue: ["it"],
     id: 3, numero: "08", foto: null, nome: "Davide Sanna", cat: ["coperte"], tag: "sanna_dvd", lic: "B", ir: 3240, prezzo: 35, fasciaDichiarata: "b1",
     auto: ["Lamborghini Huracán GT3 EVO", "Audi R8 LMS EVO II GT3"], spec: ["Setup", "Gomme"],
     obiettivi: ["setup", "gomme"], irMed: 260, gg: 28, tracciati: 22, agg: "1 giorno fa",
@@ -109,6 +112,7 @@ const COACHES = [
       txt: "Due sessioni e ho capito che il problema era il differenziale, non il posteriore." }],
   },
   {
+    naz: "IT", lingue: ["it", "es"],
     id: 4, numero: "31", foto: null, nome: "Giulia Ferraro", cat: ["coperte"], tag: "giu_f", lic: "B", ir: 2880, prezzo: 25, fasciaDichiarata: "b1",
     auto: ["Ferrari 296 GT3"], spec: ["Fondamentali", "Licenza D"],
     obiettivi: ["traiettorie", "frenata"], irMed: 640, gg: 26, tracciati: 19, agg: "4 ore fa",
@@ -125,6 +129,7 @@ const COACHES = [
       txt: "Ero fermo in D da sei mesi. In cinque settimane sono passato in C." }],
   },
   {
+    naz: "GB", lingue: ["en"],
     id: 5, numero: "52", foto: null, nome: "Tom Reeves", cat: ["coperte"], tag: "reeves", lic: "A", ir: 6110, prezzo: 70, fasciaDichiarata: "b4",
     auto: ["Acura ARX-06 GTP", "Mercedes-AMG GT3 2020", "BMW M4 GT3 EVO"], spec: ["Endurance", "Ritmo di stint"],
     obiettivi: ["passo_gara", "strategia"], irMed: 300, gg: 40, tracciati: 9, agg: "8 ore fa",
@@ -141,6 +146,7 @@ const COACHES = [
       txt: "Ci ha riscritto le procedure di pit. Finita la 12h senza un danno." }],
   },
   {
+    naz: "FI", lingue: ["fi", "en", "sv"],
     id: 6, numero: "07", foto: null, nome: "Niko Aaltonen", cat: ["coperte"], tag: "aalto", lic: "A", ir: 7020, prezzo: 85, fasciaDichiarata: "b4",
     auto: ["Porsche 911 GT3 R (992)", "Mercedes-AMG GT3 2020"], spec: ["Qualifica", "Trail braking"],
     obiettivi: ["qualifica", "frenata"], irMed: 210, gg: 35, tracciati: 6, agg: "3 giorni fa",
@@ -157,6 +163,7 @@ const COACHES = [
       txt: "Tre curve, una sessione, quattro decimi. Caro, ma sa dove guardare." }],
   },
   {
+    naz: "IT", lingue: ["it", "en"],
     id: 7, numero: "19", foto: null, nome: "Andrea Pili", cat: ["scoperte"], tag: "pili_a", lic: "A", ir: 4180, prezzo: 40, fasciaDichiarata: "b1",
     auto: ["Dallara F3", "Super Formula Lights", "Ray FF1600"], spec: ["Monoposto", "Staccata"],
     obiettivi: ["frenata", "traiettorie"], irMed: 380, gg: 32, tracciati: 8, agg: "1 giorno fa",
@@ -397,6 +404,23 @@ const LINGUE = [
   { k: "it", l: "Italiano" }, { k: "en", l: "English" }, { k: "es", l: "Español" },
   { k: "de", l: "Deutsch" }, { k: "fr", l: "Français" },
 ];
+/* Nazionalità e lingue del coach: codici ISO, nomi dati dal browser nella
+   lingua del sito. LINGUE_COACH è la stessa lista del server
+   (LINGUE_COACHING in server/src/auth/auth.ts): si cambiano insieme. */
+const LINGUE_COACH = ["it", "en", "es", "fr", "de", "pt", "nl", "pl", "hr", "sl", "cs", "hu", "ro", "el",
+  "sv", "da", "no", "fi", "tr", "ja"];
+const PAESI = ["IT", "SM", "CH", "GB", "IE", "US", "CA", "ES", "FR", "DE", "AT", "PT", "NL", "BE", "LU", "PL", "CZ", "SK", "HU", "RO",
+  "HR", "SI", "RS", "BG", "GR", "SE", "NO", "DK", "FI", "EE", "LV", "LT", "TR", "MX", "BR", "AR", "CL", "AU", "NZ", "JP", "ZA"];
+const nomiIntl = (tipo) => { try { return new Intl.DisplayNames([linguaCorrente()], { type: tipo }); } catch { return null; } };
+const nomeLingua = (k) => { const n = nomiIntl("language")?.of(k) || k.toUpperCase(); return n.charAt(0).toUpperCase() + n.slice(1); };
+const nomePaese = (k) => (k && nomiIntl("region")?.of(k)) || k || "";
+const bandiera = (k) => (k && /^[A-Z]{2}$/.test(k) ? String.fromCodePoint(...[...k].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65)) : "");
+// "italiano e inglese" / "Italian and English": nomi come nel mezzo di una frase
+const elencoLingue = (lingue) => {
+  const nomi = (lingue || []).map((k) => nomiIntl("language")?.of(k) || k.toUpperCase());
+  try { return new (anyOf(Intl)).ListFormat([linguaCorrente()], { type: "conjunction" }).format(nomi); } catch { return nomi.join(", "); }
+};
+const ordinaLingue = () => ["it", "en", ...LINGUE_COACH.filter((k) => k !== "it" && k !== "en").sort((a, b) => nomeLingua(a).localeCompare(nomeLingua(b)))];
 const FUSI = ["Europe/Rome", "Europe/London", "America/New_York", "America/Los_Angeles", "Australia/Sydney"];
 // scarto in ore da UTC di ogni fuso — un solo valore fisso per fuso, niente
 // calendario delle date legali reali: basta a mostrare "orario del coach"
@@ -844,6 +868,9 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
 .cctop{display:flex;gap:12px;align-items:center}
 .ccnome{font-family:var(--fT);font-weight:700;font-size:18px}
 .ccsub{font-family:var(--fT);font-size:11.5px;color:var(--grigio2)}
+.ccLingue{display:block}
+.ccLingue b{font-weight:600;color:var(--grigio)}
+.schedaNome .schedaLingue{margin-top:4px}
 .ccmetr{display:flex;align-items:flex-end;gap:14px;margin-top:16px}
 .ccbig{font-family:var(--fT);font-weight:800;font-size:30px;color:var(--blu2);letter-spacing:-.02em;line-height:1}
 .ccsm{font-family:var(--fT);font-size:11px;color:var(--grigio2);line-height:1.5}
@@ -1780,6 +1807,39 @@ const anyOf = (x) => x;
 // restringersi/andare a capo, mai la casella a stirarsi per riempire lo
 // spazio — la stessa regola CSS `.checkgrid input,.checkgrid label>span`
 // vale per ogni chiamante, presente o futuro, senza doverla ripetere.
+/* Riga "🇮🇹 Italia · Coaching in italiano e inglese" su card e scheda coach */
+function LingueCoach({ c, className = "ccsub" }) {
+  if (!c?.naz && !(c?.lingue || []).length) return null;
+  return (
+    <span className={`${className} ccLingue`}>
+      {c.naz && <><span aria-hidden="true">{bandiera(c.naz)}</span>{" "}{nomePaese(c.naz)}</>}
+      {c.naz && (c.lingue || []).length > 0 && " · "}
+      {(c.lingue || []).length > 0 && <>{t("Coaching in")}{" "}<b>{elencoLingue(c.lingue)}</b></>}
+    </span>
+  );
+}
+
+function ScegliPaese({ id, value, onChange }) {
+  const paesi = [...PAESI].sort((a, b) => nomePaese(a).localeCompare(nomePaese(b)));
+  return (
+    <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{t("Seleziona…")}</option>
+      {paesi.map((k) => <option key={k} value={k}>{bandiera(k)} {nomePaese(k)}</option>)}
+    </select>
+  );
+}
+
+function ScegliLingue({ id, value, onChange }) {
+  const cambia = (k) => onChange(value.includes(k) ? value.filter((x) => x !== k) : [...value, k]);
+  return (
+    <div className="checkgrid checkLista" id={id} role="group">
+      {ordinaLingue().map((k) => (
+        <OpzioneCheck key={k} checked={value.includes(k)} onChange={() => cambia(k)}>{nomeLingua(k)}</OpzioneCheck>
+      ))}
+    </div>
+  );
+}
+
 function OpzioneCheck({ checked, disabled = false, onChange, children }) {
   return (
     <label className="opz">
@@ -3160,14 +3220,17 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
   const [obi, setObi] = useState(OBIETTIVI.map((o) => o.k).slice(0, 0));
   const [prezzoMin, setPrezzoMin] = useState(PREZZO_MIN);
   const [prezzoMax, setPrezzoMax] = useState(PREZZO_MAX);
+  const [lingua, setLingua] = useState("");
+  // solo le lingue che almeno un coach parla: niente opzioni che danno zero risultati
+  const lingueDisponibili = ordinaLingue().filter((k) => COACHES.some((c) => (c.lingue || []).includes(k)));
 
   const cambiaCat = (k) => { setCat(k); setAuto(TUTTE); setSerieId(""); };
   const cambiaSerie = (id) => { setSerieId(id); setAuto(TUTTE); };
   const cambiaStagione = (k) => { setStagioneK(k); setSerieId(""); setAuto(TUTTE); };
   const filtriAttivi = cat !== "tutte" || auto !== TUTTE || serieId !== "" || obi.length > 0 ||
-    prezzoMin !== PREZZO_MIN || prezzoMax !== PREZZO_MAX;
+    prezzoMin !== PREZZO_MIN || prezzoMax !== PREZZO_MAX || lingua !== "";
   const azzeraFiltri = () => {
-    setCat("tutte"); setAuto(TUTTE); setSerieId(""); setObi([]); setPrezzoMin(PREZZO_MIN); setPrezzoMax(PREZZO_MAX);
+    setCat("tutte"); setAuto(TUTTE); setSerieId(""); setObi([]); setPrezzoMin(PREZZO_MIN); setPrezzoMax(PREZZO_MAX); setLingua("");
   };
 
   const cambiaPrezzoMin = (v) => setPrezzoMin(Math.min(v, prezzoMax - 1));
@@ -3188,6 +3251,7 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
                    (auto === TUTTE || c.auto.includes(auto)) &&
                    (!serie || c.auto.some((a) => serie.auto.includes(a))) &&
                    (obi.length === 0 || obi.some((o) => c.obiettivi.includes(o))) &&
+                   (!lingua || (c.lingue || []).includes(lingua)) &&
                    (c.prezzo >= prezzoMin && c.prezzo <= prezzoMax))
     .sort((a, b) => {
       // senza iR verificato non c'e' una fascia reale su cui ordinare: si
@@ -3233,6 +3297,13 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
             <label htmlFor="f0">{t("Categoria")}</label>
             <select id="f0" value={cat} onChange={(e) => cambiaCat(e.target.value)}>
               {CATEGORIE.map((k) => <option key={k.k} value={k.k}>{tr(k.l)}</option>)}
+            </select>
+          </div>
+          <div className="frow">
+            <label htmlFor="fl">{t("Lingua del coach")}</label>
+            <select id="fl" value={lingua} onChange={(e) => setLingua(e.target.value)}>
+              <option value="">{t("Tutte le lingue")}</option>
+              {lingueDisponibili.map((k) => <option key={k} value={k}>{nomeLingua(k)}</option>)}
             </select>
           </div>
           <div className="frow">
@@ -3313,6 +3384,7 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
                     <span className="ccCorpo">
                       <span className="ccnome">{tr(c.nome)}</span>
                       <span className="ccsub">{t("Licenza")}{" "}{tr(c.lic)} · {tr(c.ir.toLocaleString(locale()))}{" "}{t("iR ·")}{" "}{c.obiettivi.map((k) => OBIETTIVI.find((o) => o.k === k)?.l || k).map(tr).join(", ")}</span>
+                      <LingueCoach c={c} />
                       <span className={f ? "fit" : "fit no"}>
                         <span>{f ? <>{t("Con piloti come te")}{" "}<b className="mn">+{tr(f[0])}{" "}{t("iR in")}{" "}{tr(f[1])}{" "}{t("gg")}</b>, {tr(f[2])}{" "}{t("allievi")}</>
                            : iracingCollegato ? t("Nessun dato nella tua fascia") : t("Confronto nella tua fascia: collega iRacing")}</span>
@@ -3372,6 +3444,7 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
         <div className="schedaNome">
           <h1 className="paginaTitolo">{tr(c.nome)}</h1>
           <div className="ccsub">@{tr(c.tag)}{" "}{t("· licenza")}{" "}{tr(c.lic)} · {tr(c.ir.toLocaleString(locale()))}{" "}{t("iR ·")}{" "}{c.spec.map(tr).join(", ")}</div>
+          <LingueCoach c={c} className="ccsub schedaLingue" />
         </div>
         <div className="schedaAzioni">
           {iracingCollegato && <span className={`stato stato-${stato}`}>{tr(STATO_LABEL[stato])}</span>}
@@ -6747,7 +6820,7 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
       api("GET", "/api/coach-area/allievi"), api("GET", "/api/coach-area/stripe"),
     ]);
     setDati({ profilo, sessioni, allievi, stripe });
-    setProf({ bio: profilo.bio || "", vetture: (profilo.vetture || []).join(", "), lingue: (profilo.lingue || []).join(", "), fascia: profilo.fascia_dichiarata || "", link: profilo.link_sessione || "" });
+    setProf({ bio: profilo.bio || "", vetture: (profilo.vetture || []).join(", "), lingue: (profilo.lingue || []).filter((k) => LINGUE_COACH.includes(k)), naz: profilo.nazionalita || "", fascia: profilo.fascia_dichiarata || "", link: profilo.link_sessione || "" });
   });
   const caricaDisp = () => prova(async () => {
     const d = adattaDisponibilita(await api("GET", "/api/coach-area/disponibilita"));
@@ -6824,7 +6897,8 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
 
   const lista = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
   const salvaProfilo = () => prova(async () => {
-    await api("PUT", "/api/coach-area/profilo", { corpo: { bio: prof.bio, vetture: lista(prof.vetture), lingue: lista(prof.lingue), fascia_dichiarata: prof.fascia || null,
+    if (prof.lingue.length === 0) throw { cosa: t("Scegli almeno una lingua in cui fai coaching."), azione: t("Tocca le lingue che parli durante le sessioni, poi salva.") };
+    await api("PUT", "/api/coach-area/profilo", { corpo: { bio: prof.bio, vetture: lista(prof.vetture), lingue: prof.lingue, ...(prof.naz ? { nazionalita: prof.naz } : {}), fascia_dichiarata: prof.fascia || null,
       link_sessione: prof.link.trim() || null } });
     await caricaBase();
   }, t("Profilo salvato."));
@@ -6929,6 +7003,10 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
         <div className="notaBox ambra"><p><b>{t("Candidatura in revisione.")}</b>{" "}{ACCESSO_ANTICIPATO ? t("Il tuo profilo non è ancora visibile ai piloti: intanto puoi preparare presentazione, agenda e offerte.") : t("Il tuo profilo non è ancora visibile ai piloti: intanto puoi preparare agenda, offerte e verifica dei pagamenti.")}</p></div>
       )}
       <PrimiPassi area="coach" vai={(k) => { setVista(k); window.scrollTo(0, 0); }} />
+      {dati && (!dati.profilo.nazionalita || !(dati.profilo.lingue || []).length) && (
+        <div className="notaBox ambra"><p><b>{t("Indica nazionalità e lingue.")}</b>{" "}{t("I piloti cercano i coach anche per lingua: senza, il tuo profilo non compare in quelle ricerche.")}</p>
+          <button className="b b-ghost" style={{ marginTop: 8 }} onClick={() => setVista("profilo")}>{t("Vai al profilo")}</button></div>
+      )}
       {dati && !dati.profilo.link_sessione && !guidaVisibile && (
         <div className="notaBox ambra"><p><b>{t("Indica dove fai le sessioni.")}</b>{" "}{t("Aggiungi il link di Discord, Zoom o Google Meet: i piloti lo aprono da CORDA all'ora della sessione.")}</p>
           <button className="b b-ghost" style={{ marginTop: 8 }} onClick={() => setVista("profilo")}>{t("Vai al profilo")}</button></div>
@@ -7021,7 +7099,8 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
         <div style={{ marginBottom: 40 }}>
           <div className="campo"><label htmlFor="pbio">{t("Bio")}</label><textarea id="pbio" value={prof.bio} onChange={(e) => setProf({ ...prof, bio: e.target.value })} /></div>
           <div className="campo"><label htmlFor="pvet">{t("Vetture (separate da virgola)")}</label><input id="pvet" value={prof.vetture} onChange={(e) => setProf({ ...prof, vetture: e.target.value })} /></div>
-          <div className="campo"><label htmlFor="plin">{t("Lingue (separate da virgola)")}</label><input id="plin" value={prof.lingue} onChange={(e) => setProf({ ...prof, lingue: e.target.value })} /></div>
+          <div className="campo"><label htmlFor="pnaz">{t("Nazionalità")}</label><ScegliPaese id="pnaz" value={prof.naz} onChange={(v) => setProf({ ...prof, naz: v })} /></div>
+          <div className="campo"><label htmlFor="plin">{t("Lingue in cui fai coaching")}</label><ScegliLingue id="plin" value={prof.lingue} onChange={(v) => setProf({ ...prof, lingue: v })} /></div>
           <div className="campo"><label htmlFor="pfas">{t("Fascia di iRating a cui ti rivolgi")}</label>
             <select id="pfas" value={prof.fascia} onChange={(e) => setProf({ ...prof, fascia: e.target.value })}>
               <option value="">{t("Seleziona…")}</option><option value="b1">{t("Sotto 1.5k")}</option><option value="b2">1.5k – 2.5k</option>
@@ -8652,14 +8731,17 @@ function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
   const [erroreAcc, setErroreAcc] = useState(anyOf(null));
   const [invioAcc, setInvioAcc] = useState(false);
   const [accettoAcc, setAccettoAcc] = useState(false);
+  const [naz, setNaz] = useState("");
+  const [lingueC, setLingueC] = useState([""].slice(0, 0));
   const setA = (k) => (e) => setAcc((prev) => ({ ...prev, [k]: e.target.value }));
   const inviaAccount = async () => {
     setErroreAcc(null);
+    if (!naz || lingueC.length === 0) { setErroreAcc({ cosa: t("Indica la tua nazionalità e almeno una lingua in cui fai coaching."), azione: t("I piloti scelgono il coach anche in base alla lingua: scegli la nazionalità e tocca le lingue che parli durante le sessioni.") }); return; }
     if (!accettoAcc) { setErroreAcc({ cosa: t("Per inviare la candidatura devi accettare i Termini di servizio."), azione: t("Spunta la casella qui sopra.") }); return; }
     setInvioAcc(true);
     try {
       await registraCoach({
-        nome: acc.nome, email: acc.email, password: acc.password,
+        nome: acc.nome, email: acc.email, password: acc.password, nazionalita: naz, lingue: lingueC,
         ...(leggera ? {} : { fiscale: {
           nome_fiscale: acc.nome_fiscale || acc.nome, codice_fiscale: acc.codice_fiscale,
           ...(acc.partita_iva.trim() ? { partita_iva: acc.partita_iva.trim() } : {}),
@@ -8746,6 +8828,15 @@ function Candidatura({ chiudi, vaiLoginCoach, registraCoach = anyOf(null) }) {
         {campo("nome", t("Nome e cognome"), "text", "name")}
         {campo("email", t("Email"), "email", "email")}
         {campo("password", t("Password (almeno 10 caratteri)"), "password", "new-password")}
+        <div className="campo">
+          <label htmlFor="ca-naz">{t("Nazionalità")}</label>
+          <ScegliPaese id="ca-naz" value={naz} onChange={setNaz} />
+        </div>
+        <div className="campo">
+          <label htmlFor="ca-lingue">{t("Lingue in cui fai coaching")}{" "}<span className="nn">({t("una o più")})</span></label>
+          <ScegliLingue id="ca-lingue" value={lingueC} onChange={setLingueC} />
+          <p className="nota" style={{ marginTop: 6 }}>{t("Le vedono i piloti sul tuo profilo e possono cercare i coach per lingua.")}</p>
+        </div>
         {!leggera && <>
         <div className="stit"><span>{t("Dati fiscali")}</span></div>
         {campo("nome_fiscale", t("Intestatario (se diverso dal nome)"))}

@@ -21,7 +21,7 @@ describe("accesso anticipato", () => {
     expect((await a.inject({ method: "GET", url: "/api/regole" })).json().accesso_anticipato).toBe(true);
 
     const r = await a.inject({ method: "POST", url: "/api/auth/registrazione",
-      payload: { email: "beta-coach@corda.test", password: "password-lunga-3", nome: "Coach Beta", ruolo: "coach", accetto_termini: true } });
+      payload: { email: "beta-coach@corda.test", password: "password-lunga-3", nome: "Coach Beta", ruolo: "coach", nazionalita: "IT", lingue: ["it"], accetto_termini: true } });
     expect(r.statusCode).toBe(201);
     const tok = r.json().token;
     const C = (method: string, url: string, payload?: any) => a.inject({ method, url, payload, headers: { authorization: `Bearer ${tok}` } });
@@ -64,7 +64,7 @@ describe("accesso anticipato", () => {
   it("fuori dall'accesso anticipato servono i dati fiscali, e si possono dare dopo", async () => {
     const beta = await crea(true);
     const r = await beta.inject({ method: "POST", url: "/api/auth/registrazione",
-      payload: { email: "beta-coach2@corda.test", password: "password-lunga-3", nome: "Coach Beta Due", ruolo: "coach", accetto_termini: true } });
+      payload: { email: "beta-coach2@corda.test", password: "password-lunga-3", nome: "Coach Beta Due", ruolo: "coach", nazionalita: "IT", lingue: ["it"], accetto_termini: true } });
     const tok = r.json().token;
     const a = await crea(false);
     const C = (method: string, url: string, payload?: any) => a.inject({ method, url, payload, headers: { authorization: `Bearer ${tok}` } });
@@ -100,7 +100,7 @@ describe("avviso registrazioni", () => {
       payload: { email: "capo@corda.test", password: "password-lunga-3", nome: "Capo", ruolo: "pilota", accetto_termini: true } });
     await db.query("update utente set ruoli = array_append(ruoli, 'admin') where id = $1", [adm.json().utente.id]);
     await a.inject({ method: "POST", url: "/api/auth/registrazione",
-      payload: { email: "nuovo-coach@corda.test", password: "password-lunga-3", nome: "Anna Veloce", ruolo: "coach", accetto_termini: true } });
+      payload: { email: "nuovo-coach@corda.test", password: "password-lunga-3", nome: "Anna Veloce", ruolo: "coach", nazionalita: "IT", lingue: ["it"], accetto_termini: true } });
     const posta: Email[] = [];
     await inviaNotifiche(db, async (e) => { posta.push(e); }, "https://corda.test", 500);
     const mie = posta.filter((e) => e.a === "capo@corda.test");
@@ -135,5 +135,43 @@ describe("iRating dichiarato", () => {
     const l2 = await s.C("GET", "/api/coach-area/allievi");
     expect(l2.body.find((x: any) => x.id === s.pilota.utente.id)).toMatchObject({ numero: "7", banda: "#E8862E" });
     expect((await s.P("GET", "/api/pilota/profilo")).body).toMatchObject({ numero: "7", banda: "#E8862E", nome: "Luca Pilota" });
+  });
+});
+
+describe("nazionalità e lingue del coach", () => {
+  it("obbligatorie alla registrazione, visibili ai piloti e filtrabili", async () => {
+    const a = await crea(true);
+    const s = await scenario(a, db);
+    const reg = (extra: any) => a.inject({ method: "POST", url: "/api/auth/registrazione",
+      payload: { email: `lingue-${Math.random().toString(36).slice(2, 8)}@corda.test`, password: "password-lunga-3", nome: "Coach Lingue",
+        ruolo: "coach", accetto_termini: true, ...extra } });
+    // senza nazionalità o senza lingue: rifiutato con un messaggio che dice cosa fare
+    const senza = await reg({ lingue: ["en"] });
+    expect(senza.statusCode).toBe(400);
+    expect(senza.json().errore.codice).toBe("profilo_coach_incompleto");
+    expect((await reg({ nazionalita: "GB", lingue: [] })).statusCode).toBe(400);
+    // lingua fuori elenco o nazionalità non valida
+    expect((await reg({ nazionalita: "GB", lingue: ["klingon"] })).statusCode).toBe(400);
+    expect((await reg({ nazionalita: "Inghilterra", lingue: ["en"] })).statusCode).toBe(400);
+    // valida: minuscolo accettato, lingue ripetute tolte
+    const ok = await reg({ nazionalita: "gb", lingue: ["en", "en", "it"] });
+    expect(ok.statusCode).toBe(201);
+    const id = ok.json().utente.id;
+    await db.query("update profilo_coach set candidatura = 'approvata' where utente_id = $1", [id]);
+    const tok = ok.json().token;
+    const C = (method: string, url: string, payload?: any) => a.inject({ method, url, payload, headers: { authorization: `Bearer ${tok}` } });
+    expect((await C("GET", "/api/coach-area/profilo")).json()).toMatchObject({ nazionalita: "GB", lingue: ["en", "it"] });
+    // il pilota vede nazionalità e lingue e filtra per lingua
+    const tutti = (await s.P("GET", "/api/coach")).body;
+    expect(tutti.find((c: any) => c.id === id)).toMatchObject({ nazionalita: "GB" });
+    const solo = (await s.P("GET", "/api/coach?lingua=en")).body.map((c: any) => c.id);
+    expect(solo).toContain(id);
+    expect((await s.P("GET", "/api/coach?lingua=fr")).body.map((c: any) => c.id)).not.toContain(id);
+    expect((await s.P("GET", `/api/coach/${id}`)).body).toMatchObject({ nazionalita: "GB" });
+    // dal profilo si cambiano; testo libero non più accettato
+    expect((await C("PUT", "/api/coach-area/profilo", { lingue: ["Inglese"] })).statusCode).toBe(400);
+    expect((await C("PUT", "/api/coach-area/profilo", { lingue: [] })).statusCode).toBe(400);
+    await C("PUT", "/api/coach-area/profilo", { lingue: ["fr"], nazionalita: "FR" });
+    expect((await C("GET", "/api/coach-area/profilo")).json()).toMatchObject({ nazionalita: "FR", lingue: ["fr"] });
   });
 });
