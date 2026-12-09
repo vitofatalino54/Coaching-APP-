@@ -908,6 +908,18 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
   font-family:var(--fT);font-size:11.5px;padding:6px 10px;cursor:pointer;border-radius:2px}
 .altList button:hover{border-color:var(--blu2);color:var(--blu2)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.multiVet{position:relative}
+.multiVetCampo{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:10px 14px;text-align:left;
+  background:var(--nero);color:var(--bianco);border:1px solid var(--bordoForte);border-radius:3px;font:inherit;font-size:16px;cursor:pointer}
+.multiVetCampo[aria-expanded="true"]{border-color:var(--viola)}
+.multiVetPannello{margin-top:6px;padding:10px;background:var(--nero2);border:1px solid var(--bordoForte);border-radius:4px}
+.multiVetPannello input[type=search]{width:100%;font-size:16px;margin-bottom:8px}
+.multiVetLista{max-height:min(60vh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:4px}
+.multiVetGruppo{padding-bottom:6px;border-bottom:1px solid var(--bordoTenue);margin-bottom:6px}
+.multiVetTesta{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:4px 0;background:none;border:0;
+  color:var(--bianco);font:inherit;font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+.multiVetTesta .nn{font-weight:400;text-transform:none;letter-spacing:0;color:var(--viola)}
+button.chip{cursor:pointer;background:none;color:inherit}
 .chip{font-family:var(--fT);font-size:10.5px;letter-spacing:.06em;border:1px solid var(--bordo);
   color:var(--grigio2);padding:4px 8px}
 .chip.p{border-color:var(--rosso2);color:var(--rosso2)}
@@ -1836,6 +1848,56 @@ function ScegliLingue({ id, value, onChange }) {
       {ordinaLingue().map((k) => (
         <OpzioneCheck key={k} checked={value.includes(k)} onChange={() => cambia(k)}>{nomeLingua(k)}</OpzioneCheck>
       ))}
+    </div>
+  );
+}
+
+/* Menu a tendina a scelta multipla per le vetture: si apre sotto il campo,
+   gruppi per categoria (un tocco sul gruppo le prende o toglie tutte),
+   ricerca per nome. Le vetture scelte restano visibili come chip. */
+function ScegliVetture({ id, value, onChange }) {
+  const [aperto, setAperto] = useState(false);
+  const [cerca, setCerca] = useState("");
+  const gruppi = gruppiDi("tutte");
+  const conosciute = new Set(gruppi.flatMap(([, a]) => a));
+  const extra = value.filter((v) => !conosciute.has(v)); // scritte a mano in passato: restano finché non le togli
+  const cambia = (v) => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+  const q = cerca.trim().toLowerCase();
+  const visibili = gruppi.map(([nome, auto]) => ({ nome, auto: auto.filter((a) => !q || a.toLowerCase().includes(q) || nome.toLowerCase().includes(q)) }))
+    .filter((g) => g.auto.length);
+  const gruppoTutto = (auto) => auto.every((a) => value.includes(a));
+  const cambiaGruppo = (auto) => onChange(gruppoTutto(auto) ? value.filter((v) => !auto.includes(v)) : [...value, ...auto.filter((a) => !value.includes(a))]);
+  return (
+    <div className="multiVet">
+      <button type="button" id={id} className="multiVetCampo" aria-expanded={aperto} onClick={() => setAperto(!aperto)}>
+        <span>{value.length === 0 ? t("Scegli le vetture") : value.length === 1 ? tr(value[0]) : t("{0} vetture scelte", value.length)}</span>
+        <span aria-hidden="true">{aperto ? "▴" : "▾"}</span>
+      </button>
+      {aperto && (
+        <div className="multiVetPannello">
+          <input type="search" placeholder={t("Cerca una vettura o una categoria")} value={cerca} onChange={(e) => setCerca(e.target.value)}
+                 aria-label={t("Cerca una vettura o una categoria")} autoCorrect="off" autoCapitalize="off" />
+          <div className="multiVetLista">
+            {visibili.length === 0 && <p className="nota" style={{ margin: "8px 0" }}>{t("Nessuna vettura con questo nome.")}</p>}
+            {visibili.map(({ nome, auto }) => (
+              <div key={nome} className="multiVetGruppo">
+                <button type="button" className="multiVetTesta" onClick={() => cambiaGruppo(auto)}>
+                  <span>{tr(nome)}</span><span className="nn">{gruppoTutto(auto) ? t("Togli tutte") : t("Prendi tutte")}</span>
+                </button>
+                {auto.map((a) => <OpzioneCheck key={a} checked={value.includes(a)} onChange={() => cambia(a)}>{tr(a)}</OpzioneCheck>)}
+              </div>
+            ))}
+          </div>
+          <button type="button" className="b b-rosso" style={{ width: "100%", marginTop: 8 }} onClick={() => { setAperto(false); setCerca(""); }}>{t("Fatto")}</button>
+        </div>
+      )}
+      {value.length > 0 && (
+        <div className="chips" style={{ marginTop: 8 }}>
+          {[...value.filter((v) => conosciute.has(v)), ...extra].map((v) => (
+            <button type="button" className="chip" key={v} onClick={() => cambia(v)} aria-label={t("Togli {0}", tr(v))}>{tr(v)} ×</button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -6820,7 +6882,7 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
       api("GET", "/api/coach-area/allievi"), api("GET", "/api/coach-area/stripe"),
     ]);
     setDati({ profilo, sessioni, allievi, stripe });
-    setProf({ bio: profilo.bio || "", vetture: (profilo.vetture || []).join(", "), lingue: (profilo.lingue || []).filter((k) => LINGUE_COACH.includes(k)), naz: profilo.nazionalita || "", fascia: profilo.fascia_dichiarata || "", link: profilo.link_sessione || "" });
+    setProf({ bio: profilo.bio || "", vetture: profilo.vetture || [], lingue: (profilo.lingue || []).filter((k) => LINGUE_COACH.includes(k)), naz: profilo.nazionalita || "", fascia: profilo.fascia_dichiarata || "", link: profilo.link_sessione || "" });
   });
   const caricaDisp = () => prova(async () => {
     const d = adattaDisponibilita(await api("GET", "/api/coach-area/disponibilita"));
@@ -6895,10 +6957,9 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
     offerteOrig.current = o; setOfferte(o);
   }, t("Offerte salvate. Chi ha già comprato un pacchetto resta alle condizioni di allora."));
 
-  const lista = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
   const salvaProfilo = () => prova(async () => {
     if (prof.lingue.length === 0) throw { cosa: t("Scegli almeno una lingua in cui fai coaching."), azione: t("Tocca le lingue che parli durante le sessioni, poi salva.") };
-    await api("PUT", "/api/coach-area/profilo", { corpo: { bio: prof.bio, vetture: lista(prof.vetture), lingue: prof.lingue, ...(prof.naz ? { nazionalita: prof.naz } : {}), fascia_dichiarata: prof.fascia || null,
+    await api("PUT", "/api/coach-area/profilo", { corpo: { bio: prof.bio, vetture: prof.vetture, lingue: prof.lingue, ...(prof.naz ? { nazionalita: prof.naz } : {}), fascia_dichiarata: prof.fascia || null,
       link_sessione: prof.link.trim() || null } });
     await caricaBase();
   }, t("Profilo salvato."));
@@ -7098,7 +7159,8 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
       {prof && (
         <div style={{ marginBottom: 40 }}>
           <div className="campo"><label htmlFor="pbio">{t("Bio")}</label><textarea id="pbio" value={prof.bio} onChange={(e) => setProf({ ...prof, bio: e.target.value })} /></div>
-          <div className="campo"><label htmlFor="pvet">{t("Vetture (separate da virgola)")}</label><input id="pvet" value={prof.vetture} onChange={(e) => setProf({ ...prof, vetture: e.target.value })} /></div>
+          <div className="campo"><label htmlFor="pvet">{t("Vetture con cui fai coaching")}</label><ScegliVetture id="pvet" value={prof.vetture} onChange={(v) => setProf({ ...prof, vetture: v })} />
+            <p className="nota" style={{ marginTop: 6 }}>{t("I piloti ti trovano filtrando per vettura: scegli tutte quelle che conosci bene.")}</p></div>
           <div className="campo"><label htmlFor="pnaz">{t("Nazionalità")}</label><ScegliPaese id="pnaz" value={prof.naz} onChange={(v) => setProf({ ...prof, naz: v })} /></div>
           <div className="campo"><label htmlFor="plin">{t("Lingue in cui fai coaching")}</label><ScegliLingue id="plin" value={prof.lingue} onChange={(v) => setProf({ ...prof, lingue: v })} /></div>
           <div className="campo"><label htmlFor="pfas">{t("Fascia di iRating a cui ti rivolgi")}</label>
