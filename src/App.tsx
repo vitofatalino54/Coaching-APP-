@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { CALENDARI } from "./calendari";
+import { CALENDARI, stagioneInCorso, serieDaId } from "./calendari";
 import { t, tr, locale, linguaCorrente, impostaLingua } from "./i18n";
 import { BASI, PEDALIERE, POSTAZIONI, ALTRO, tipoDi } from "./periferiche";
 import { api, modoLive, salvaToken, haToken, suUscita } from "./api";
@@ -3218,8 +3218,8 @@ function Login({ ruolo, setRuolo, entra, accedi = anyOf(null), registraPilota = 
 
 // ---- calendari di stagione (dati in src/calendari.ts) ----
 const CLASSI_LICENZA = ["R", "D", "C", "B", "A"];
-const PROSSIMA_STAGIONE = "2027 Season 1"; // annunciata, calendario non ancora pubblicato
-const stagioneDi = (k) => CALENDARI.find((x) => x.k === k) || CALENDARI[0];
+const PROSSIMA_STAGIONE = "2027 Season 2"; // annunciata, calendario non ancora pubblicato
+const stagioneDi = (k) => CALENDARI.find((x) => x.k === k) || stagioneInCorso();
 const dataBreve = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 // l'indice della settimana in corso (l'ultima già iniziata), -1 se la serie non è ancora partita
 function settimanaInCorso(serie, oggiIso = dataIso(new Date())) {
@@ -3275,7 +3275,7 @@ function CalendarioSerie({ serie }) {
 function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
   const [cat, setCat] = useState("tutte");
   const [auto, setAuto] = useState(TUTTE);
-  const [stagioneK, setStagioneK] = useState(CALENDARI[0].k);
+  const [stagioneK, setStagioneK] = useState(stagioneInCorso().k);
   const [serieId, setSerieId] = useState("");
   const stagione = stagioneDi(stagioneK);
   const serie = stagione.serie.find((x) => x.id === serieId);
@@ -4484,7 +4484,7 @@ const RISULTATI_DEMO = [
   { serie: "GT Sprint Series by Simucube", sett: 8, giorno: "2026-11-07", ora: "20:00", q: 12, arr: 9, iscritti: 25, sof: 2190, pista: "In asciugatura", temp: 13, cielo: "Nuvoloso", ir: 19, inc: 3 },
   { serie: "GT3 Challenge Fixed by Fanatec", sett: 8, giorno: "2026-11-04", ora: "21:30", q: 6, arr: 0, iscritti: 19, sof: 1960, pista: "Asciutta", temp: 17, cielo: "Poco nuvoloso", ir: -71, inc: 12 },
 ].map((g, i) => {
-  const sr = CALENDARI[0].serie.find((x) => x.nome === g.serie);
+  const sr = stagioneDi("26s4").serie.find((x) => x.nome === g.serie);
   const w = sr?.sett.find(([n]) => n === g.sett);
   return { ...g, id: `g${i + 1}`, serieId: sr?.id || "", circuito: w ? w[2] : "—", auto: t("Ferrari 296 GT3") };
 });
@@ -4729,7 +4729,7 @@ function AnteprimaScheda({
           : <span className="nn">{t("Nessuna vettura indicata")}</span>}
       </div>
       {serieCorse.length > 0 && (
-        <p className="nn" style={{ marginTop: 8 }}>{t("Corre in:")}{" "}{serieCorse.map((id) => CALENDARI[0].serie.find((x) => x.id === id)?.nome).filter(Boolean).join(" · ")}
+        <p className="nn" style={{ marginTop: 8 }}>{t("Corre in:")}{" "}{serieCorse.map((id) => serieDaId(id)?.nome).filter(Boolean).join(" · ")}
         </p>
       )}
 
@@ -4812,7 +4812,7 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato, iden
   // serie della stagione in corso che il pilota corre: il coach sa su che
   // piste preparare le sessioni. Aggiungere una serie propone anche le sue
   // vetture, se il pilota non ne ha ancora indicata nessuna di quelle.
-  const stagione = CALENDARI[0];
+  const stagione = stagioneInCorso();
   const [serieCorse, setSerieCorse] = useState(
     stagione.serie.filter((x) => x.nome.startsWith("GT Sprint Series")).map((x) => x.id));
   const aggiungiSerie = (id) => {
@@ -6445,7 +6445,7 @@ function PaginaCoachPubblica({ coachId, nome }) {
 
 /* Coach: editor della pagina della settimana. */
 function CoachPagina() {
-  const stagione = CALENDARI[0];
+  const stagione = stagioneInCorso();
   const vuoto = { id: "", titolo: "", testo: "", serieId: "", settimana: "", pista: "", video: "", visibilita: "pubblico", immagini: [] };
   const [posts, setPosts] = useState(anyOf(null));
   const [attivo, setAttivo] = useState(true);
