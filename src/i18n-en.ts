@@ -1607,4 +1607,10 @@ export const EN: Record<string, string> = {
   "Intestatario": "Account holder",
   "Salva i dati fiscali": "Save tax details",
   "Il tuo profilo non è ancora visibile ai piloti: intanto puoi preparare presentazione, agenda e offerte.": "Your profile isn't visible to drivers yet: meanwhile you can prepare your bio, schedule and offers.",
+  "iRating {0}, {1}": "iRating {0}, {1}",
+  "verificato": "verified",
+  "dichiarato": "self-reported",
+  "Il tuo iRating": "Your iRating",
+  "Intanto puoi scrivere tu iRating e licenza: il coach li vede accanto alla tua targa come «dichiarato», finché non colleghi l'account.": "Meanwhile you can enter your iRating and licence yourself: the coach sees them next to your plate as “self-reported” until you link your account.",
+  "iRating non ancora indicato dal pilota": "iRating not yet entered by the driver",
 };

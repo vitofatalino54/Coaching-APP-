@@ -300,6 +300,18 @@ export async function creaApp(d: Dipendenze) {
       [u.id, b.categoria ?? null, b.vetture ?? null, b.obiettivi ?? null, b.fasce_orarie ?? null, b.nota_coach ?? null]);
     return r.rows[0];
   });
+  /* iRating e licenza dichiarati: null cancella. Diventano "verificati" solo
+     col collegamento iRacing (iracing_collegato_il). */
+  app.put("/api/pilota/irating", async (req) => {
+    const u = conRuolo(req, "pilota");
+    const b = leggi(z.object({ irating: z.number().int().min(1).max(15000).nullable(),
+      licenza: z.enum(["R", "D", "C", "B", "A", "P"]).nullable() }), req.body);
+    const r = await d.db.query(
+      `update profilo_pilota set irating = $2, licenza = $3 where utente_id = $1 and iracing_collegato_il is null
+       returning irating, licenza, iracing_collegato_il is not null as verificato`, [u.id, b.irating, b.licenza]);
+    if (!r.rowCount) throw err.regola("irating_verificato", "Il tuo iRating arriva da iRacing e si aggiorna da solo.", "Non serve inserirlo a mano.");
+    return r.rows[0];
+  });
   app.get("/api/pilota/percorso", async (req) => {
     const u = conRuolo(req, "pilota");
     const [note, compiti] = await Promise.all([
@@ -441,8 +453,9 @@ export async function creaApp(d: Dipendenze) {
       `select p.id, p.nome, coalesce((select sum(ore) from movimento m where m.pilota_id = p.id and m.coach_id = $1),0)::int as ore_residue,
               (select max(inizio) from sessione s where s.pilota_id = p.id and s.coach_id = $1 and s.inizio < now() and s.stato <> 'cancellata') as ultima_sessione,
               (select min(inizio) from sessione s where s.pilota_id = p.id and s.coach_id = $1 and s.inizio >= now() and s.stato = 'allocata') as prossima_sessione,
-              (select count(*) from movimento m where m.tipo = 'maturazione_compenso' and m.pilota_id = p.id and m.coach_id = $1)::int as ore_svolte
-         from utente p
+              (select count(*) from movimento m where m.tipo = 'maturazione_compenso' and m.pilota_id = p.id and m.coach_id = $1)::int as ore_svolte,
+              pp.irating, pp.licenza, pp.iracing_collegato_il is not null as verificato
+         from utente p left join profilo_pilota pp on pp.utente_id = p.id
         where exists (select 1 from acquisto a where a.pilota_id = p.id and a.coach_id = $1 and a.stato = 'pagato')
            or exists (select 1 from sessione s where s.pilota_id = p.id and s.coach_id = $1)
         order by p.nome`, [u.id]);
@@ -453,7 +466,9 @@ export async function creaApp(d: Dipendenze) {
     const pilotaId = Uuid.parse((req.params as any).pilotaId);
     await verificaRelazione(u.id, pilotaId);
     const [p, note, compiti, sessioni] = await Promise.all([
-      d.db.query("select u.id, u.nome, u.fuso, pp.categoria, pp.vetture, pp.obiettivi, pp.fasce_orarie, pp.nota_coach from utente u left join profilo_pilota pp on pp.utente_id = u.id where u.id = $1", [pilotaId]),
+      d.db.query(`select u.id, u.nome, u.fuso, pp.categoria, pp.vetture, pp.obiettivi, pp.fasce_orarie, pp.nota_coach,
+              pp.irating, pp.licenza, pp.iracing_collegato_il is not null as verificato
+         from utente u left join profilo_pilota pp on pp.utente_id = u.id where u.id = $1`, [pilotaId]),
       d.db.query("select * from nota where coach_id = $1 and pilota_id = $2 order by creata_il desc", [u.id, pilotaId]),
       d.db.query("select * from compito where coach_id = $1 and pilota_id = $2 order by creato_il desc", [u.id, pilotaId]),
       d.db.query("select id, inizio, fine, stato from sessione where coach_id = $1 and pilota_id = $2 order by inizio desc", [u.id, pilotaId]),

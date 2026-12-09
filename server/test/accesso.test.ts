@@ -111,3 +111,22 @@ describe("avviso registrazioni", () => {
     expect(posta.some((e) => e.a === "nuovo-coach@corda.test" && e.oggetto.includes("nuovo"))).toBe(false);
   });
 });
+
+describe("iRating dichiarato", () => {
+  it("il pilota lo inserisce, il coach lo vede come non verificato", async () => {
+    const a = await crea(false);
+    const s = await scenario(a, db);
+    const ko = await s.P("PUT", "/api/pilota/irating", { irating: 99999, licenza: "A" });
+    expect(ko.status).toBe(400);
+    const ok = await s.P("PUT", "/api/pilota/irating", { irating: 1842, licenza: "A" });
+    expect(ok.body).toMatchObject({ irating: 1842, licenza: "A", verificato: false });
+    // il coach lo vede quando il pilota è suo allievo
+    await s.P("POST", "/api/pilota/acquisti", { offerta_id: s.offerte[0].id }, chiave());
+    await db.query("update acquisto set stato = 'pagato' where pilota_id = $1", [s.pilota.utente.id]);
+    const lista = await s.C("GET", "/api/coach-area/allievi");
+    expect(lista.body.find((x: any) => x.id === s.pilota.utente.id)).toMatchObject({ irating: 1842, licenza: "A", verificato: false });
+    const det = await s.C("GET", `/api/coach-area/allievi/${s.pilota.utente.id}`);
+    expect(det.body.pilota).toMatchObject({ irating: 1842, licenza: "A", verificato: false });
+    expect((await s.P("PUT", "/api/pilota/irating", { irating: null, licenza: null })).body.irating).toBeNull();
+  });
+});

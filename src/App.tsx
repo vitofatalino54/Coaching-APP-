@@ -1131,6 +1131,21 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .targa[data-taglia="lg"]::before{width:7px;margin-right:11px}
 .targa[data-taglia="xl"]{height:72px;min-width:112px;font-size:48px;padding-right:18px}
 .targa[data-taglia="xl"]::before{width:10px;margin-right:15px}
+.irEt{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border:1px solid var(--bordo);border-radius:3px;
+  font-size:12.5px;font-weight:700;color:var(--bianco);white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+.irEt i{font-style:normal;display:inline-grid;place-items:center;width:16px;height:16px;border-radius:2px;font-size:10.5px;font-weight:900}
+.irEt[data-v="0"]{color:var(--grigio2)}
+.irEt small{font-weight:500;font-size:11px;color:var(--grigio)}
+.irEt[data-v="1"] small{color:var(--verde)}
+.irEt[data-taglia="lg"]{height:30px;font-size:15px;padding:0 10px}
+.irEt[data-taglia="lg"] i{width:20px;height:20px;font-size:12px}
+.rigaAllievo{gap:10px;align-items:center}
+.rigaAllievo>span{flex:1 1 auto;min-width:0}
+.allievoId{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 4px}
+.editorIdTarga{display:flex;flex-direction:column;align-items:flex-start;gap:10px;flex:none}
+.irDichiarato{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:14px}
+.irDichiarato .campo{margin:0}
+.irDichiarato input{max-width:130px}
 .idFoto{flex:none;width:52px;height:30px;object-fit:cover;border-radius:3px;display:block;background:var(--nero3)}
 .idFoto[data-taglia="lg"]{width:72px;height:44px}
 .idFoto[data-taglia="xl"]{width:112px;height:72px}
@@ -1675,6 +1690,22 @@ function Identita({ numero, foto = null, cat = "coperte", nome = "", taglia = "m
   );
 }
 
+/* Etichetta iRating accanto alla targa: licenza (colori iRacing), valore e
+   "verificato" solo se arriva dall'account iRacing collegato. */
+const COLORI_LICENZA = { R: "#B40800", D: "#FC8A27", C: "#FEEC04", B: "#00C702", A: "#0153DB", P: "#111" };
+const migliaia = (n) => String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, linguaCorrente() === "en" ? "," : ".");
+function EtichettaIR({ ir, lic = "", verificato = false, taglia = "" }) {
+  if (!ir) return null;
+  return (
+    <span className="irEt" data-v={verificato ? "1" : "0"} data-taglia={taglia} role="img"
+          aria-label={t("iRating {0}, {1}", migliaia(ir), verificato ? t("verificato") : t("dichiarato"))}>
+      {lic && <i style={{ background: COLORI_LICENZA[lic] || "#555", color: lic === "C" ? "#111" : "#fff" }} aria-hidden="true">{lic}</i>}
+      <span aria-hidden="true">{migliaia(ir)}{" "}{t("iR")}</span>
+      <small aria-hidden="true">{verificato ? `✓ ${t("verificato")}` : t("dichiarato")}</small>
+    </span>
+  );
+}
+
 const perSett = (ir, gg) => Math.round((ir / gg) * 7);
 
 // funzione identità: il parametro senza annotazione di tipo torna utile per far
@@ -1952,7 +1983,7 @@ function Spark({ curva, start, w = 110, h = 36 }) {
    e' la targa col numero di gara (marchio anonimo); la foto e' una scelta
    personale e facoltativa, che si puo' sempre togliere per tornare alla
    targa. Nella demo la foto resta nel browser, non viene caricata. */
-function EditorIdentita({ numero, setNumero, foto, setFoto, cat = "coperte", nome = "", banda = "", setBanda = anyOf(null) }) {
+function EditorIdentita({ numero, setNumero, foto, setFoto, cat = "coperte", nome = "", banda = "", setBanda = anyOf(null), accanto = anyOf(null) }) {
   const scegliFoto = (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -1963,7 +1994,10 @@ function EditorIdentita({ numero, setNumero, foto, setFoto, cat = "coperte", nom
   };
   return (
     <div className="editorId">
-      <Identita numero={numero} foto={foto} cat={cat} nome={nome} taglia="xl" banda={banda} />
+      <div className="editorIdTarga">
+        <Identita numero={numero} foto={foto} cat={cat} nome={nome} taglia="xl" banda={banda} />
+        {accanto}
+      </div>
       <div className="editorIdCampi">
         <div className="campo" style={{ marginBottom: 10 }}>
           <label htmlFor="idNumero">{t("Numero di gara")}</label>
@@ -2330,7 +2364,7 @@ function ReimpostaPassword({ token, fatto }) {
 
 /* Chat pilota–coach sul server. Si aggiorna da sola ogni 5 secondi finché è
    aperta (niente notifiche push per ora). */
-function ChatLive({ coachId, pilotaId, io, nomeAltro, chiudi }) {
+function ChatLive({ coachId, pilotaId, io, nomeAltro, chiudi, etichetta = anyOf(null) }) {
   const [msg, setMsg] = useState(anyOf(null));
   const [testo, setTesto] = useState("");
   const [errore, setErrore] = useState(anyOf(null));
@@ -2364,7 +2398,7 @@ function ChatLive({ coachId, pilotaId, io, nomeAltro, chiudi }) {
   return (
     <div className="w colonna">
       <button className="indietro" onClick={chiudi}>{t("← Indietro")}</button>
-      <div className="paginaTesta"><h1 className="paginaTitolo">{t("Chat con {0}", nomeAltro || "")}</h1></div>
+      <div className="paginaTesta"><h1 className="paginaTitolo">{t("Chat con {0}", nomeAltro || "")}</h1>{etichetta}</div>
       <div className="blocco chatLive" aria-live="polite">
         {!msg && <p className="nota" aria-busy="true">{t("Caricamento…")}</p>}
         {msg && msg.length === 0 && <VuotoEsplicito>{t("Ancora nessun messaggio. Scrivi tu il primo.")}</VuotoEsplicito>}
@@ -4191,6 +4225,27 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato, iden
   const setFoto = (v) => setIdentita({ ...identita, foto: v });
   const setBanda = (v) => setIdentita({ ...identita, banda: v });
 
+  // iRating e licenza dichiarati, finché iRacing non riapre il collegamento
+  const [irDich, setIrDich] = useState(modoLive ? "" : String(PILOTA_DEMO.ir));
+  const [licDich, setLicDich] = useState(modoLive ? "" : String(PILOTA_DEMO.licenza).charAt(0));
+  const [irErrore, setIrErrore] = useState(anyOf(null));
+  useEffect(() => {
+    if (!modoLive) return;
+    api("GET", "/api/pilota/profilo").then((p) => {
+      if (p?.irating) setIrDich(String(p.irating));
+      if (p?.licenza) setLicDich(p.licenza);
+    }).catch(() => {});
+  }, []);
+  const salvaIr = async (ir, lic) => {
+    if (!modoLive) return;
+    setIrErrore(null);
+    try { await api("PUT", "/api/pilota/irating", { corpo: { irating: ir ? Number(ir) : null, licenza: lic || null } }); }
+    catch (e) { setIrErrore(e); }
+  };
+  const etichettaIR = iracingCollegato && !modoLive
+    ? <EtichettaIR ir={PILOTA_DEMO.ir} lic={String(PILOTA_DEMO.licenza).charAt(0)} verificato taglia="lg" />
+    : <EtichettaIR ir={irDich} lic={licDich} taglia="lg" />;
+
   // 2. cosa guido — dichiarate dal pilota, alimentano il matching
   const [vetture, setVetture] = useState(["Ferrari 296 GT3"]);
   const [vetturaDaAggiungere, setVetturaDaAggiungere] = useState(TUTTE);
@@ -4295,7 +4350,7 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato, iden
 
       <div className="stit"><span>{t("Come compari")}</span></div>
       <EditorIdentita numero={numero} setNumero={setNumero} foto={foto} setFoto={setFoto} nome={PILOTA_DEMO.nome}
-                      banda={banda} setBanda={setBanda} />
+                      banda={banda} setBanda={setBanda} accanto={etichettaIR} />
 
       {/* 1. identità verificata — strato 2 */}
       <div className="stit" id="sp-iracing"><span>{t("Identità verificata")}</span></div>
@@ -4311,6 +4366,23 @@ function SchedaPilota({ vaiPercorso, iracingCollegato, setIracingCollegato, iden
           <div className="eyebrow">{t("Da collegare")}</div>
           <p style={{ marginTop: 10, color: "var(--grigio)", fontSize: 14.5, lineHeight: 1.6 }}>{t("Collega il tuo account iRacing per verificare identità, iRating, licenza e Safety Rating: è quello che il coach vede quando siete abbinati, ed è quello che fa funzionare il matching con Consigliato/Neutro/Avviso.")}</p>
           <button className="b b-blu" style={{ marginTop: 14 }} onClick={() => setIracingCollegato?.(true)}>{t("Collega il tuo account iRacing")}</button>
+          <p className="nota" style={{ marginTop: 18 }}>{t("Intanto puoi scrivere tu iRating e licenza: il coach li vede accanto alla tua targa come «dichiarato», finché non colleghi l'account.")}</p>
+          <div className="irDichiarato">
+            <div className="campo">
+              <label htmlFor="irDich">{t("Il tuo iRating")}</label>
+              <input id="irDich" className="mn" inputMode="numeric" maxLength={5} placeholder="1350" value={irDich}
+                     onChange={(e) => setIrDich(e.target.value.replace(/[^0-9]/g, "").slice(0, 5))}
+                     onBlur={() => salvaIr(irDich, licDich)} />
+            </div>
+            <div className="campo">
+              <label htmlFor="licDich">{t("Licenza")}</label>
+              <select id="licDich" value={licDich} onChange={(e) => { setLicDich(e.target.value); salvaIr(irDich, e.target.value); }}>
+                <option value="">—</option>
+                {["R", "D", "C", "B", "A", "P"].map((l) => <option key={l} value={l}>{l === "P" ? "Pro" : l}</option>)}
+              </select>
+            </div>
+          </div>
+          {irErrore && <ErroreBox e={irErrore} onChiudi={() => setIrErrore(null)} />}
         </div>
       )}
 
@@ -6367,7 +6439,11 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
 
   if (!dati && !errore) return <Caricamento />;
 
-  if (chatCon) return <ChatLive coachId={utente?.id} pilotaId={chatCon.id} io={utente?.id} nomeAltro={chatCon.nome} chiudi={() => { setChatCon(null); caricaConv(); }} />;
+  if (chatCon) {
+    const al = (dati?.allievi || []).find((a) => a.id === chatCon.id);
+    return <ChatLive coachId={utente?.id} pilotaId={chatCon.id} io={utente?.id} nomeAltro={chatCon.nome} chiudi={() => { setChatCon(null); caricaConv(); }}
+                     etichetta={al ? <EtichettaIR ir={al.irating} lic={al.licenza} verificato={al.verificato} /> : null} />;
+  }
 
   // ---- scheda allievo ----
   if (allievoId) {
@@ -6378,6 +6454,9 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
         {!allievo ? <Caricamento /> : (
           <>
             {testa(allievo.pilota?.nome)}
+            <div className="allievoId">
+              {allievo.pilota?.irating ? <EtichettaIR ir={allievo.pilota.irating} lic={allievo.pilota.licenza} verificato={allievo.pilota.verificato} taglia="lg" />
+                : <span className="nn">{t("iRating non ancora indicato dal pilota")}</span>}</div>
             <div className="stit"><span>{t("Sessioni")}</span></div>
             <div className="blocco">
               {allievo.sessioni.length === 0 && <VuotoEsplicito>{t("Nessuna sessione ancora.")}</VuotoEsplicito>}
@@ -6474,8 +6553,8 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
       <div className="blocco" style={{ marginBottom: 40 }}>
         {dati.allievi.length === 0 && <VuotoEsplicito>{t("Ancora nessun allievo: compaiono qui dopo il primo acquisto di ore.")}</VuotoEsplicito>}
         {dati.allievi.map((a) => (
-          <div className="riga" key={a.id}>
-            <span><b>{a.nome}</b> <span className="nn">· {t("{0} ore disponibili", a.ore_residue)}{a.prossima_sessione ? ` · ${t("prossima")} ${quando(a.prossima_sessione)}` : ""}{a.commissione_bp != null ? ` · ${t("{0} ore svolte, commissione {1}", a.ore_svolte, pctBp(a.commissione_bp))}` : ""}</span></span>
+          <div className="riga rigaAllievo" key={a.id}>
+            <span><b>{a.nome}</b>{" "}<EtichettaIR ir={a.irating} lic={a.licenza} verificato={a.verificato} /><br /><span className="nn">{t("{0} ore disponibili", a.ore_residue)}{a.prossima_sessione ? ` · ${t("prossima")} ${quando(a.prossima_sessione)}` : ""}{a.commissione_bp != null ? ` · ${t("{0} ore svolte, commissione {1}", a.ore_svolte, pctBp(a.commissione_bp))}` : ""}</span></span>
             <button className="b b-ghost" onClick={() => setAllievoId(a.id)}>{t("Apri")}</button>
           </div>
         ))}
