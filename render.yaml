@@ -43,6 +43,9 @@ services:
       # chiusi, lista d'attesa. Per il lancio: "false" (parte l'email a chi aspetta)
       - key: ACCESSO_ANTICIPATO
         value: "true"
+      # email agli amministratori (ADMIN_EMAILS) a ogni nuovo pilota o coach
+      - key: AVVISO_REGISTRAZIONI
+        value: "true"
       # commissione CORDA a scaglioni, per coppia pilota–coach, in punti base:
       # 15% le prime 10 ore, 12% dall'11ª alla 40ª, 8% dalla 41ª. Si applica
       # quando una sessione viene confermata (e resta scritta su quella maturazione).

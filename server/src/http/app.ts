@@ -21,6 +21,7 @@ import { inviaNotifiche, type Inviatore } from "../email/invio.js";
 import type { Archivio } from "../archivio/archivio.js";
 import { registraMateriali } from "./materiali.js";
 import { registraGuida } from "./guida.js";
+import { avvisaAdminRegistrazione } from "../jobs/comunicazioni.js";
 
 declare module "fastify" {
   interface FastifyRequest { utente?: Utente; token?: string }
@@ -109,6 +110,14 @@ export async function creaApp(d: Dipendenze) {
   const fiscaleObbligatorio = () => {
     throw new ErroreCorda(400, "dati_fiscali_mancanti", "Per registrarti come coach servono i dati fiscali (campo fiscale).", "Compila i dati fiscali e riprova.");
   };
+  // avviso agli amministratori: si mette in coda e si spedisce subito; un
+  // errore qui non deve mai far fallire la registrazione
+  const avvisaNuovo = async (id: string, ruolo: "pilota" | "coach") => {
+    try {
+      if (await avvisaAdminRegistrazione(d.db, id, ruolo) && d.invia)
+        void inviaNotifiche(d.db, d.invia, d.cfg.APP_URL, 5).catch((e) => app.log.error({ err: { message: e.message } }, "email"));
+    } catch (e) { app.log.error({ err: { message: (e as Error).message } }, "avviso registrazione"); }
+  };
   app.post("/api/auth/registrazione", limiteAuth, async (req, rep) => {
     const dati = leggi(auth.Registrazione, req.body);
     if (dati.ruolo === "coach" && !dati.fiscale && !d.cfg.ACCESSO_ANTICIPATO) fiscaleObbligatorio();
@@ -116,6 +125,7 @@ export async function creaApp(d: Dipendenze) {
     await auth.concediAdmin(d.db, d.cfg.ADMIN_EMAILS, (req.body as any)?.email?.trim?.().toLowerCase?.());
     if (d.cfg.APPROVAZIONE_AUTOMATICA_COACH)
       await d.db.query("update profilo_coach set candidatura = 'approvata' where utente_id = $1", [r.utenteId]);
+    if (d.cfg.AVVISO_REGISTRAZIONI) await avvisaNuovo(r.utenteId, dati.ruolo);
     return rep.status(201).send({ token: r.token, utente: await auth.utenteDaToken(d.db, r.token) });
   });
   app.post("/api/auth/accesso", limiteAuth, async (req) => {
@@ -155,6 +165,7 @@ export async function creaApp(d: Dipendenze) {
     const u = io(req);
     const b = leggi(z.object({ ruolo: z.enum(["pilota", "coach"]), fiscale: auth.DatiFiscali.optional() }), req.body);
     await auth.aggiungiRuolo(d.db, u.id, b.ruolo, b.fiscale, d.cfg.ACCESSO_ANTICIPATO);
+    if (d.cfg.AVVISO_REGISTRAZIONI) await avvisaNuovo(u.id, b.ruolo);
     return auth.utenteDaToken(d.db, req.token!);
   });
 

@@ -17,6 +17,8 @@ const Schema = z.object({
   APPROVAZIONE_AUTOMATICA_COACH: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   // accesso anticipato: i coach si registrano e preparano il profilo, i piloti
   // non possono ancora comprare ore (lasciano l'email per l'apertura)
+  // email agli amministratori (ADMIN_EMAILS) a ogni nuovo pilota o coach
+  AVVISO_REGISTRAZIONI: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
   ACCESSO_ANTICIPATO: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   // esegue i lavori pianificati dentro il server ogni 15 minuti (per hosting
   // senza scheduler); altrimenti si usa "npm run jobs" da uno scheduler

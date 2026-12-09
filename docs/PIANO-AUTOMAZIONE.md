@@ -18,6 +18,7 @@ Ultimo aggiornamento: 9 dicembre 2026
 | Inoltro di info@ | Cloudflare Email Routing verso la casella del titolare | Cloudflare |
 | Riepilogo settimanale | Email il lunedì mattina agli indirizzi di `ADMIN_EMAILS`: coach e piloti nuovi, profili completi, lista d'attesa, sessioni, contestazioni e segnalazioni aperte, lavori in errore | `server/src/jobs/comunicazioni.ts` |
 | Accesso anticipato | `ACCESSO_ANTICIPATO=true`: coach registrati con nome, email e password; acquisti chiusi; lista d'attesa per i piloti | `render.yaml`, `server/src/http/app.ts` |
+| Avviso nuove registrazioni | Email agli amministratori a ogni nuovo pilota o coach, con i totali del momento. Si spegne con `AVVISO_REGISTRAZIONI=false` (quando gli iscritti diventano tanti basta il riepilogo del lunedì) | `server/src/jobs/comunicazioni.ts` |
 | Email di lancio | Quando `ACCESSO_ANTICIPATO` passa a `false`: un'email sola a chi è in lista d'attesa e ai coach l'invito a dare i dati fiscali e fare la verifica Stripe | `server/src/jobs/comunicazioni.ts` |
 
 ## Da fare, in ordine

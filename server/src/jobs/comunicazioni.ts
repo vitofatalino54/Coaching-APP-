@@ -102,3 +102,23 @@ export async function riepilogoSettimanale(db: Db, invia: Inviatore | null, appU
     return n;
   });
 }
+
+/* Avviso agli amministratori a ogni nuova registrazione (pilota o coach),
+   con i totali del momento. Passa dalla coda delle notifiche: se l'invio
+   fallisce si ritenta al giro dopo, e non parte mai due volte. */
+export async function avvisaAdminRegistrazione(db: Db, utenteId: string, ruolo: "pilota" | "coach") {
+  const u = (await db.query("select nome, email from utente where id = $1", [utenteId])).rows[0];
+  if (!u) return 0;
+  const tot = (await db.query(
+    `select count(*) filter (where 'pilota' = any(ruoli))::int as piloti,
+            count(*) filter (where 'coach' = any(ruoli))::int as coach,
+            (select count(*)::int from lista_attesa where avvisato_il is null) as attesa
+       from utente`)).rows[0];
+  const r = await db.query(
+    `insert into notifica (utente_id, tipo, dati, chiave)
+     select a.id, 'nuova_registrazione', $2::jsonb, 'registrazione:' || $1::text || ':' || $3::text || ':' || a.id
+       from utente a where 'admin' = any(a.ruoli) and a.id <> $1::uuid
+     on conflict (chiave) do nothing`,
+    [utenteId, JSON.stringify({ nome: u.nome, email: u.email, ruolo, piloti: tot.piloti, coach: tot.coach, attesa: tot.attesa }), ruolo]);
+  return r.rowCount ?? 0;
+}

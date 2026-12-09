@@ -91,3 +91,23 @@ describe("accesso anticipato", () => {
     expect(posta[0]!.testo).toContain("lista d'attesa");
   });
 });
+
+describe("avviso registrazioni", () => {
+  it("a ogni nuovo pilota o coach l'amministratore riceve un'email con i totali", async () => {
+    const { inviaNotifiche } = await import("../src/email/invio.js");
+    const a = await crea(true);
+    const adm = await a.inject({ method: "POST", url: "/api/auth/registrazione",
+      payload: { email: "capo@corda.test", password: "password-lunga-3", nome: "Capo", ruolo: "pilota", accetto_termini: true } });
+    await db.query("update utente set ruoli = array_append(ruoli, 'admin') where id = $1", [adm.json().utente.id]);
+    await a.inject({ method: "POST", url: "/api/auth/registrazione",
+      payload: { email: "nuovo-coach@corda.test", password: "password-lunga-3", nome: "Anna Veloce", ruolo: "coach", accetto_termini: true } });
+    const posta: Email[] = [];
+    await inviaNotifiche(db, async (e) => { posta.push(e); }, "https://corda.test", 500);
+    const mie = posta.filter((e) => e.a === "capo@corda.test");
+    expect(mie).toHaveLength(1);
+    expect(mie[0]!.oggetto).toContain("nuovo coach — Anna Veloce");
+    expect(mie[0]!.testo).toMatch(/piloti: \d+\n• coach: \d+/);
+    // nessun avviso al nuovo iscritto
+    expect(posta.some((e) => e.a === "nuovo-coach@corda.test" && e.oggetto.includes("nuovo"))).toBe(false);
+  });
+});
