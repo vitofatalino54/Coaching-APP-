@@ -81,7 +81,7 @@ async function creaSessione(q: Q, utenteId: string) {
 
 /* Versione corrente dei documenti legali (data di pubblicazione). Va
    aggiornata insieme a src/legale.tsx quando i testi cambiano davvero. */
-export const TERMINI_VERSIONE = "2026-12-09";
+export const TERMINI_VERSIONE = "2026-12-10";
 
 export async function registra(db: Db, input: z.infer<typeof Registrazione>) {
   const password_hash = await hash(input.password, ARGON);
@@ -139,6 +139,13 @@ export async function accedi(db: Db, email: string, password: string) {
   if (!riga || !ok)
     throw new ErroreCorda(401, "credenziali_errate", "Email o password non corrette.", "Controlla i dati, oppure recupera la password.");
   return { utenteId: riga.id as string, token: await creaSessione(db, riga.id) };
+}
+
+/* Conferma con la password, per le operazioni che non si possono annullare. */
+export async function verificaPassword(db: Db, utenteId: string, password: string) {
+  const r = await db.query("select password_hash from utente where id = $1 and eliminato_il is null", [utenteId]);
+  const ok = r.rowCount ? await verify(r.rows[0].password_hash, password).catch(() => false) : false;
+  if (!ok) throw new ErroreCorda(422, "password_errata", "La password non è corretta.", "Scrivi la password con cui accedi a CORDA e riprova.");
 }
 
 export async function utenteDaToken(db: Db, token: string): Promise<Utente | null> {

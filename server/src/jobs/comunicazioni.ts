@@ -50,13 +50,14 @@ export async function numeriSettimana(db: Db, ora: Date) {
   const q = async (sql: string, p: unknown[] = [ora]) => Number((await db.query(sql, p)).rows[0].n);
   const settimana = "$1::timestamptz - interval '7 days'";
   return {
-    coach_nuovi: await q(`select count(*) n from utente where 'coach' = any(ruoli) and creato_il > ${settimana}`),
-    coach_totali: await q("select count(*) n from utente where 'coach' = any(ruoli)", []),
+    coach_nuovi: await q(`select count(*) n from utente where eliminato_il is null and 'coach' = any(ruoli) and creato_il > ${settimana}`),
+    coach_totali: await q("select count(*) n from utente where eliminato_il is null and 'coach' = any(ruoli)", []),
     // profilo pronto: presentazione scritta e almeno un'offerta attiva
-    coach_profilo_completo: await q(`select count(*) n from profilo_coach c where length(trim(c.bio)) >= 20
+    coach_profilo_completo: await q(`select count(*) n from profilo_coach c where c.candidatura <> 'chiusa' and length(trim(c.bio)) >= 20
                                        and exists (select 1 from offerta o where o.coach_id = c.utente_id and o.attiva)`, []),
-    coach_senza_dati_fiscali: await q("select count(*) n from profilo_coach where codice_fiscale is null", []),
-    piloti_nuovi: await q(`select count(*) n from utente where 'pilota' = any(ruoli) and creato_il > ${settimana}`),
+    coach_senza_dati_fiscali: await q("select count(*) n from profilo_coach where codice_fiscale is null and candidatura <> 'chiusa'", []),
+    piloti_nuovi: await q(`select count(*) n from utente where eliminato_il is null and 'pilota' = any(ruoli) and creato_il > ${settimana}`),
+    account_eliminati: await q(`select count(*) n from utente where eliminato_il > ${settimana}`),
     lista_attesa_nuovi: await q(`select count(*) n from lista_attesa where creato_il > ${settimana}`),
     lista_attesa_totale: await q("select count(*) n from lista_attesa where avvisato_il is null", []),
     sessioni_confermate: await q(`select count(*) n from sessione where stato = 'confermata' and fine > ${settimana}`),
@@ -81,6 +82,7 @@ export function testoRiepilogo(n: Awaited<ReturnType<typeof numeriSettimana>>, a
       `• piloti nuovi: ${n.piloti_nuovi}`,
       `• iscritti alla lista d'attesa: ${n.lista_attesa_nuovi} (in attesa in totale ${n.lista_attesa_totale})`,
       `• sessioni confermate: ${n.sessioni_confermate}`,
+      ...(n.account_eliminati ? [`• account eliminati dagli utenti: ${n.account_eliminati}`] : []),
       ...(accessoAnticipato ? [] : [`• coach senza dati fiscali: ${n.coach_senza_dati_fiscali}`]),
       "",
       daFare.length ? "Da guardare:\n" + daFare.join("\n") : "Niente da fare questa settimana.",
@@ -113,7 +115,7 @@ export async function avvisaAdminRegistrazione(db: Db, utenteId: string, ruolo: 
     `select count(*) filter (where 'pilota' = any(ruoli))::int as piloti,
             count(*) filter (where 'coach' = any(ruoli))::int as coach,
             (select count(*)::int from lista_attesa where avvisato_il is null) as attesa
-       from utente`)).rows[0];
+       from utente where eliminato_il is null`)).rows[0];
   const r = await db.query(
     `insert into notifica (utente_id, tipo, dati, chiave)
      select a.id, 'nuova_registrazione', $2::jsonb, 'registrazione:' || $1::text || ':' || $3::text || ':' || a.id

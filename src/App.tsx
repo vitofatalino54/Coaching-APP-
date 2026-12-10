@@ -1692,6 +1692,12 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .accettaTermini{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;font-size:13.5px;line-height:1.5;color:var(--grigio);cursor:pointer}
 .accettaTermini input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--viola)}
 .accettaTermini a{color:var(--bianco)}
+.eliminaAccount{margin:40px 0 24px;padding-top:22px;border-top:1px solid var(--bordo)}
+.eliminaAccount h2{font-size:17px;margin:0 0 6px}
+.eliminaAccount ul{margin:6px 0 0;padding-left:18px}
+.eliminaAccount li{margin:4px 0}
+.eliminaAzioni{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.eliminaAzioni .b{min-height:44px}
 @media(max-width:640px){.calLegenda{display:none}}
 
 /* ---- il mio percorso: a sinistra cosa succede, a destra con chi e con quante ore ---- */
@@ -3069,6 +3075,93 @@ function AttesaAcquisto({ coach, emailIniziale, onChiudi }) {
   );
 }
 
+/* Cancellazione dell'account, in fondo al profilo (pilota e coach).
+   Prima dice cosa manca da sistemare (ore, sessioni, compensi), poi chiede
+   la password. Le regole stanno sul server: qui si chiede e si mostra. */
+function EliminaAccount() {
+  const [aperto, setAperto] = useState(false);
+  const [stato, setStato] = useState(anyOf(null));
+  const [password, setPassword] = useState("");
+  const [rinuncia, setRinuncia] = useState(false);
+  const [errore, setErrore] = useState(anyOf(null));
+  const [invio, setInvio] = useState(false);
+  if (!modoLive) return null;
+  const apri = async () => {
+    setAperto(true); setErrore(null); setStato(null);
+    try { setStato(await api("GET", "/api/io/eliminazione")); } catch (e) { setErrore(e); }
+  };
+  const elimina = async () => {
+    setInvio(true); setErrore(null);
+    try {
+      await api("POST", "/api/io/elimina", { corpo: { password, rinuncia_credito: rinuncia } });
+      salvaToken(null);
+      window.dispatchEvent(new Event("corda-account-eliminato"));
+    } catch (e) { setErrore(e); setInvio(false); }
+  };
+  const euroTxt = (c) => (c / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const blocchi = anyOf([]);
+  if (stato) {
+    if (stato.sessioni > 0) blocchi.push([t("Hai ancora {0} sessioni prenotate o da confermare.", stato.sessioni), t("Cancella le sessioni future e conferma quelle già svolte.")]);
+    if (stato.pagamenti > 0) blocchi.push([t("C'è un pagamento ancora in corso."), t("Aspetta qualche minuto che il pagamento si chiuda.")]);
+    if (stato.ore > 0) blocchi.push([t("Hai ancora {0} ore pagate e non usate.", stato.ore), t("Chiedi il rimborso delle ore dal tuo percorso, nella sezione di ogni coach.")]);
+    if (stato.allievi > 0) blocchi.push([t("{0} allievi hanno ancora ore pagate con te.", stato.allievi), t("Scrivi loro di usarle o di chiederne il rimborso dal loro percorso.")]);
+    if (stato.compenso_cents > 0 || stato.trasferimenti > 0) blocchi.push([t("Devi ancora ricevere {0} € di compensi.", euroTxt(stato.compenso_cents)), t("Il trasferimento parte da solo entro 3 giorni lavorativi: aspetta che arrivi.")]);
+  }
+  return (
+    <section className="eliminaAccount" aria-labelledby="elimina-titolo">
+      <h2 id="elimina-titolo">{t("Elimina account")}</h2>
+      {!aperto ? (
+        <>
+          <p className="nota">{t("Cancella il tuo account e i tuoi dati personali. Non si può annullare.")}</p>
+          <button className="b b-distr" onClick={apri}>{t("Elimina account")}</button>
+        </>
+      ) : (
+        <>
+          {!stato && !errore && <p className="nota">{t("Controllo in corso…")}</p>}
+          {stato && blocchi.length > 0 && (
+            <div className="notaBox ambra">
+              <p><b>{t("Prima di eliminare l'account:")}</b></p>
+              <ul>{blocchi.map(([cosa, azione], i) => <li key={i}>{cosa}{" "}{azione}</li>)}</ul>
+            </div>
+          )}
+          {stato && blocchi.length === 0 && (
+            <>
+              <div className="notaBox">
+                <p><b>{t("Cosa succede:")}</b></p>
+                <ul>
+                  <li>{t("Esci subito da tutti i dispositivi e non puoi più accedere con questa email.")}</li>
+                  <li>{t("Cancelliamo nome, email, profilo, messaggi che hai scritto, note, compiti e file caricati.")}</li>
+                  <li>{t("Conserviamo solo, in forma anonima, i dati dei pagamenti che la legge ci chiede di tenere per la contabilità.")}</li>
+                  <li>{t("Ti mandiamo un'email di conferma.")}</li>
+                </ul>
+              </div>
+              {stato.credito_cents > 0 && (
+                <label className="accettaTermini" style={{ marginTop: 12 }}>
+                  <input type="checkbox" checked={rinuncia} onChange={(e) => setRinuncia(e.target.checked)} />
+                  <span>{t("Hai {0} € di credito CORDA: rinuncio al credito, che andrà perso.", euroTxt(stato.credito_cents))}</span>
+                </label>
+              )}
+              <div className="campo" style={{ marginTop: 14 }}>
+                <label htmlFor="elimina-pw">{t("Per confermare, scrivi la tua password")}</label>
+                <input id="elimina-pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              </div>
+            </>
+          )}
+          {errore && <ErroreBox e={errore} />}
+          <div className="eliminaAzioni">
+            <button className="b b-ghost" onClick={() => { setAperto(false); setPassword(""); setRinuncia(false); setErrore(null); }}>{t("Annulla")}</button>
+            {stato && blocchi.length === 0 && (
+              <button className="b b-distr" disabled={invio || !password || (stato.credito_cents > 0 && !rinuncia)} onClick={elimina}>
+                {invio ? t("Eliminazione…") : t("Elimina definitivamente")}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 function ErroreBox({ e, onChiudi = anyOf(null) }) {
   const campi = e?.dati?.campi;
   return (
@@ -3237,6 +3330,31 @@ function GuadagniCorda({ g, eur }) {
   );
 }
 
+/* L'amministratore elimina un account dall'email (per esempio su richiesta
+   scritta a info@). Stesse regole della cancellazione dal profilo. */
+function AdminEliminaAccount({ invio, azione }) {
+  const [email, setEmail] = useState("");
+  const [rinuncia, setRinuncia] = useState(false);
+  const vai = () => {
+    if (!window.confirm(t("Eliminare l'account {0}? Non si può annullare.", email.trim()))) return;
+    azione(async () => { await api("POST", "/api/admin/utenti/elimina", { corpo: { email: email.trim(), rinuncia_credito: rinuncia } }); setEmail(""); setRinuncia(false); },
+      t("Account eliminato: dati personali cancellati ed email di conferma inviata."));
+  };
+  return (
+    <>
+      <div className="stit"><span>{t("Elimina un account")}</span></div>
+      <div className="blocco" style={{ padding: 16 }}>
+        <p className="nota" style={{ marginTop: 0 }}>{t("Se qualcuno chiede di cancellare l'account ma non riesce a farlo dal profilo. Se ha ancora ore, sessioni o compensi in sospeso, il sito ti dice cosa manca.")}</p>
+        <div className="campo"><label htmlFor="adm-el">{t("Email dell'account")}</label>
+          <input id="adm-el" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        <label className="accettaTermini"><input type="checkbox" checked={rinuncia} onChange={(e) => setRinuncia(e.target.checked)} />
+          <span>{t("La persona rinuncia all'eventuale credito CORDA residuo")}</span></label>
+        <button className="b b-distr" style={{ marginTop: 10, minHeight: 44 }} disabled={invio || !email.includes("@")} onClick={vai}>{t("Elimina account")}</button>
+      </div>
+    </>
+  );
+}
+
 function AdminLive() {
   const [d, setD] = useState(anyOf(null));
   const [errore, setErrore] = useState(anyOf(null));
@@ -3311,6 +3429,7 @@ function AdminLive() {
 
           <ContenutiSegnalati lista={d.segnalazioni} invio={invio} azione={azione} />
           <VerificaArchivio />
+          <AdminEliminaAccount invio={invio} azione={azione} />
 
           <div className="stit"><span>{t("Ultimi acquisti")}</span></div>
           <div className="blocco" style={{ marginBottom: 40 }}>
@@ -6278,11 +6397,13 @@ function PannelloGuida({ area, chiudi, vai }) {
     [t("Quanto trattiene CORDA?"), COMMISSIONE_SCAGLIONI.length > 1 ? t("La commissione scende con le ore fatte con lo stesso allievo: {0}.", testoScaglioni()) : t("Una commissione su ogni ora svolta, indicata nella sezione Offerte.")],
     [t("Posso cambiare i prezzi?"), t("Sì, quando vuoi. Chi ha già comprato un pacchetto resta alle condizioni di allora.")],
     [t("E se un pilota non si presenta?"), t("La sessione si conferma da sola dopo qualche giorno e il compenso ti spetta. Se il pilota contesta, decide CORDA guardando i fatti.")],
+    [t("Come elimino il mio account?"), t("Da Profilo, in fondo: Elimina account. Prima devono essere chiuse le sessioni, ricevuti i compensi e usate o rimborsate le ore dei tuoi allievi: il sito ti dice cosa manca.")],
   ] : [
     [t("Come funzionano le ore?"), t("Compri un pacchetto da un coach: le ore restano nel tuo portafoglio con lui e le usi prenotando dal suo calendario.")],
     [t("Posso cancellare o spostare una sessione?"), t("Sì, gratis fino a {0} ore prima: l'ora torna nel portafoglio. Più tardi, l'ora viene usata.", FINESTRA_CANCELLAZIONE_ORE)],
     [t("E se il coach non si presenta?"), t("Segnalalo dalla sessione: se il coach non contesta, l'ora ti torna; altrimenti decide CORDA.")],
     [t("Posso avere un rimborso?"), t("Le ore non usate si possono rimborsare dal tuo percorso. Prima di confermare ti mostriamo l'importo esatto.")],
+    [t("Come elimino il mio account?"), t("Da Scheda Pilota, in fondo: Elimina account. Prima devono essere chiuse le sessioni e rimborsate le ore non usate: il sito ti dice cosa manca.")],
   ];
   return (
     <div className="w colonna">
@@ -7451,6 +7572,7 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
           <button className="b b-rosso b-lg" style={{ width: "100%" }} disabled={invio || (prof.link.trim() !== "" && !piattaformaDi(prof.link.trim()))} onClick={salvaProfilo}>{t("Salva profilo")}</button>
         </div>
       )}
+      <EliminaAccount />
     </div>
   );
 
@@ -9569,6 +9691,7 @@ export default function App() {
      Il browser chiede e mostra: saldi, sessioni e regole arrivano dal
      server dopo ogni operazione, niente viene ricalcolato qui. */
   const [utente, setUtente] = useState(anyOf(null));
+  const [accountEliminato, setAccountEliminato] = useState(false);
   const [avvio, setAvvio] = useState(modoLive); // true finché non sappiamo se c'è una sessione
   const [beta, setBeta] = useState(false); // accesso anticipato, dal server
   const [caricando, setCaricando] = useState(false);
@@ -9643,6 +9766,8 @@ export default function App() {
   useEffect(() => {
     if (!modoLive) return;
     const via = suUscita(() => { setUtente(null); setPagina("login"); setErroreLive({ cosa: "La sessione è scaduta.", azione: "Accedi di nuovo." }); });
+    const eliminato = () => { setUtente(null); setCoach(null); setPagina("home"); setAccountEliminato(true); window.scrollTo(0, 0); };
+    window.addEventListener("corda-account-eliminato", eliminato);
     (async () => {
       try { const r = await api("GET", "/api/regole"); applicaRegole(r); setBeta(!!r.accesso_anticipato); } catch (e) { setErroreLive(e); }
       const q = new URLSearchParams(window.location.search);
@@ -9668,7 +9793,7 @@ export default function App() {
       }
       setAvvio(false);
     })();
-    return () => { via(); };
+    return () => { via(); window.removeEventListener("corda-account-eliminato", eliminato); };
   }, []);
 
   const accedi = async ({ email, password }) => {
@@ -9825,6 +9950,11 @@ export default function App() {
       {erroreLive && (
         <div className="w erroreFisso"><ErroreBox e={erroreLive} onChiudi={() => setErroreLive(null)} /></div>
       )}
+      {accountEliminato && pagina === "home" && (
+        <div className="w" style={{ marginTop: 16 }}>
+          <div className="notaBox" role="status"><p><b>{t("Account eliminato.")}</b>{" "}{t("I tuoi dati personali sono stati cancellati e ti abbiamo mandato un'email di conferma.")}</p></div>
+        </div>
+      )}
       {docLegale && <PaginaLegale doc={docLegale} vai={apriLegale} indietro={chiudiLegale} />}
       {/* il resto resta montato (moduli compilati compresi) mentre si leggono i testi legali */}
       <div style={docLegale ? { display: "none" } : undefined}>
@@ -9950,8 +10080,11 @@ export default function App() {
                        colore={coloreLinea(identitaPilota)} />
           )}
           {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "scheda" && (
-            <SchedaPilota vaiPercorso={() => setTab("percorso")} identita={identitaPilota} setIdentita={setIdentitaPilota}
-                          iracingCollegato={iracingCollegato} setIracingCollegato={setIracingCollegato} />
+            <>
+              <SchedaPilota vaiPercorso={() => setTab("percorso")} identita={identitaPilota} setIdentita={setIdentitaPilota}
+                            iracingCollegato={iracingCollegato} setIracingCollegato={setIracingCollegato} />
+              {modoLive && <div className="w colonna"><EliminaAccount /></div>}
+            </>
           )}
           {ruolo === "admin" && <AdminLive />}
           {ruolo === "coach" && (stanzaCoach

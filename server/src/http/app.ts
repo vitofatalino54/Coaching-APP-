@@ -22,6 +22,7 @@ import type { Archivio } from "../archivio/archivio.js";
 import { registraMateriali } from "./materiali.js";
 import { registraGuida } from "./guida.js";
 import { avvisaAdminRegistrazione } from "../jobs/comunicazioni.js";
+import { eliminaAccount, ostacoli, type Esito } from "../domain/eliminazione.js";
 
 declare module "fastify" {
   interface FastifyRequest { utente?: Utente; token?: string }
@@ -609,7 +610,7 @@ export async function creaApp(d: Dipendenze) {
   app.post("/api/admin/coach/:id/candidatura", async (req) => {
     conRuolo(req, "admin");
     const b = leggi(z.object({ esito: z.enum(["approvata", "respinta"]) }), req.body);
-    const r = await d.db.query("update profilo_coach set candidatura = $2 where utente_id = $1 returning utente_id", [Uuid.parse((req.params as any).id), b.esito]);
+    const r = await d.db.query("update profilo_coach set candidatura = $2 where utente_id = $1 and candidatura <> 'chiusa' returning utente_id", [Uuid.parse((req.params as any).id), b.esito]);
     if (!r.rowCount) throw err.nonTrovato("Il coach");
     return { ok: true };
   });
@@ -630,7 +631,7 @@ export async function creaApp(d: Dipendenze) {
                          coalesce(-sum(importo_cents) filter (where tipo = 'trasferimento_coach'),0)::bigint as trasferito_coach,
                          coalesce(-sum(importo_cents) filter (where tipo = 'rimborso_contanti'),0)::bigint as rimborsato_carta
                     from movimento`),
-      d.db.query(`select count(*) filter (where 'pilota' = any(ruoli))::int as piloti, count(*) filter (where 'coach' = any(ruoli))::int as coach from utente`),
+      d.db.query(`select count(*) filter (where 'pilota' = any(ruoli))::int as piloti, count(*) filter (where 'coach' = any(ruoli))::int as coach from utente where eliminato_il is null`),
       d.db.query(`select stato, count(*)::int as n, coalesce(sum(importo_cents),0)::bigint as importo from trasferimento group by stato`),
     ]);
     return { acquisti: acquisti.rows, utenti: utenti.rows[0], trasferimenti: trasf.rows, totali: totali.rows[0] };
@@ -737,6 +738,50 @@ export async function creaApp(d: Dipendenze) {
 
   registraMateriali(app, { db: d.db, archivio: d.archivio ?? null, adesso, io, conRuolo });
   registraGuida(app, { db: d.db, io, accessoAnticipato: d.cfg.ACCESSO_ANTICIPATO });
+
+  /* ── Cancellazione dell'account ─────────────────────────────────── */
+  /* Dopo la cancellazione: file tolti dall'archivio ed email di conferma
+     all'indirizzo di prima (diretta: nel database l'indirizzo non c'è più).
+     Un errore qui non annulla la cancellazione, già registrata. */
+  const dopoEliminazione = async (e: Esito) => {
+    if (d.archivio) for (const k of e.file) await d.archivio.elimina(k).catch(() => {});
+    if (e.email && d.invia) {
+      const it = e.lingua === "it";
+      await d.invia({ a: e.email,
+        oggetto: it ? "Il tuo account CORDA è stato eliminato" : "Your CORDA account has been deleted",
+        testo: it
+          ? `Ciao ${e.nome},\n\nil tuo account CORDA Racing Academy è stato eliminato e i tuoi dati personali sono stati cancellati. Conserviamo solo, in forma anonima, i dati di pagamento che la legge ci chiede di tenere per la contabilità.\n\nSe non sei stato tu, scrivi subito a info@cordaracingacademy.com.\n\n— CORDA Racing Academy`
+          : `Hi ${e.nome},\n\nyour CORDA Racing Academy account has been deleted and your personal data erased. We only keep, anonymised, the payment records the law requires for accounting.\n\nIf this wasn't you, write to info@cordaracingacademy.com right away.\n\n— CORDA Racing Academy` })
+        .catch((x: Error) => app.log.error({ err: { message: x.message } }, "email eliminazione"));
+    }
+  };
+  // cosa manca prima di poter cancellare: il sito lo mostra prima di chiedere la password
+  app.get("/api/io/eliminazione", async (req) => {
+    const u = io(req);
+    return inTx(d.db, (tx) => ostacoli(tx, u.id));
+  });
+  app.post("/api/io/elimina", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
+    const u = io(req);
+    const b = leggi(z.object({ password: z.string().min(1).max(200), rinuncia_credito: z.boolean().default(false) }), req.body);
+    await auth.verificaPassword(d.db, u.id, b.password);
+    const e = await eliminaAccount(d.db, { utenteId: u.id, rinunciaCredito: b.rinuncia_credito, ora: adesso() });
+    await dopoEliminazione(e);
+    return { ok: true };
+  });
+  // l'amministratore cancella un account indicandone l'email (stesse regole)
+  app.post("/api/admin/utenti/elimina", async (req) => {
+    const a = conRuolo(req, "admin");
+    const b = leggi(z.object({ email: z.string().trim().toLowerCase().email(), rinuncia_credito: z.boolean().default(false) }), req.body);
+    const r = await d.db.query("select id, ruoli from utente where email = $1 and eliminato_il is null", [b.email]);
+    const t = r.rows[0];
+    if (!t) throw err.nonTrovato("L'account con questa email");
+    if (t.id === a.id || t.ruoli.includes("admin"))
+      throw err.regola("eliminazione_admin", "Un amministratore non si cancella da qui.", "Toglilo prima da ADMIN_EMAILS su Render, oppure lo cancella lui dal suo profilo.");
+    const e = await eliminaAccount(d.db, { utenteId: t.id, rinunciaCredito: b.rinuncia_credito, ora: adesso() });
+    app.log.info({ eliminato: t.id, da: a.id }, "account eliminato dall'amministratore");
+    await dopoEliminazione(e);
+    return { ok: true };
+  });
 
   /* Regole correnti, pubbliche: il front-end le mostra, non le decide. */
   app.get("/api/regole", async () => ({

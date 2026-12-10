@@ -12,7 +12,7 @@
 import React from "react";
 import { linguaCorrente } from "./i18n";
 
-export const VERSIONE = "2026-12-09";
+export const VERSIONE = "2026-12-10";
 
 export const TITOLARE = {
   nome: "[Nome e cognome o ragione sociale del titolare]",
@@ -51,7 +51,7 @@ const IT = (): Record<ChiaveDoc, Doc> => ({
       ] },
       { h: "3. Account", p: [
         "Per usare la piattaforma devi avere almeno 18 anni, oppure l'autorizzazione di chi esercita la responsabilità genitoriale, e fornire dati veri. L'account è personale: non cederlo e custodisci la password. Sei responsabile di ciò che avviene con il tuo account.",
-        "Puoi chiedere la chiusura dell'account in qualsiasi momento scrivendo a " + T.email + ". Le ore non usate si possono rimborsare come indicato nella pagina Rimborsi e cancellazioni.",
+        "Puoi eliminare l'account in qualsiasi momento dal tuo profilo (Elimina account), oppure scrivendo a " + T.email + ". Prima vanno chiuse le operazioni in sospeso: sessioni prenotate o da confermare, ore pagate non usate (si possono rimborsare come indicato nella pagina Rimborsi e cancellazioni) e, per i coach, compensi ancora da ricevere e allievi con ore da usare. L'eventuale credito CORDA residuo va perso solo se lo confermi.",
       ] },
       { h: "4. Acquisto di ore", p: [
         "Le ore si acquistano a pacchetti, sempre legati a un coach specifico, al prezzo mostrato prima del pagamento, comprensivo delle imposte se dovute. Il pagamento avviene tramite Stripe; CORDA non vede né conserva i dati della tua carta.",
@@ -131,8 +131,8 @@ const IT = (): Record<ChiaveDoc, Doc> => ({
         "Non vendiamo i tuoi dati a nessuno.",
       ] },
       { h: "Per quanto tempo li conserviamo", p: [
-        "• Dati dell'account e del profilo: finché l'account è attivo. Dopo la chiusura li cancelliamo o li rendiamo anonimi, salvo quanto indicato sotto.",
-        "• Registri di acquisti, pagamenti, rimborsi e compensi: 10 anni, come richiesto dalla legge (art. 2220 del Codice civile).",
+        "• Dati dell'account e del profilo: finché l'account è attivo. Quando lo elimini cancelliamo subito nome, email, profilo, messaggi che hai scritto, note, compiti e file caricati; i registri contabili restano legati a un identificativo anonimo, come indicato sotto.",
+        "• Registri di acquisti, pagamenti, rimborsi e compensi: 10 anni, come richiesto dalla legge (art. 2220 del Codice civile). Per il coach che ha ricevuto compensi conserviamo per lo stesso periodo anche i dati fiscali.",
         "• Dati di sessioni e contestazioni: per il tempo necessario a gestire eventuali reclami, e comunque non oltre i termini di prescrizione.",
         "• File e post eliminati: vengono rimossi dall'archivio; le copie tecniche di sicurezza scadono entro breve tempo.",
         "• Dati tecnici del server: per un periodo limitato, salvo che servano ad accertare un abuso.",
@@ -223,7 +223,7 @@ const EN = (): Record<ChiaveDoc, Doc> => ({
       ] },
       { h: "3. Account", p: [
         "You must be at least 18, or have the permission of a parent or guardian, and provide accurate information. Your account is personal: do not share it and keep your password safe.",
-        "You can ask us to close your account at any time by writing to " + T.email + ". Unused hours can be refunded as described on the Refunds and cancellations page.",
+        "You can delete your account at any time from your profile (Delete account), or by writing to " + T.email + ". Pending matters must be settled first: sessions booked or awaiting confirmation, unused paid hours (refundable as described on the Refunds and cancellations page) and, for coaches, earnings still to be received and students with hours left. Any remaining CORDA credit is lost only if you confirm it.",
       ] },
       { h: "4. Buying hours", p: [
         "Hours are bought in packages, always tied to a specific coach, at the price shown before payment, including taxes where due. Payments are handled by Stripe; CORDA never sees or stores your card details.",
@@ -303,8 +303,8 @@ const EN = (): Record<ChiaveDoc, Doc> => ({
         "We never sell your data.",
       ] },
       { h: "How long we keep it", p: [
-        "• Account and profile: while the account is active; after closure we delete or anonymise it, except as below.",
-        "• Purchase, payment, refund and payout records: 10 years, as required by Italian law (Art. 2220 Civil Code).",
+        "• Account and profile: while the account is active. When you delete it we immediately erase your name, email, profile, messages you wrote, notes, tasks and uploaded files; accounting records stay linked to an anonymous identifier, as below.",
+        "• Purchase, payment, refund and payout records: 10 years, as required by Italian law (Art. 2220 Civil Code). For coaches who received earnings we also keep their tax details for the same period.",
         "• Session and dispute data: as long as needed to handle complaints, and no longer than the limitation period.",
         "• Deleted files and posts are removed from storage; technical backups expire shortly after.",
         "• Server technical data: for a limited period, unless needed to investigate abuse.",
