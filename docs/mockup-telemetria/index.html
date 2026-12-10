@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telemetria live CORDA</title>
+<meta name="claude:search" content="Mockup tecnico di una sala telemetria per il coaching di guida su simulatore: tracce sincronizzate di velocità, gas, freno, marcia, giri motore e sterzo del pilota sovrapposte al giro di riferimento del coach, con delta tempo e analisi automatica che scorrono in tempo reale. Sotto: schema dell'architettura, app da scaricare, regole di analisi e piano di lavoro. Simile a un software di analisi dati da box di gara.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: strumento da box di gara, tecnico e preciso
+   IDEA lo schermo dati dell'ingegnere al muretto, con il giro del pilota sopra quello del coach
+   PICTURE la sala telemetria viva: sei tracce sincronizzate, cursore che scorre, delta e analisi che compaiono
+   COLOUR fondo grafite CORDA, gesso, viola per il pilota, grigio per il riferimento, verde/rosso solo per guadagno e perdita
+   TYPE Archivo largo 800 per titoli e numeri, Archivo normale per il testo (il carattere del sito)
+   LAYOUT laptop: tracce a sinistra, colonna dati e mappa a destra; telefono: delta, tracce, poi mappa e analisi */
+:root{color-scheme:dark;--bg:#181B20;--bg2:#20242A;--bg3:#272C33;--ln:#323841;--ln2:#4A525D;--ink:#E9EBEE;--mu:#A3AAB4;--mu2:#80888F;--pil:#B08BFF;--ref:#8E96A1;--ok:#4CC98A;--ko:#EF5A52;--warn:#F2C84B}
+:root[data-theme=light]{color-scheme:light;--bg:#F4F5F7;--bg2:#FFFFFF;--bg3:#EBEDF0;--ln:#D9DCE1;--ln2:#B9BEC6;--ink:#14171B;--mu:#4E5560;--mu2:#6B727C;--pil:#6A3FE0;--ref:#7A828C;--ok:#1E9E62;--ko:#D23A32;--warn:#A87A00}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#F4F5F7;--bg2:#FFFFFF;--bg3:#EBEDF0;--ln:#D9DCE1;--ln2:#B9BEC6;--ink:#14171B;--mu:#4E5560;--mu2:#6B727C;--pil:#6A3FE0;--ref:#7A828C;--ok:#1E9E62;--ko:#D23A32;--warn:#A87A00}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-variation-settings:"wdth" 118;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4.4vw,44px);font-weight:800;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800;margin-bottom:10px;text-wrap:balance}
+h3{font-size:18px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--mu);font-size:17px}
+.nota{color:var(--mu2);font-size:13.5px}
+.mn{font-variant-numeric:tabular-nums;white-space:nowrap}
+.top{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.top .lead{margin:8px 0 0}
+.sess{display:flex;flex-wrap:wrap;gap:8px;font-size:14px;color:var(--mu)}
+.sess span{border:1px solid var(--ln);background:var(--bg2);padding:5px 10px;border-radius:3px;white-space:nowrap}
+.sess .live{color:var(--ko);border-color:color-mix(in srgb,var(--ko) 55%,transparent)}
+.sess .live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ko);margin-right:7px;vertical-align:1px}
+.sala{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}
+.pan{background:var(--bg2);border:1px solid var(--ln);border-radius:4px}
+.tracce{padding:10px 10px 6px}
+.ctr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 4px 10px}
+.ctr button{font:600 14px Archivo,sans-serif;min-height:44px;padding:0 14px;border-radius:3px;border:1px solid var(--ln2);background:transparent;color:var(--ink);cursor:pointer}
+.ctr button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctr button:focus-visible{outline:2px solid var(--pil);outline-offset:2px}
+.leg{display:flex;gap:14px;margin-left:auto;font-size:13.5px;color:var(--mu)}
+.leg i{display:inline-block;width:18px;height:3px;vertical-align:4px;margin-right:6px;border-radius:2px}
+.fig{position:relative;height:clamp(460px,62vh,640px);touch-action:pan-y}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.lato{display:flex;flex-direction:column;gap:14px}
+.delta{padding:14px 16px}
+.delta b{display:block;font-size:clamp(40px,5vw,52px);font-weight:800;font-variation-settings:"wdth" 110;line-height:1}
+.delta .su{color:var(--mu);font-size:14px}
+.vivi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--ln);border-top:1px solid var(--ln)}
+.vivi div{background:var(--bg2);padding:10px 12px}
+.vivi small{display:block;color:var(--mu2);font-size:13px}
+.vivi strong{font-size:22px;font-weight:800}
+.ped{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 16px}
+.ped .bar{height:10px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-top:4px}
+.ped .bar i{display:block;height:100%;width:0}
+.mappa{padding:10px}
+.mappa svg{width:100%;height:auto;display:block}
+.feed{padding:12px 14px;max-height:320px;overflow:auto}
+.feed h3{font-size:15px;margin-bottom:8px}
+.feed ol{list-style:none;margin:0;padding:0}
+.feed li{border-top:1px solid var(--ln);padding:9px 0;font-size:14px;line-height:1.45}
+.feed li b{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.feed li.n{animation:in .5s ease-out}
+@keyframes in{from{background:color-mix(in srgb,var(--pil) 18%,transparent)}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){.feed li.n{animation:none}}
+.g{color:var(--ok)}.r{color:var(--ko)}.w{color:var(--warn)}
+.alt{background:var(--bg2);border-block:1px solid var(--ln)}
+.due{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);gap:clamp(20px,4vw,48px);align-items:start}
+figure{margin:0}
+figcaption{color:var(--mu);font-size:14px;margin-top:8px}
+.arch{overflow-x:auto}
+.arch svg{min-width:640px;width:100%;height:auto;color:var(--ink)}
+.pac{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:18px}
+.pac article{background:var(--bg);border:1px solid var(--ln);border-radius:4px;padding:18px}
+.pac article.on{border-color:var(--pil)}
+.pac ul{margin:10px 0 0;padding-left:18px;color:var(--mu);font-size:15px}
+.pac li{margin:4px 0}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--pil);margin-bottom:6px}
+.tbl{overflow-x:auto;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--ln);vertical-align:top}
+th{color:var(--mu2);font-weight:600;font-size:13.5px}
+td code{font-size:13.5px;color:var(--pil);overflow-wrap:anywhere}
+.fasi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.fasi article{border-top:3px solid var(--ln2);padding-top:12px}
+.fasi article:first-child{border-color:var(--pil)}
+.fasi p{color:var(--mu);font-size:15px}
+.costi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);margin-top:18px}
+.costi div{background:var(--bg2);padding:14px 16px}
+.costi strong{display:block;font-size:24px;font-weight:800}
+.costi span{color:var(--mu);font-size:14px}
+@media(max-width:980px){.sala{grid-template-columns:minmax(0,1fr)}.lato{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.due{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.lato{grid-template-columns:minmax(0,1fr)}.fig{height:560px}.leg{margin-left:0;width:100%}.fasi{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--ln)}.stack td{border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;color:var(--mu2);font-size:13px}}
+</style>
+</head>
+<body>
+
+<section class="band">
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Telemetria live: il coach vede il tuo giro mentre lo guidi</h1>
+      <p class="lead">Mockup tecnico. Tracce, delta e analisi qui sotto sono calcolati in diretta su un giro simulato.</p>
+    </div>
+    <div class="sess" aria-label="Sessione di esempio">
+      <span class="live">In diretta</span><span>Pilota #27 · coach #14</span><span>GT3 · circuito di 5,0 km</span><span class="mn" id="giroN">Giro 1</span>
+    </div>
+  </div>
+
+  <div class="sala">
+    <div class="pan tracce">
+      <div class="ctr">
+        <button id="play" aria-pressed="true">Pausa</button>
+        <button data-v="1" aria-pressed="false">1×</button>
+        <button data-v="4" aria-pressed="true">4×</button>
+        <button data-v="10" aria-pressed="false">10×</button>
+        <button id="rif" aria-pressed="true">Giro del coach</button>
+        <div class="leg"><span><i style="background:var(--pil)"></i>Pilota, ora</span><span><i style="background:var(--ref)"></i>Riferimento del coach</span></div>
+      </div>
+      <div class="fig" id="fig"><canvas id="cv" role="img" aria-label="Tracce sincronizzate di delta, velocità, gas, freno, marcia, giri motore e sterzo sulla distanza del giro"></canvas></div>
+      <p class="nota" style="margin:6px 4px 2px">Tocca o trascina sulle tracce per rivedere un punto. Dati di esempio.</p>
+    </div>
+
+    <div class="lato">
+      <div class="pan">
+        <div class="delta"><span class="su">Delta sul giro del coach</span><b class="mn" id="dlt">+0,000</b><span class="su mn" id="tempo">0:00,0 · 0 m</span></div>
+        <div class="vivi"><div><small>Velocità</small><strong class="mn" id="vv">0</strong></div><div><small>Marcia</small><strong class="mn" id="vg">1</strong></div><div><small>Giri</small><strong class="mn" id="vr">0</strong></div></div>
+        <div class="ped"><div><small class="nota">Gas</small><div class="bar"><i id="bt" style="background:var(--ok)"></i></div></div><div><small class="nota">Freno</small><div class="bar"><i id="bb" style="background:var(--ko)"></i></div></div></div>
+      </div>
+      <div class="pan mappa"><svg id="map" viewBox="0 0 300 220" role="img" aria-label="Mappa del circuito con la posizione della vettura"></svg></div>
+      <div class="pan feed" aria-live="polite"><h3>Analisi in tempo reale</h3><ol id="feed"><li class="nota">Le osservazioni su ogni curva compaiono a fine rettilineo, con il tempo perso o guadagnato.</li></ol></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap due">
+  <figure class="arch">
+    <svg viewBox="0 0 760 400" role="img" aria-label="Il PC del pilota legge la telemetria di iRacing con l'app CORDA e la manda al server CORDA, che la gira al browser del coach; i file dei giri vanno nell'archivio">
+      <defs><marker id="fr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <g font-family="Archivo,sans-serif" font-size="13" fill="currentColor">
+        <rect x="10" y="40" width="250" height="250" rx="6" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="5 5"/>
+        <text x="24" y="64" font-weight="700">PC del pilota (Windows)</text>
+        <rect x="30" y="84" width="210" height="62" rx="4" fill="none" stroke="currentColor"/>
+        <text x="46" y="110" font-weight="600">iRacing</text><text x="46" y="130" opacity=".7">memoria condivisa, 60 Hz</text>
+        <rect x="30" y="200" width="210" height="70" rx="4" fill="#B08BFF" fill-opacity=".14" stroke="#B08BFF"/>
+        <text x="46" y="226" font-weight="700">App CORDA Telemetria</text><text x="46" y="246" opacity=".7">legge, comprime, analizza</text>
+        <line x1="135" y1="146" x2="135" y2="198" stroke="currentColor" marker-end="url(#fr)"/>
+        <text x="145" y="178" opacity=".8">lettura locale</text>
+        <rect x="330" y="160" width="190" height="92" rx="4" fill="none" stroke="currentColor"/>
+        <text x="346" y="188" font-weight="700">Server CORDA</text><text x="346" y="208" opacity=".7">stanza della sessione</text><text x="346" y="228" opacity=".7">solo chi ha prenotato</text>
+        <line x1="240" y1="226" x2="328" y2="210" stroke="#B08BFF" stroke-width="2" marker-end="url(#fr)"/>
+        <text x="250" y="200" fill="#B08BFF">20 Hz, WSS</text>
+        <rect x="590" y="70" width="160" height="80" rx="4" fill="none" stroke="currentColor"/>
+        <text x="606" y="98" font-weight="700">Browser del coach</text><text x="606" y="118" opacity=".7">PC, Mac o iPad</text><text x="606" y="136" opacity=".7">niente da installare</text>
+        <line x1="520" y1="186" x2="588" y2="124" stroke="#B08BFF" stroke-width="2" marker-end="url(#fr)"/>
+        <text x="530" y="140" fill="#B08BFF">diretta</text>
+        <rect x="590" y="270" width="160" height="80" rx="4" fill="none" stroke="currentColor"/>
+        <text x="606" y="298" font-weight="700">Archivio R2</text><text x="606" y="318" opacity=".7">file .ibt e giri</text><text x="606" y="336" opacity=".7">cartella Telemetria</text>
+        <line x1="520" y1="236" x2="588" y2="296" stroke="currentColor" marker-end="url(#fr)"/>
+        <text x="520" y="290" opacity=".8">a fine giro</text>
+        <line x1="600" y1="268" x2="600" y2="152" stroke="currentColor" stroke-dasharray="4 4" marker-end="url(#fr)"/>
+        <text x="610" y="214" opacity=".8">rivedi dopo</text>
+        <text x="10" y="380" opacity=".7">Il browser non può leggere iRacing: per questo serve l'app sul PC di chi guida.</text>
+      </g>
+    </svg>
+    <figcaption>La telemetria resta sul PC del pilota finché la sessione non è aperta; il server la gira solo al coach della sessione.</figcaption>
+  </figure>
+  <div>
+    <h2>Un'app sul PC di chi guida, il resto nel browser</h2>
+    <p>iRacing pubblica i dati della vettura in una memoria condivisa sul PC, 60 volte al secondo. Un sito web non può leggerla: serve un piccolo programma per Windows che la legga e la mandi a CORDA. È lo stesso metodo degli strumenti di telemetria già diffusi e non dipende dalle API di iRacing, oggi ferme.</p>
+    <p>Il coach guarda tutto dal browser, anche dall'iPad. Installa l'app solo se vuole registrare il proprio giro di riferimento.</p>
+    <p>A fine giro l'app salva il file <code>.ibt</code> di iRacing nella cartella Telemetria che esiste già: così la sessione si può rivedere anche dopo.</p>
+  </div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+  <h2>Cosa si scarica</h2>
+  <div class="pac">
+    <article class="on"><span class="tag">Da scaricare · pilota</span><h3>CORDA Telemetria per Windows</h3>
+      <ul><li>Installazione con un clic, si aggiorna da sola.</li><li>Si collega al tuo account con un codice di 6 cifre mostrato sul sito.</li><li>Parte da sola quando avvii iRacing e trasmette solo durante una sessione prenotata.</li><li>Legge solo la telemetria: niente schermo, tastiera o file personali.</li><li>Senza internet salva i giri e li carica dopo.</li></ul></article>
+    <article><span class="tag">Facoltativo · coach</span><h3>Stessa app, ruolo coach</h3>
+      <ul><li>Serve solo per registrare il giro di riferimento in pista.</li><li>Il giro migliore diventa il riferimento per auto e circuito.</li><li>Si può anche caricare un file <code>.ibt</code> già registrato.</li></ul></article>
+    <article><span class="tag">Niente da scaricare</span><h3>Sala telemetria nel sito</h3>
+      <ul><li>Coach e pilota la aprono dalla sessione, anche da iPhone e iPad.</li><li>Tracce, delta, mappa e analisi come nel mockup qui sopra.</li><li>Il coach può fissare una nota su un punto del giro: finisce nel percorso del pilota.</li></ul></article>
+  </div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+  <h2>Cosa analizza da solo, curva per curva</h2>
+  <p class="lead">Ogni giro si confronta con il riferimento del coach alla stessa distanza dal traguardo. Le regole girano nell'app e nel browser, quindi il server non fa calcoli pesanti.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Cosa</th><th>Come si misura</th><th>Quando avvisa</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Cosa">Punto di frenata</td><td data-l="Come si misura">Primo punto con freno sopra il 5%, in metri dalla curva</td><td data-l="Quando avvisa">Oltre 8 m prima o dopo il riferimento</td></tr>
+      <tr><td data-l="Cosa">Rilascio del freno</td><td data-l="Come si misura">Pressione rimasta all'ingresso curva (trail braking)</td><td data-l="Quando avvisa">Sotto il 5% mentre il coach è sopra il 10%</td></tr>
+      <tr><td data-l="Cosa">Tratti senza pedali</td><td data-l="Come si misura">Metri con gas e freno entrambi sotto il 5%</td><td data-l="Quando avvisa">Più di 15 m prima del punto di corda</td></tr>
+      <tr><td data-l="Cosa">Velocità minima</td><td data-l="Come si misura">Minimo della velocità nella curva</td><td data-l="Quando avvisa">Più di 3 km/h sotto il riferimento</td></tr>
+      <tr><td data-l="Cosa">Gas in uscita</td><td data-l="Come si misura">Primo punto con gas oltre il 95% dopo la corda</td><td data-l="Quando avvisa">Oltre 15 m dopo il riferimento</td></tr>
+      <tr><td data-l="Cosa">Tempo perso o guadagnato</td><td data-l="Come si misura">Differenza del delta tra ingresso e uscita della curva</td><td data-l="Quando avvisa">Sempre, ordinato dalla curva che costa di più</td></tr>
+      <tr><td data-l="Cosa">Correzioni di sterzo</td><td data-l="Come si misura">Cambi di direzione del volante in pochi metri</td><td data-l="Quando avvisa">Più di 2 in una curva</td></tr>
+    </tbody>
+  </table></div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap due">
+  <div>
+    <h2>I dati che viaggiano</h2>
+    <p>L'app legge a 60 Hz e manda a 20 Hz i canali che servono alla diretta, compressi: circa 1 KB al secondo, poche megabyte per un'ora di sessione. Il file <code>.ibt</code> completo parte solo a fine giro.</p>
+    <p class="nota">Nomi dei canali come li espone il kit di sviluppo di iRacing.</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Canale</th><th>Per cosa</th></tr></thead>
+    <tbody>
+      <tr><td><code>LapDistPct</code>, <code>Lap</code></td><td>Allineare i due giri e la mappa</td></tr>
+      <tr><td><code>Speed</code>, <code>Gear</code>, <code>RPM</code></td><td>Velocità, marce, cambiate</td></tr>
+      <tr><td><code>Throttle</code>, <code>Brake</code>, <code>Clutch</code></td><td>Uso dei pedali</td></tr>
+      <tr><td><code>SteeringWheelAngle</code></td><td>Sterzo e correzioni</td></tr>
+      <tr><td><code>LatAccel</code>, <code>LongAccel</code>, <code>YawRate</code></td><td>Aderenza e sovrasterzo</td></tr>
+      <tr><td><code>BrakeABSactive</code></td><td>ABS in funzione</td></tr>
+      <tr><td><code>LapCurrentLapTime</code>, <code>LapDeltaToBestLap</code></td><td>Tempi e delta</td></tr>
+    </tbody>
+  </table></div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+  <h2>Come arrivarci in tre passi</h2>
+  <div class="fasi">
+    <article><h3>1 · Analisi dei file caricati</h3><p>Il pilota carica il file <code>.ibt</code> nella cartella Telemetria; il sito lo apre e mostra tracce e analisi contro il giro del coach. Nessuna app da installare.</p></article>
+    <article><h3>2 · App Windows e diretta</h3><p>L'app trasmette durante la sessione e il coach segue il giro in tempo reale nella sala telemetria.</p></article>
+    <article><h3>3 · Analisi automatica</h3><p>Le regole qui sopra girano su ogni giro e preparano per il coach l'elenco delle curve dove si perde di più.</p></article>
+  </div>
+  <div class="costi">
+    <div><strong>5 min</strong><span>gestione a settimana: aggiornamenti automatici, errori dell'app solo nel riepilogo del lunedì</span></div>
+    <div><strong>Certificato</strong><span>firma del programma per Windows, a pagamento ogni anno: senza, Windows avvisa che l'app non è riconosciuta</span></div>
+    <div><strong>Server sempre acceso</strong><span>la diretta passa dal server CORDA, che non deve andare in pausa durante le sessioni</span></div>
+  </div>
+  <p class="nota" style="margin-top:14px">Costi esatti di certificato e piano del server da verificare al momento della scelta.</p>
+</div>
+</section>
+
+<script>
+{
+const S = 2, L = 5000, N = L / S + 1;
+// curve: posizione della corda (m), velocità minima (km/h), lunghezza (m), angolo (gradi)
+const CURVE = [
+  { s: 900, v: 95, len: 90, a: 90 }, { s: 1250, v: 140, len: 80, a: -40 }, { s: 1750, v: 110, len: 100, a: 60 },
+  { s: 2500, v: 85, len: 140, a: 120 }, { s: 3000, v: 160, len: 120, a: 45 }, { s: 3350, v: 175, len: 90, a: -30 },
+  { s: 3900, v: 100, len: 120, a: 75 }, { s: 4450, v: 150, len: 110, a: 40 },
+];
+// differenze del pilota rispetto al coach
+const PIL = { 0: { dec: .8, trail: false }, 2: { ritardo: 34 }, 3: { costa: 30, apice: .95, sega: true }, 6: { dec: 1.06 } };
+const VMAX = 268 / 3.6, AFR = 14;
+const acc = (v) => Math.max(.6, 7.2 * (1 - v / VMAX));
+
+function giro(dev) {
+  const cap = new Float64Array(N).fill(VMAX), dec = new Float64Array(N).fill(AFR), cost = new Uint8Array(N), rit = new Uint8Array(N);
+  CURVE.forEach((c, k) => {
+    const d = dev[k] || {}, vmin = c.v * (d.apice || 1) / 3.6, h = c.len / 2;
+    for (let i = 0; i < N; i++) {
+      const x = i * S - c.s;
+      if (Math.abs(x) <= h) cap[i] = Math.min(cap[i], d.trail === false ? vmin : vmin + 5.2 * (x / h) ** 2);
+      if (x < -h && x > -h - 420) dec[i] = AFR * (d.dec || 1);
+      if (d.costa && x < -h && x >= -h - d.costa) cost[i] = 1;
+      if (d.ritardo && x > 0 && x <= d.ritardo) rit[i] = 1;
+    }
+  });
+  const v = Float64Array.from(cap);
+  for (let i = N - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * (cost[i] ? .5 : dec[i]) * S));
+  for (let i = 1; i < N; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] ** 2 + 2 * (rit[i] ? 0 : acc(v[i - 1])) * S));
+  const t = new Float64Array(N), gas = new Float64Array(N), fr = new Float64Array(N), mar = new Uint8Array(N), rpm = new Float64Array(N), ste = new Float64Array(N);
+  const SU = [0, 78, 108, 142, 178, 218, 999];
+  for (let i = 0; i < N; i++) {
+    if (i) t[i] = t[i - 1] + 2 * S / (v[i] + v[i - 1]);
+    const a = i < N - 1 ? (v[i + 1] ** 2 - v[i] ** 2) / (2 * S) : 0, kmh = v[i] * 3.6;
+    if (a < -1.2) { fr[i] = Math.min(100, -a / AFR * 92); gas[i] = 0; }
+    else if (cost[i] || a < -.2) { fr[i] = 0; gas[i] = 0; }
+    else if (rit[i]) { gas[i] = 28; }
+    else gas[i] = Math.min(100, Math.max(22, a / (.55 * acc(v[i])) * 100));
+    let g = i ? mar[i - 1] : 6; while (kmh > SU[g]) g++; while (g > 1 && kmh < SU[g - 1] - 8) g--; mar[i] = g;
+    rpm[i] = Math.max(3600, Math.min(8700, 8500 * kmh / Math.min(SU[g], 285)));
+    let st = 0;
+    CURVE.forEach((c, k) => { const x = (i * S - c.s) / (c.len * .7); st += Math.sign(c.a) * Math.min(170, Math.abs(c.a) * 1.3) * Math.exp(-(x * x)); if (dev[k]?.sega && Math.abs(x) < 1) st += 16 * Math.sin(i * .38); });
+    ste[i] = st;
+  }
+  return { v, t, gas, fr, mar, rpm, ste };
+}
+const R = giro({}), P = giro(PIL);
+const delta = new Float64Array(N); for (let i = 0; i < N; i++) delta[i] = P.t[i] - R.t[i];
+const TGIRO = P.t[N - 1];
+
+// analisi: confronta i due giri curva per curva
+function primo(arr, da, a, f) { for (let i = da; i <= a; i++) if (f(arr[i], i)) return i; return -1; }
+const idx = (m) => Math.max(0, Math.min(N - 1, Math.round(m / S)));
+// confini: il punto più veloce del riferimento tra una curva e la successiva
+const picco = (a, b) => { let m = a; for (let i = a; i <= b; i++) if (R.v[i] > R.v[m]) m = i; return m; };
+const CONF = CURVE.map((c, k) => k === 0 ? 0 : picco(idx(CURVE[k - 1].s), idx(c.s))).concat([N - 1]);
+const ANALISI = CURVE.map((c, k) => {
+  const i0 = CONF[k], ia = idx(c.s), ie = idx(c.s + c.len / 2 + 60), ient = idx(c.s - c.len / 2), iF = CONF[k + 1];
+  const bp = (g) => primo(g.fr, i0, ia, (x) => x > 5);
+  const bR = bp(R), bP = bp(P);
+  const minV = (g) => Math.min(...Array.from(g.v.slice(idx(c.s - c.len / 2), idx(c.s + c.len / 2) + 1))) * 3.6;
+  const gasP = (g) => primo(g.gas, ia, ie + 80, (x) => x >= 95);
+  let costa = 0; for (let i = Math.max(bP, i0); i < ia && bP >= 0; i++) if (P.gas[i] < 5 && P.fr[i] < 5 && i > bP) costa += S;
+  let corr = 0; for (let i = ient + 2; i < ie; i++) if (Math.sign(P.ste[i] - P.ste[i - 1]) !== Math.sign(P.ste[i - 1] - P.ste[i - 2])) corr++;
+  const dt = delta[iF] - delta[i0];
+  const oss = [];
+  if (bR >= 0 && bP >= 0 && Math.abs(bR - bP) * S > 8) oss.push(bP < bR ? `Frena ${(bR - bP) * S} m prima del coach.` : `Frena ${(bP - bR) * S} m dopo il coach e tiene la curva.`);
+  if (P.fr[ient] < 5 && R.fr[ient] > 10) oss.push(`Rilascia il freno di colpo: all'ingresso il coach ha ancora ${Math.round(R.fr[ient])}% di pressione.`);
+  if (costa > 15) oss.push(`${costa} m senza gas né freno prima della corda.`);
+  const dv = minV(R) - minV(P); if (dv > 3) oss.push(`Velocità minima ${Math.round(dv)} km/h sotto il riferimento.`);
+  const gR = gasP(R), gP = gasP(P); if (gR >= 0 && gP >= 0 && (gP - gR) * S > 15) oss.push(`Gas pieno ${(gP - gR) * S} m dopo il coach in uscita.`);
+  if (corr > 4) oss.push(`${Math.round(corr / 2)} correzioni di sterzo in curva.`);
+  return { k, fine: iF * S, dt, oss };
+});
+
+// mappa: integra la curvatura e chiude il tracciato
+const pts = []; { let x = 0, y = 0, h = 0; const pos = [];
+  for (let i = 0; i < N; i++) { const s = i * S; CURVE.forEach((c) => { if (Math.abs(s - c.s) <= c.len / 2) h += (c.a * Math.PI / 180) * S / c.len; }); x += Math.cos(h) * S; y += Math.sin(h) * S; pos.push([x, y]); }
+  const ex = pos[N - 1][0], ey = pos[N - 1][1]; pos.forEach((p, i) => pts.push([p[0] - ex * i / (N - 1), p[1] - ey * i / (N - 1)])); }
+const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+const mnx = Math.min(...xs), mxx = Math.max(...xs), mny = Math.min(...ys), mxy = Math.max(...ys);
+const sc = Math.min(250 / (mxx - mnx), 170 / (mxy - mny));
+const MP = pts.map(([x, y]) => [25 + (x - mnx) * sc + (250 - (mxx - mnx) * sc) / 2, 28 + (y - mny) * sc + (170 - (mxy - mny) * sc) / 2]);
+const map = document.getElementById("map");
+map.innerHTML = `<path d="M${MP.filter((_, i) => i % 4 === 0).map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L")}Z" fill="none" stroke="var(--ln2)" stroke-width="7" stroke-linejoin="round"/>`
+  + CURVE.map((c, k) => { const p = MP[idx(c.s)]; return `<text x="${p[0].toFixed(1)}" y="${(p[1] - 9).toFixed(1)}" font-size="12" text-anchor="middle" fill="var(--mu)" font-family="Archivo" style="paint-order:stroke;stroke:var(--bg2);stroke-width:4px">C${k + 1}</text>`; }).join("")
+  + `<circle id="car" r="6" fill="var(--pil)" stroke="var(--bg2)" stroke-width="2"/>`;
+const car = document.getElementById("car");
+
+// tracce
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const CAN = [
+  { n: "Delta (s)", f: (i) => delta[i], r: null, h: 1 }, { n: "Velocità km/h", f: (i, g) => g.v[i] * 3.6, r: [50, 300], h: 1.5 },
+  { n: "Gas %", f: (i, g) => g.gas[i], r: [0, 100], h: 1 }, { n: "Freno %", f: (i, g) => g.fr[i], r: [0, 100], h: 1 },
+  { n: "Marcia", f: (i, g) => g.mar[i], r: [1, 6], h: .8 }, { n: "Giri/min", f: (i, g) => g.rpm[i], r: [3500, 8800], h: .8 },
+  { n: "Sterzo °", f: (i, g) => g.ste[i], r: [-180, 180], h: 1 },
+];
+let dmax = 0; for (let i = 0; i < N; i++) dmax = Math.max(dmax, Math.abs(delta[i])); CAN[0].r = [-dmax * .2, dmax * 1.15];
+let pos = 0, play = true, vel = 4, rif = true, last = 0, giroN = 1, fatte = new Set();
+const col = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function draw() {
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const C = { ln: col("--ln"), mu: col("--mu2"), pil: col("--pil"), ref: col("--ref"), ok: col("--ok"), ko: col("--ko"), ink: col("--ink") };
+  const l = W < 520 ? 4 : 6, r = 6, bot = 18, tot = CAN.reduce((a, c) => a + c.h, 0), gap = 6;
+  const X = (i) => l + (i / (N - 1)) * (W - l - r);
+  let y = 2; const hh = (H - bot - gap * CAN.length) / tot;
+  ctx.font = "12px Archivo, sans-serif";
+  CAN.forEach((c, ci) => {
+    const h = c.h * hh, Y = (v) => y + h - ((v - c.r[0]) / (c.r[1] - c.r[0])) * h;
+    ctx.strokeStyle = C.ln; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(l, y + h + .5); ctx.lineTo(W - r, y + h + .5); ctx.stroke();
+    if (ci === 0) { ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(l, Y(0)); ctx.lineTo(W - r, Y(0)); ctx.stroke(); ctx.setLineDash([]); }
+    const step = Math.max(1, Math.floor(N / (W * 1.5)));
+    const linea = (g, colr, w, fino) => { ctx.strokeStyle = colr; ctx.lineWidth = w; ctx.beginPath(); for (let i = 0; i <= fino; i += step) { const v = ci === 0 ? c.f(i) : c.f(i, g); i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)); } ctx.stroke(); };
+    const fino = Math.min(N - 1, Math.round(pos / S));
+    if (ci === 0) {
+      ctx.lineWidth = 2;
+      for (let i = step; i <= fino; i += step) { const dd = delta[i] - delta[i - step]; ctx.strokeStyle = dd > .0005 ? C.ko : dd < -.0005 ? C.ok : C.mu; ctx.beginPath(); ctx.moveTo(X(i - step), Y(delta[i - step])); ctx.lineTo(X(i), Y(delta[i])); ctx.stroke(); }
+    } else { if (rif) linea(R, C.ref, 1.3, N - 1); linea(P, C.pil, 2, fino); }
+    ctx.fillStyle = C.mu; ctx.textBaseline = "top"; ctx.strokeStyle = col("--bg2"); ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.strokeText(c.n, l + 4, y + 2); ctx.fillText(c.n, l + 4, y + 2);
+    y += h + gap;
+  });
+  ctx.fillStyle = C.mu; ctx.textBaseline = "alphabetic";
+  for (let m = 0; m <= L; m += W < 520 ? 2000 : 1000) { const x = X(m / S); ctx.textAlign = m === 0 ? "left" : m === L ? "right" : "center"; ctx.fillText(`${m / 1000} km`, x, H - 3); }
+  ctx.textAlign = "left";
+  CURVE.forEach((c, k) => { if (W >= 520) { ctx.fillStyle = C.mu; ctx.fillText(`C${k + 1}`, X(c.s / S) - 7, H - bot + 1); } });
+  const cx = X(pos / S); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H - bot); ctx.stroke();
+}
+const $ = (id) => document.getElementById(id);
+const fmtT = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0").replace(".", ",")}`;
+function vivo() {
+  const i = Math.min(N - 1, Math.round(pos / S)), d = delta[i];
+  $("dlt").textContent = (d >= 0 ? "+" : "−") + Math.abs(d).toFixed(3).replace(".", ",");
+  $("dlt").className = "mn " + (d > .005 ? "r" : d < -.005 ? "g" : "");
+  $("tempo").textContent = `${fmtT(P.t[i])} · ${Math.round(pos)} m`;
+  $("vv").textContent = Math.round(P.v[i] * 3.6); $("vg").textContent = P.mar[i]; $("vr").textContent = Math.round(P.rpm[i]).toLocaleString("it-IT");
+  $("bt").style.width = P.gas[i] + "%"; $("bb").style.width = P.fr[i] + "%";
+  car.setAttribute("cx", MP[i][0].toFixed(1)); car.setAttribute("cy", MP[i][1].toFixed(1));
+  ANALISI.forEach((a) => { if (pos >= a.fine && !fatte.has(a.k)) { fatte.add(a.k); scrivi(a); } });
+}
+function scrivi(a) {
+  const f = $("feed"); if (f.firstElementChild?.classList.contains("nota")) f.innerHTML = "";
+  const li = document.createElement("li"); li.className = "n";
+  const b = document.createElement("b"), t1 = document.createElement("span"), t2 = document.createElement("span");
+  t1.textContent = `Curva ${a.k + 1}`; t2.className = "mn " + (a.dt > .01 ? "r" : a.dt < -.01 ? "g" : "");
+  t2.textContent = (a.dt >= 0 ? "+" : "−") + Math.abs(a.dt).toFixed(2).replace(".", ",") + " s"; b.append(t1, t2); li.append(b);
+  const p = document.createElement("span"); p.textContent = a.oss.length ? a.oss.join(" ") : "In linea con il coach."; li.append(p);
+  f.prepend(li); while (f.children.length > 8) f.lastElementChild.remove();
+}
+function seek(m) { pos = Math.max(0, Math.min(L, m)); fatte = new Set(ANALISI.filter((a) => a.fine <= pos).map((a) => a.k)); draw(); vivo(); }
+function loop(ts) {
+  if (play && last) {
+    const i = Math.min(N - 1, Math.round(pos / S)), tNow = P.t[i] + (ts - last) / 1000 * vel;
+    if (tNow >= TGIRO) { pos = 0; fatte = new Set(); giroN++; $("giroN").textContent = `Giro ${giroN}`; }
+    else { let j = i; while (j < N - 1 && P.t[j] < tNow) j++; pos = j * S; }
+    draw(); vivo();
+  }
+  last = ts; requestAnimationFrame(loop);
+}
+$("play").onclick = (e) => { play = !play; e.currentTarget.textContent = play ? "Pausa" : "Riprendi"; e.currentTarget.setAttribute("aria-pressed", play); };
+document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { vel = +b.dataset.v; document.querySelectorAll("[data-v]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+$("rif").onclick = (e) => { rif = !rif; e.currentTarget.setAttribute("aria-pressed", rif); draw(); };
+let tr = false;
+const daEvento = (e) => { const r = cv.getBoundingClientRect(), l = r.width < 520 ? 4 : 6; seek(((e.clientX - r.left - l) / (r.width - l - 6)) * L); };
+cv.addEventListener("pointerdown", (e) => { tr = true; play = false; $("play").textContent = "Riprendi"; $("play").setAttribute("aria-pressed", false); daEvento(e); });
+cv.addEventListener("pointermove", (e) => { if (tr) daEvento(e); });
+addEventListener("pointerup", () => { tr = false; });
+const ro = new ResizeObserver(draw); ro.observe(cv);
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) { play = false; $("play").textContent = "Riprendi"; $("play").setAttribute("aria-pressed", false); seek(2700); }
+else seek(0);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
