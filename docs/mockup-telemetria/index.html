@@ -51,7 +51,12 @@ button:focus-visible{outline:2px solid var(--pil);outline-offset:2px}
 .leg i{display:inline-block;width:18px;height:3px;vertical-align:4px;margin-right:6px;border-radius:2px}
 .chips{display:flex;gap:6px;align-items:center;padding:0 4px 10px;overflow-x:auto}
 .chips span{font-size:13.5px;color:var(--mu2);margin-right:4px;flex:none}.chips button{flex:none}
-.chips button{min-height:40px;padding:0 11px;min-width:44px}
+.chips button{min-height:40px;padding:0 11px;min-width:44px;white-space:nowrap}
+.chips small{font-size:12px;margin-left:5px;color:var(--mu2);font-weight:600}
+.chips button[aria-pressed=true] small{color:inherit;opacity:.7}
+.chips button:disabled{opacity:.4;cursor:default}
+#conf{flex-wrap:wrap}
+.pt{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ko);margin-right:6px;vertical-align:1px}
 .fig{position:relative;height:clamp(560px,74vh,760px);touch-action:pan-y}
 .fig canvas,.fig2 canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
 .fig2{position:relative;height:340px;touch-action:pan-y}
@@ -144,7 +149,7 @@ td code{font-size:13.5px;color:var(--pil);overflow-wrap:anywhere}
       <p class="lead">Mockup tecnico. Tracce, punti curva, traiettoria e analisi qui sotto sono calcolati in diretta su un giro simulato.</p>
     </div>
     <div class="sess" aria-label="Sessione di esempio">
-      <span class="live">In diretta</span><span>Pilota #27 · coach #14</span><span>GT3 · circuito di 5,0 km</span><span class="mn" id="giroN">Giro 5</span><span>Video e voce su Discord</span>
+      <span class="live">In diretta</span><span>Pilota #27 · coach #14</span><span>Test drive · in pista dalle 18:02</span><span>GT3 · circuito di 5,0 km</span><span class="mn" id="giroN">Giro 5</span><span>Video e voce su Discord</span>
     </div>
   </div>
 
@@ -160,10 +165,12 @@ td code{font-size:13.5px;color:var(--pil);overflow-wrap:anywhere}
         <button data-v="1" aria-pressed="false">1×</button>
         <button data-v="4" aria-pressed="true">4×</button>
         <button data-v="10" aria-pressed="false">10×</button>
-        <button id="rif" aria-pressed="true">Giro del coach</button>
+        <button id="rif" aria-pressed="true">Riferimento</button>
         <button id="segna" aria-pressed="false">Segna punto</button>
-        <div class="leg"><span><i style="background:var(--pil)"></i>Pilota, ora</span><span><i style="background:var(--ref)"></i>Coach</span></div>
+        <div class="leg"><span><i style="background:var(--pil)"></i><span id="legP">Pilota, ora</span></span><span><i style="background:var(--ref)"></i><span class="nRif">Coach</span></span></div>
       </div>
+      <div class="chips" id="giriS" role="group" aria-label="Giri della sessione"></div>
+      <div class="chips" id="conf" role="group" aria-label="Confronta con"></div>
       <div class="chips" id="chips" role="group" aria-label="Curva da analizzare"><span>Curva</span><button data-c="-1" aria-pressed="true">Segui</button></div>
 
       <div id="t-main" role="tabpanel" aria-labelledby="tb-main">
@@ -173,7 +180,7 @@ td code{font-size:13.5px;color:var(--pil);overflow-wrap:anywhere}
         <div class="blocco punti">
           <h3 id="puntiT">I punti della curva</h3>
           <div class="tbl" style="margin-top:4px"><table class="stack">
-            <thead><tr><th>Punto</th><th>Pilota</th><th>Coach</th><th>Differenza</th></tr></thead>
+            <thead><tr><th>Punto</th><th>Pilota</th><th class="nRif">Coach</th><th>Differenza</th></tr></thead>
             <tbody id="puntiB"></tbody>
           </table></div>
           <p class="nota" style="margin-top:8px">Il pilota compare quando passa dal punto. Rettilineo: 100 m dopo l'uscita del coach, stesso punto per entrambi.</p>
@@ -199,12 +206,12 @@ td code{font-size:13.5px;color:var(--pil);overflow-wrap:anywhere}
           <div>
             <h3>Sforzo gomme stimato</h3>
             <p class="nota" style="margin:4px 0 10px">Quanto l'auto scivola in ogni curva, da sterzo e rotazione. Non è l'usura vera: iRacing la manda solo ai box. 100 = la curva più dura.</p>
-            <div class="leg" style="margin:0 0 8px"><span><i style="background:var(--pil)"></i>Pilota</span><span><i style="background:var(--ref)"></i>Coach</span></div>
+            <div class="leg" style="margin:0 0 8px"><span><i style="background:var(--pil)"></i>Pilota</span><span><i style="background:var(--ref)"></i><span class="nRif">Coach</span></span></div>
             <div class="barre" id="barre"></div>
           </div>
           <div>
             <h3>Costanza</h3>
-            <p class="nota" style="margin:4px 0 6px">Ultimi giri della sessione. Il giro ideale somma le tue curve migliori.</p>
+            <p class="nota" style="margin:4px 0 6px">Tutti i giri di questa sessione, dall'uscita dai box. Il giro ideale somma le tue curve migliori tra i giri validi.</p>
             <table><tbody id="giri"></tbody></table>
           </div>
         </div>
@@ -225,7 +232,7 @@ td code{font-size:13.5px;color:var(--pil);overflow-wrap:anywhere}
 
     <div class="lato">
       <div class="pan">
-        <div class="delta"><span class="su">Delta sul giro del coach</span><b class="mn" id="dlt">+0,000</b><span class="su mn" id="tempo">0:00,0 · 0 m</span></div>
+        <div class="delta"><span class="su" id="dltT">Delta sul giro del coach</span><b class="mn" id="dlt">+0,000</b><span class="su mn" id="tempo">0:00,0 · 0 m</span></div>
         <div class="vivi"><div><small>Velocità</small><strong class="mn" id="vv">0</strong></div><div><small>Marcia</small><strong class="mn" id="vg">1</strong></div><div><small>Giri</small><strong class="mn" id="vr">0</strong></div></div>
         <div class="ped"><div><small class="nota">Gas</small><div class="bar"><i id="bt" style="background:var(--ok)"></i></div></div><div><small class="nota">Freno</small><div class="bar"><i id="bb" style="background:var(--ko)"></i></div></div></div>
       </div>
@@ -242,7 +249,7 @@ td code{font-size:13.5px;color:var(--pil);overflow-wrap:anywhere}
         <div class="riga"><i></i><span><b>App del pilota</b><small class="mn" id="lat">20 aggiornamenti al secondo · ritardo 0,2 s</small></span></div>
         <div class="riga"><i style="background:var(--ref)"></i><span><b>Video e voce</b><small>su Discord, come oggi: il sito riceve solo i numeri</small></span></div>
       </div>
-      <div class="pan feed" aria-live="polite"><h3>Analisi in tempo reale</h3><ol id="feed"><li class="nota">Le osservazioni su ogni curva compaiono a fine rettilineo, con il tempo perso o guadagnato.</li></ol></div>
+      <div class="pan feed" aria-live="polite"><h3 id="feedT">Analisi in tempo reale</h3><ol id="feed"><li class="nota">Le osservazioni su ogni curva compaiono a fine rettilineo, con il tempo perso o guadagnato.</li></ol></div>
     </div>
   </div>
 </div>
@@ -302,11 +309,11 @@ td code{font-size:13.5px;color:var(--pil);overflow-wrap:anywhere}
   <h2>Cosa si scarica</h2>
   <div class="pac">
     <article class="on"><span class="tag">Da scaricare · pilota</span><h3>CORDA Telemetria per Windows</h3>
-      <ul><li>Installazione con un clic, si aggiorna da sola.</li><li>Si collega al tuo account con un codice di 6 cifre mostrato sul sito.</li><li>Parte da sola quando avvii iRacing e trasmette solo durante una sessione prenotata.</li><li>Non registra lo schermo e non tocca Discord: video e voce restano lì.</li><li>Legge solo la telemetria: niente schermo, tastiera o file personali.</li><li>Senza internet salva i giri e li carica dopo.</li></ul></article>
+      <ul><li>Installazione con un clic, si aggiorna da sola.</li><li>Si collega al tuo account con un codice di 6 cifre mostrato sul sito.</li><li>Parte da sola quando avvii iRacing e trasmette solo durante una sessione prenotata.</li><li>Registra tutto il tempo in pista, dall'uscita dai box al rientro (test drive, prove, qualifica, gara): ogni giro arriva al sito appena finito.</li><li>Non registra lo schermo e non tocca Discord: video e voce restano lì.</li><li>Legge solo la telemetria: niente schermo, tastiera o file personali.</li><li>Senza internet salva i giri e li carica dopo.</li></ul></article>
     <article><span class="tag">Facoltativo · coach</span><h3>Stessa app, ruolo coach</h3>
       <ul><li>Serve solo per registrare il giro di riferimento in pista.</li><li>Il giro migliore diventa il riferimento per auto e circuito.</li><li>Si può anche caricare un file <code>.ibt</code> già registrato.</li></ul></article>
     <article><span class="tag">Niente da scaricare</span><h3>Sala telemetria nel sito</h3>
-      <ul><li>Coach e pilota la aprono dalla sessione, in tempo reale, anche da iPad.</li><li>Tre schede: Principale, Guida e Assetto, come nel mockup qui sopra.</li><li>I segnalini del coach restano nella sessione: il pilota li ritrova dopo.</li></ul></article>
+      <ul><li>Coach e pilota la aprono dalla sessione, in tempo reale, anche da iPad.</li><li>Ogni giro della sessione resta a disposizione: il coach torna a un giro precedente e lo confronta con il suo o con il migliore del pilota.</li><li>Tre schede: Principale, Guida e Assetto, come nel mockup qui sopra.</li><li>I segnalini del coach restano nella sessione: il pilota li ritrova dopo.</li></ul></article>
   </div>
 </div>
 </section>
@@ -418,7 +425,7 @@ const curvaAvanti = (i) => { for (let k = 0; k < CURVE.length; k++) if (CURVE[k]
 function giro(dev, pilota) {
   const cap = new Float64Array(N).fill(VMAX), dec = new Float64Array(N).fill(AFR), cost = new Uint8Array(N), rit = new Uint8Array(N), kap = new Float64Array(N);
   CURVE.slice().reverse().forEach((c, kr) => {
-    const k = CURVE.length - 1 - kr, d = dev[k] || {}, cs = c.s + (d.shift || 0), vmin = c.v * (d.apice || 1) / 3.6, h = c.len / 2;
+    const k = CURVE.length - 1 - kr, d = dev[k] || {}, cs = c.s + (d.shift || 0), vmin = c.v * (d.apice || dev.ritmo || 1) / 3.6, h = c.len / 2;
     for (let i = 0; i < N; i++) {
       const x = i * S - cs, xg = i * S - c.s;
       if (Math.abs(x) <= h) cap[i] = Math.min(cap[i], vmin + (d.trail === false ? 1.6 : 5.2) * (x / h) ** 2);
@@ -474,15 +481,27 @@ function giro(dev, pilota) {
   }
   return { v, t, gas, fr, mar, rpm, ste, off, bal, lat, lon, sus };
 }
-const R = giro({}, false), P = giro(PIL, true);
-const delta = new Float64Array(N); for (let i = 0; i < N; i++) delta[i] = P.t[i] - R.t[i];
-const TGIRO = P.t[N - 1];
+const R0 = giro({}, false);
+// la sessione: dall'uscita dai box, giro per giro; l'ultimo è quello in corso
+const U = Object.fromEntries(CURVE.map((_, k) => [k, { apice: .88, dec: .75, attacco: .5 }]));
+const DB = { ritmo: .995, 0: { dec: .93, trail: false, attacco: .9, depth: 3.0, sotto: 3 }, 2: { ritardo: 34 }, 3: { costa: 30, sega: true, shift: -14, sopra: 3.6 }, 5: { cordolo: 58 } };
+const DC = { ritmo: .985, 3: { costa: 12, shift: -6, sopra: 1.5 }, 5: { cordolo: 30 }, 6: { dec: 1.04, sotto: 1.5 } };
+const DD = { ritmo: .98, 0: { dec: .98, attacco: .3 }, 3: { shift: -8, sopra: 2.5, sega: true }, 6: { depth: 3.6, sotto: 2.3, fuori: 7.6 } };
+PIL.ritmo = .975;
+const CICLO = [DB, DC, DD, PIL];
+const sessione = [];
+let ciclo = 0;
+const nuovoGiro = (dev, tipo) => { const d = giro(dev, true); sessione.push({ n: sessione.length + 1, d, tipo: tipo || (d.off.some((x) => Math.abs(x) > 7) ? "nonvalido" : "valido"), fatto: false }); };
+nuovoGiro(U, "uscita"); [DB, DC, DD].forEach((d) => nuovoGiro(d)); sessione.forEach((g) => g.fatto = true); nuovoGiro(PIL);
+let P, R, PR, PP, ANALISI;
+const delta = new Float64Array(N);
+let RIF = { del: "del coach", il: "il coach", con: "con il coach", nome: "Coach" };
 const LIM = [78, 78, 84, 84];
 
 // confini delle curve: il punto più veloce del riferimento tra una curva e la successiva
 const idx = (m) => Math.max(0, Math.min(N - 1, Math.round(m / S)));
 function primo(arr, da, a, f) { for (let i = da; i <= a; i++) if (f(arr[i], i)) return i; return -1; }
-const picco = (a, b) => { let m = a; for (let i = a; i <= b; i++) if (R.v[i] > R.v[m]) m = i; return m; };
+const picco = (a, b) => { let m = a; for (let i = a; i <= b; i++) if (R0.v[i] > R0.v[m]) m = i; return m; };
 const CONF = CURVE.map((c, k) => k === 0 ? 0 : picco(idx(CURVE[k - 1].s), idx(c.s))).concat([N - 1]);
 const curvaDi = (i) => { for (let k = CURVE.length - 1; k >= 0; k--) if (i >= CONF[k]) return k; return 0; };
 const kmh = (g, i) => g.v[i] * 3.6;
@@ -502,35 +521,33 @@ function punti(g, k) {
   const u = primo(g.gas, rp >= 0 ? rp : m, iF, (x) => x >= 99.5); if (u >= 0) o.uscita = u;
   return o;
 }
-const PR = CURVE.map((_, k) => punti(R, k)), PP = CURVE.map((_, k) => punti(P, k));
-CURVE.forEach((_, k) => { const r = PR[k].uscita ?? PR[k].minima; PR[k].rett = PP[k].rett = idx(r * S + 100); });
 
 const n1 = (x, d = 1) => x.toFixed(d).replace(".", ",");
 const segno = (x, d = 0) => (x > 0 ? "+" : x < 0 ? "−" : "±") + n1(Math.abs(x), d);
 
 // analisi per curva
-const ANALISI = CURVE.map((c, k) => {
+const analizza = (c, k) => {
   const i0 = CONF[k], iF = CONF[k + 1], p = PP[k], r = PR[k], oss = [], ia = idx(c.s);
   if (p.frenata != null && r.frenata != null) {
     const dm = (p.frenata - r.frenata) * S;
-    if (Math.abs(dm) > 8) oss.push(dm < 0 ? `Frena ${-dm} m prima del coach.` : `Frena ${dm} m dopo il coach.`);
+    if (Math.abs(dm) > 8) oss.push(dm < 0 ? `Frena ${-dm} m prima ${RIF.del}.` : `Frena ${dm} m dopo ${RIF.il}.`);
     const dp = r.piccoVal - p.piccoVal, da = p.attacco - r.attacco;
-    if (dp > 4 || da > .25) oss.push(`Arriva al ${Math.round(p.piccoVal)}% in ${n1(p.attacco)} s, il coach al ${Math.round(r.piccoVal)}% in ${n1(r.attacco)} s: schiaccia più deciso.`);
+    if (dp > 4 || da > .25) oss.push(`Arriva al ${Math.round(p.piccoVal)}% in ${n1(p.attacco)} s, ${RIF.il} al ${Math.round(r.piccoVal)}% in ${n1(r.attacco)} s: schiaccia più deciso.`);
   }
   let costa = 0; for (let i = p.frenata ?? i0; i < ia; i++) if (P.gas[i] < 3 && P.fr[i] < 3 && i > (p.frenata ?? i0)) costa += S;
-  if (costa <= 15 && p.ingresso != null && r.ingresso != null && R.fr[p.ingresso] > 10) oss.push(`Toglie il freno di colpo: in quel punto il coach ha ancora ${Math.round(R.fr[p.ingresso])}% di pressione.`);
+  if (costa <= 15 && p.ingresso != null && r.ingresso != null && R.fr[p.ingresso] > 10) oss.push(`Toglie il freno di colpo: in quel punto ${RIF.il} ha ancora ${Math.round(R.fr[p.ingresso])}% di pressione.`);
   if (costa > 15) oss.push(`${costa} m senza gas né freno prima della corda.`);
   const dI = p.ingresso != null && r.ingresso != null ? kmh(P, p.ingresso) - kmh(R, r.ingresso) : 0;
   const dM = kmh(P, p.minima) - kmh(R, r.minima), dR = kmh(P, p.rett) - kmh(R, r.rett), dMm = (p.minima - r.minima) * S;
   let detto = false;
   if (dI > 5 && dM < -3) { oss.push("Entri troppo forte e lo paghi a centro curva."); detto = true; }
-  else if (dM < -3) oss.push(`Velocità minima ${Math.round(-dM)} km/h sotto il coach.`);
+  else if (dM < -3) oss.push(`Velocità minima ${Math.round(-dM)} km/h sotto ${RIF.il}.`);
   if (dMm < -10) { oss.push(`Giri troppo presto: corda anticipata di ${-dMm} m.`); detto = true; }
-  if (p.uscita != null && r.uscita != null && (p.uscita - r.uscita) * S > 15) { oss.push(`Gas al 100% ${(p.uscita - r.uscita) * S} m dopo il coach${dR < -3 ? `: ${Math.round(-dR)} km/h in meno sul rettilineo` : ""}.`); detto = true; }
+  if (p.uscita != null && r.uscita != null && (p.uscita - r.uscita) * S > 15) { oss.push(`Gas al 100% ${(p.uscita - r.uscita) * S} m dopo ${RIF.il}${dR < -3 ? `: ${Math.round(-dR)} km/h in meno sul rettilineo` : ""}.`); detto = true; }
   else if (Math.abs(dM) <= 3 && dR < -3) { oss.push("Riapri il gas troppo tardi o esci con la traiettoria chiusa."); detto = true; }
   if (!detto && dI < -3 && dM < -3 && dR < -3) oss.push("Curva fatta bene, solo più piano: alza il ritmo.");
   const sg = Math.sign(c.a), largo = (R.off[ia] - P.off[ia]) * sg;
-  if (largo > 1.2) oss.push(`Alla corda passi ${n1(largo)} m più largo del coach.`);
+  if (largo > 1.2) oss.push(`Alla corda passi ${n1(largo)} m più largo ${RIF.del}.`);
   let bmax = 0, bmin = 0; for (let i = i0; i < iF; i++) { const db = P.bal[i] - R.bal[i]; bmax = Math.max(bmax, db); bmin = Math.min(bmin, db); }
   if (bmax > 2) oss.push("Sottosterzo in ingresso: l'auto non gira.");
   if (bmin < -2) oss.push("Sovrasterzo in uscita: il posteriore scappa col gas.");
@@ -541,7 +558,7 @@ const ANALISI = CURVE.map((c, k) => {
   const fc = primo(P.sus[0], i0, iF - 1, (x, i) => x > LIM[0] || P.sus[1][i] > LIM[1]);
   if (fc >= 0) oss.push("Sospensione anteriore a fine corsa sul cordolo.");
   return { k, fine: iF * S, dt: delta[iF] - delta[i0], oss, fuori };
-});
+};
 
 // mappa: integra la curvatura e chiude il tracciato
 const pts = []; { let x = 0, y = 0, h = 0; const pos = [];
@@ -557,16 +574,17 @@ const map = $("map");
 map.innerHTML = `<path d="M${MP.filter((_, i) => i % 4 === 0).map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L")}Z" fill="none" stroke="var(--ln2)" stroke-width="7" stroke-linejoin="round"/>`
   + `<path id="mapSel" fill="none" stroke="var(--pil)" stroke-opacity=".45" stroke-width="7" stroke-linecap="round"/>`
   + CURVE.map((c, k) => { const p = MP[idx(c.s)]; return `<text x="${p[0].toFixed(1)}" y="${(p[1] - 9).toFixed(1)}" font-size="12" text-anchor="middle" fill="var(--mu)" font-family="Archivo" style="paint-order:stroke;stroke:var(--bg2);stroke-width:4px">C${k + 1}</text>`; }).join("")
-  + ANALISI.filter((a) => a.fuori >= 0).map((a) => { const p = MP[a.fuori]; return `<g class="fuori" data-i="${a.fuori}" style="display:none" stroke="var(--ko)" stroke-width="2.5"><path d="M${p[0] - 5} ${p[1] - 5}l10 10M${p[0] + 5} ${p[1] - 5}l-10 10"/></g>`; }).join("")
+  + `<g id="fuoriG"></g>`
   + `<circle id="car" r="6" fill="var(--pil)" stroke="var(--bg2)" stroke-width="2"/>`;
 const car = $("car");
 
 // stato
-let pos = 0, play = true, vel = 4, rif = true, last = 0, giroN = 5, fatte = new Set(), sel = -1, tab = "main";
+let pos = 0, livePos = 0, vista = -1, confr = "coach", play = true, vel = 4, rif = true, last = 0, fatte = new Set(), sel = -1, tab = "main";
 const segni = [];
 const col = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const curSel = () => sel >= 0 ? sel : curvaDi(Math.min(N - 1, Math.round(pos / S)));
-const passato = (i) => i != null && i >= 0 && pos >= i * S;
+const passato = (i) => i != null && i >= 0 && (vista >= 0 || pos >= i * S);
+const fin = () => vista >= 0 ? N - 1 : Math.min(N - 1, Math.round(pos / S));
 function tela(cv) {
   const ctx = cv.getContext("2d"), W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -581,7 +599,7 @@ function tracce(cv, canali, extra) {
   const C = { ln: col("--ln"), mu: col("--mu2"), pil: col("--pil"), ref: col("--ref"), ok: col("--ok"), ko: col("--ko"), ink: col("--ink"), bg: col("--bg2") };
   const l = W < 520 ? 4 : 6, r = 6, bot = 18, tot = canali.reduce((a, c) => a + c.h, 0), gap = 6;
   const X = (i) => l + (i / (N - 1)) * (W - l - r);
-  const step = Math.max(1, Math.floor(N / (W * 1.5))), fino = Math.min(N - 1, Math.round(pos / S));
+  const step = Math.max(1, Math.floor(N / (W * 1.5))), fino = fin();
   const k = curSel(), i0 = CONF[k], i1 = CONF[k + 1];
   ctx.fillStyle = col("--bg3"); ctx.globalAlpha = .55; ctx.fillRect(X(i0), 0, X(i1) - X(i0), H - bot); ctx.globalAlpha = 1;
   let y = 2; const hh = (H - bot - gap * canali.length) / tot;
@@ -606,7 +624,7 @@ function tracce(cv, canali, extra) {
   for (let m = 0; m <= L; m += W < 520 ? 2000 : 1000) { const x = X(m / S); ctx.textAlign = m === 0 ? "left" : m === L ? "right" : "center"; ctx.fillText(`${m / 1000} km`, x, H - 3); }
   ctx.textAlign = "left";
   if (W >= 520) CURVE.forEach((c, kk) => { ctx.fillStyle = kk === k ? C.ink : C.mu; ctx.fillText(`C${kk + 1}`, X(c.s / S) - 7, H - bot + 1); });
-  segni.forEach((s, n) => { const x = X(s / S); ctx.strokeStyle = C.pil; ctx.setLineDash([2, 3]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H - bot); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = C.pil; ctx.font = "700 12px Archivo, sans-serif"; etichetta(ctx, String(n + 1), x + 3, 2, C.bg); ctx.font = "12px Archivo, sans-serif"; });
+  segni.forEach((s, n) => { if (s.g !== vistaIdx()) return; const x = X(s.m / S); ctx.strokeStyle = C.pil; ctx.setLineDash([2, 3]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H - bot); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = C.pil; ctx.font = "700 12px Archivo, sans-serif"; etichetta(ctx, String(n + 1), x + 3, 2, C.bg); ctx.font = "12px Archivo, sans-serif"; });
   const cx = X(pos / S); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H - bot); ctx.stroke();
 }
 
@@ -622,17 +640,16 @@ function puntiVel(ctx, X, Y, C) {
     }
   });
 }
-let dmax = 0; for (let i = 0; i < N; i++) dmax = Math.max(dmax, Math.abs(delta[i]));
 const sgC = (i) => Math.sign(CURVE[curvaAvanti(i)].a);
 const CAN = [
-  { n: "Delta (s)", delta: true, r: [-dmax * .2, dmax * 1.15], h: 1, zero: 0 },
+  { n: "Delta (s)", delta: true, r: [-.1, 1], h: 1, zero: 0 },
   { n: "Velocità km/h", p: (i) => kmh(P, i), r2: (i) => kmh(R, i), r: [50, 300], h: 1.6, punti: puntiVel },
   { n: "Gas %", p: (i) => P.gas[i], r2: (i) => R.gas[i], r: [0, 100], h: .8 },
   { n: "Freno %", p: (i) => P.fr[i], r2: (i) => R.fr[i], r: [0, 100], h: .8 },
   { n: "Marcia", p: (i) => P.mar[i], r2: (i) => R.mar[i], r: [1, 6], h: .6 },
   { n: "Giri/min", p: (i) => P.rpm[i], r2: (i) => R.rpm[i], r: [3500, 8800], h: .6 },
   { n: "Sterzo °", p: (i) => P.ste[i], r2: (i) => R.ste[i], r: [-180, 180], h: .8, zero: 0 },
-  { n: "Traiettoria: m più interno del coach", p: (i) => (P.off[i] - R.off[i]) * sgC(i), r: [-4, 4], h: .8, zero: 0 },
+  { n: "Traiettoria: m più interno del riferimento", p: (i) => (P.off[i] - R.off[i]) * sgC(i), r: [-4, 4], h: .8, zero: 0 },
   { n: "Equilibrio: su sottosterzo, giù sovrasterzo", p: (i) => P.bal[i], r2: (i) => R.bal[i], r: [-5, 5], h: .8, zero: 0 },
 ];
 const SOSP = ["Anteriore sinistra", "Anteriore destra", "Posteriore sinistra", "Posteriore destra"].map((n, q) => ({ n: `${n} · mm`, p: (i) => P.sus[q][i], r2: (i) => R.sus[q][i], r: [10, 100], h: 1, lim: LIM[q] }));
@@ -669,7 +686,7 @@ function tabPunti() {
 // traiettoria in curva: pista ingrandita 3 volte in larghezza, ruotata in orizzontale
 const Z = 3;
 function zoom() {
-  const k = curSel(), c = CURVE[k], a = idx(c.s - c.len / 2 - 70), b = idx(c.s + c.len / 2 + 70), fino = Math.min(N - 1, Math.round(pos / S));
+  const k = curSel(), c = CURVE[k], a = idx(c.s - c.len / 2 - 70), b = idx(c.s + c.len / 2 + 70), fino = fin();
   const q = (i, o) => [pts[i][0] + NOR[i][0] * o * Z, pts[i][1] + NOR[i][1] * o * Z];
   const ang = Math.atan2(pts[b][1] - pts[a][1], pts[b][0] - pts[a][0]), ca = Math.cos(-ang), sa = Math.sin(-ang);
   const rot = ([x, y]) => [x * ca - y * sa, x * sa + y * ca];
@@ -688,7 +705,7 @@ function zoom() {
     + (vedi ? `<circle cx="${mp[0]}" cy="${mp[1]}" r="4.5" fill="var(--pil)" stroke="var(--bg2)" stroke-width="2"/>` : "");
   $("zT").textContent = `Traiettoria in curva ${k + 1}`;
   const ia = idx(c.s), largo = (R.off[ia] - P.off[ia]) * Math.sign(c.a);
-  $("zTxt").textContent = (passato(ia) ? (Math.abs(largo) < .5 ? "Alla corda: sulla linea del coach. " : `Alla corda: ${n1(Math.abs(largo))} m più ${largo > 0 ? "largo" : "stretto"} del coach. `) : "")
+  $("zTxt").textContent = (passato(ia) ? (Math.abs(largo) < .5 ? `Alla corda: sulla linea ${RIF.del}. ` : `Alla corda: ${n1(Math.abs(largo))} m più ${largo > 0 ? "largo" : "stretto"} ${RIF.del}. `) : "")
     + "Larghezza della pista ingrandita 3 volte; i pallini sono le velocità minime.";
   const sp = MP.slice(CONF[k], CONF[k + 1] + 1).filter((_, i) => i % 3 === 0);
   $("mapSel").setAttribute("d", "M" + sp.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L"));
@@ -696,7 +713,7 @@ function zoom() {
 
 // Guida: cerchio dell'aderenza
 function gg() {
-  const { ctx, W, H } = tela($("gg")), cx = W / 2, cy = H / 2, R2 = Math.min(W, H) / 2 - 18, sc2 = R2 / 2, fino = Math.min(N - 1, Math.round(pos / S));
+  const { ctx, W, H } = tela($("gg")), cx = W / 2, cy = H / 2, R2 = Math.min(W, H) / 2 - 18, sc2 = R2 / 2, fino = fin();
   const C = { ln: col("--ln"), mu: col("--mu2"), pil: col("--pil"), ref: col("--ref"), bg: col("--bg2"), ink: col("--ink") };
   ctx.strokeStyle = C.ln; ctx.lineWidth = 1;
   [1, 2].forEach((gg) => { ctx.setLineDash(gg === 1 ? [3, 4] : []); ctx.beginPath(); ctx.arc(cx, cy, gg * sc2, 0, 7); ctx.stroke(); });
@@ -707,11 +724,12 @@ function gg() {
   const P2 = (g, i) => [cx + g.lat[i] * sc2, cy - g.lon[i] * sc2];
   if (rif) { ctx.fillStyle = C.ref; ctx.globalAlpha = .4; for (let i = 0; i < N; i += 2) { const [x, y] = P2(R, i); ctx.fillRect(x - 1, y - 1, 2, 2); } }
   ctx.fillStyle = C.pil;
-  for (let i = 0; i <= fino; i += 2) { ctx.globalAlpha = P.t[fino] - P.t[i] < 3 ? .9 : .18; const [x, y] = P2(P, i); ctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
-  ctx.globalAlpha = 1; const [x, y] = P2(P, fino); ctx.strokeStyle = C.bg; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.stroke();
+  const cur = Math.min(N - 1, Math.round(pos / S));
+  for (let i = 0; i <= fino; i += 2) { ctx.globalAlpha = i <= cur && P.t[cur] - P.t[i] < 3 ? .9 : .18; const [x, y] = P2(P, i); ctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
+  ctx.globalAlpha = 1; const [x, y] = P2(P, cur); ctx.strokeStyle = C.bg; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.stroke();
   const k = curSel(), media = (g, a, b) => { let s = 0, n = 0; for (let i = a; i <= b; i++) { const c = Math.hypot(g.lat[i], g.lon[i]); if (c > .5) { s += c; n++; } } return n ? s / n : 0; };
   const fine = Math.min(CONF[k + 1], fino), mp = fine > CONF[k] ? media(P, CONF[k], fine) : 0, mr = media(R, CONF[k], CONF[k + 1]);
-  $("ggTxt").innerHTML = mp ? `Curva ${k + 1}: il pilota usa in media <b class="mn">${n1(mp, 2)} g</b>, il coach <b class="mn">${n1(mr, 2)} g</b> (${Math.round(mp / mr * 100)}%).` : `Curva ${k + 1}: il coach usa in media <b class="mn">${n1(mr, 2)} g</b>. Il pilota non ci è ancora arrivato.`;
+  $("ggTxt").innerHTML = mp ? `Curva ${k + 1}: il pilota usa in media <b class="mn">${n1(mp, 2)} g</b>, ${RIF.il} <b class="mn">${n1(mr, 2)} g</b> (${Math.round(mp / mr * 100)}%).` : `Curva ${k + 1}: ${RIF.il} usa in media <b class="mn">${n1(mr, 2)} g</b>. Il pilota non ci è ancora arrivato.`;
 }
 
 // Guida: forma della frenata
@@ -726,7 +744,7 @@ function fb() {
   if (r.frenata == null) { $("fbTxt").textContent = "Curva fatta senza freno."; return; }
   const curva = (g, o, colr, w, limite) => {
     ctx.strokeStyle = colr; ctx.lineWidth = w; ctx.beginPath(); let first = true;
-    for (let i = o.frenata - 3; i < N && g.t[i] - g.t[o.frenata] <= TM; i++) { if (limite && i * S > pos) break; const x = X(Math.max(0, g.t[i] - g.t[o.frenata])), y = Y(g.fr[i]); first ? ctx.moveTo(x, y) : ctx.lineTo(x, y); first = false; }
+    for (let i = o.frenata - 3; i < N && g.t[i] - g.t[o.frenata] <= TM; i++) { if (limite && vista < 0 && i * S > pos) break; const x = X(Math.max(0, g.t[i] - g.t[o.frenata])), y = Y(g.fr[i]); first ? ctx.moveTo(x, y) : ctx.lineTo(x, y); first = false; }
     ctx.stroke();
     if (!limite || passato(o.picco)) { const x = X(o.attacco), y = Y(g.fr[o.picco]); ctx.fillStyle = colr; ctx.strokeStyle = C.bg; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.stroke(); }
   };
@@ -734,26 +752,73 @@ function fb() {
   const vista = p.frenata != null && passato(p.frenata);
   if (vista) curva(P, p, C.pil, 2.2, true);
   $("fbTxt").innerHTML = vista && passato(p.picco)
-    ? `Pilota: <b class="mn">${Math.round(p.piccoVal)}%</b> in <b class="mn">${n1(p.attacco, 2)} s</b>. Coach: <b class="mn">${Math.round(r.piccoVal)}%</b> in <b class="mn">${n1(r.attacco, 2)} s</b>.`
-    : `Coach: <b class="mn">${Math.round(r.piccoVal)}%</b> in <b class="mn">${n1(r.attacco, 2)} s</b>. Il pilota non ci è ancora arrivato.`;
+    ? `Pilota: <b class="mn">${Math.round(p.piccoVal)}%</b> in <b class="mn">${n1(p.attacco, 2)} s</b>. ${RIF.nome}: <b class="mn">${Math.round(r.piccoVal)}%</b> in <b class="mn">${n1(r.attacco, 2)} s</b>.`
+    : `${RIF.nome}: <b class="mn">${Math.round(r.piccoVal)}%</b> in <b class="mn">${n1(r.attacco, 2)} s</b>. Il pilota non ci è ancora arrivato.`;
 }
 
-// Guida: sforzo gomme e costanza (calcolati una volta)
-{
+// Guida: sforzo gomme, costanza e gomme ai box
+const fmtG = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, "0").replace(".", ",")}`;
+function sforzo() {
   const sf = (g, k) => { let s = 0; for (let i = CONF[k]; i < CONF[k + 1]; i++) s += Math.abs(g.bal[i]) * S; return s; };
   const v = CURVE.map((_, k) => [sf(P, k), sf(R, k)]), mx = Math.max(...v.flat());
-  $("barre").innerHTML = v.map(([p, r], k) => `<span class="mn">C${k + 1}</span><div class="b2"><i style="width:${p / mx * 100}%;background:var(--pil)" title="Pilota ${Math.round(p / mx * 100)}"></i><i style="width:${r / mx * 100}%;background:var(--ref)" title="Coach ${Math.round(r / mx * 100)}"></i></div>`).join("");
-  const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, "0").replace(".", ",")}`;
-  const g = [[1, .64], [2, .21], [3, -.08], [4, .37]].map(([n, d]) => [n, TGIRO + d]), best = Math.min(...g.map((x) => x[1])), ideale = best - .71;
-  $("giri").innerHTML = g.map(([n, t]) => `<tr><td>Giro ${n}${t === best ? " · migliore" : ""}</td><td class="mn">${fmt(t)}</td><td class="mn ${t === best ? "g" : ""}">${t === best ? "" : "+" + n1(t - best, 2)}</td></tr>`).join("")
-    + `<tr><td><b>Giro ideale</b></td><td class="mn"><b>${fmt(ideale)}</b></td><td class="g">−${n1(best - ideale, 2)} s possibili</td></tr>`
-    + `<tr><td>Coach</td><td class="mn">${fmt(R.t[N - 1])}</td><td></td></tr>`;
+  $("barre").innerHTML = v.map(([p, r], k) => `<span class="mn">C${k + 1}</span><div class="b2"><i style="width:${p / mx * 100}%;background:var(--pil)" title="Pilota ${Math.round(p / mx * 100)}"></i><i style="width:${r / mx * 100}%;background:var(--ref)" title="${RIF.nome} ${Math.round(r / mx * 100)}"></i></div>`).join("");
+}
+const bestLap = () => { let b = null; sessione.forEach((g) => { if (g.fatto && g.tipo === "valido" && (!b || g.d.t[N - 1] < b.d.t[N - 1])) b = g; }); return b; };
+const vistaIdx = () => vista >= 0 ? vista : sessione.length - 1;
+const notaGiro = (g, b) => g.tipo === "uscita" ? "uscita dai box" : g.tipo === "nonvalido" ? "non valido" : g === b ? "migliore" : "";
+function costanza() {
+  const fatti = sessione.filter((g) => g.fatto), val = fatti.filter((g) => g.tipo === "valido"), b = bestLap();
+  let ideale = 0; if (val.length) for (let k = 0; k < CURVE.length; k++) ideale += Math.min(...val.map((g) => g.d.t[CONF[k + 1]] - g.d.t[CONF[k]]));
+  $("giri").innerHTML = fatti.map((g) => { const t = g.d.t[N - 1], n = notaGiro(g, b); return `<tr><td>Giro ${g.n}${n ? ` · <span class="${n === "migliore" ? "g" : n === "non valido" ? "r" : ""}">${n}</span>` : ""}</td><td class="mn">${fmtG(t)}</td><td class="mn">${g.tipo === "valido" && g !== b ? "+" + n1(t - b.d.t[N - 1], 2) : ""}</td></tr>`; }).join("")
+    + (b ? `<tr><td><b>Giro ideale</b></td><td class="mn"><b>${fmtG(ideale)}</b></td><td class="g">−${n1(b.d.t[N - 1] - ideale, 2)} s possibili</td></tr>` : "")
+    + `<tr><td>Coach</td><td class="mn">${fmtG(R0.t[N - 1])}</td><td></td></tr>`;
+}
+{
   const gm = [["Anteriore sinistra", 92, 97, 95, 94], ["Anteriore destra", 88, 91, 93, 95], ["Posteriore sinistra", 85, 89, 87, 96], ["Posteriore destra", 83, 86, 88, 97]];
   $("gomme").innerHTML = gm.map(([n, a, b, c, u]) => `<div><small>${n}</small><strong class="mn">${a}° ${b}° ${c}°</strong><small>esterno · centro · interno</small><small style="margin-top:4px">Usura: <b class="mn">${u}%</b> di gomma rimasta</small></div>`).join("");
 }
 
+// imposta il giro da guardare e il riferimento
+function imposta(gP, gR, info) {
+  P = gP; R = gR; RIF = info;
+  for (let i = 0; i < N; i++) delta[i] = P.t[i] - R.t[i];
+  PR = CURVE.map((_, k) => punti(R, k)); PP = CURVE.map((_, k) => punti(P, k));
+  CURVE.forEach((_, k) => { const r = PR[k].uscita ?? PR[k].minima; PR[k].rett = PP[k].rett = idx(r * S + 100); });
+  ANALISI = CURVE.map(analizza);
+  let mn = 0, mx = 0; for (let i = 0; i < N; i++) { mn = Math.min(mn, delta[i]); mx = Math.max(mx, delta[i]); }
+  CAN[0].r = [Math.min(-.1, mn * 1.15), Math.max(.1, mx * 1.15)];
+  $("fuoriG").innerHTML = ANALISI.filter((a) => a.fuori >= 0).map((a) => { const p = MP[a.fuori]; return `<g class="fuori" data-i="${a.fuori}" style="display:none" stroke="var(--ko)" stroke-width="2.5"><path d="M${p[0] - 5} ${p[1] - 5}l10 10M${p[0] + 5} ${p[1] - 5}l-10 10"/></g>`; }).join("");
+  sforzo();
+}
+function applica() {
+  const g = sessione[vistaIdx()], b = bestLap(), best = confr === "best" && b && b !== g;
+  imposta(g.d, best ? b.d : R0, best ? { del: `del giro ${b.n}`, il: `il giro ${b.n}`, con: `con il giro ${b.n}`, nome: `Giro ${b.n}` } : { del: "del coach", il: "il coach", con: "con il coach", nome: "Coach" });
+  document.querySelectorAll(".nRif").forEach((e) => e.textContent = RIF.nome);
+  $("dltT").textContent = best ? `Delta sul tuo giro ${b.n}` : "Delta sul giro del coach";
+  $("legP").textContent = vista >= 0 ? `Pilota, giro ${g.n}` : "Pilota, ora";
+  $("feedT").textContent = vista >= 0 ? `Analisi del giro ${g.n}` : "Analisi in tempo reale";
+  $("giroN").textContent = vista >= 0 ? `Rivedi giro ${g.n} · ora in pista il ${sessione.length}` : `Giro ${g.n}`;
+  rifaiFeed(); costanza(); giriUI(); draw(); vivo();
+}
+function giriUI() {
+  const b = bestLap();
+  $("giriS").innerHTML = "<span>Giri</span>" + sessione.map((g, i) => {
+    const live = !g.fatto, n = live ? "" : notaGiro(g, b);
+    return `<button data-g="${live ? -1 : i}" aria-pressed="${live ? vista < 0 : vista === i}">${live ? '<i class="pt"></i>' : ""}G${g.n} · <span class="mn">${live ? "in corso" : fmtG(g.d.t[N - 1])}</span>${n ? `<small class="${n === "migliore" ? "g" : n === "non valido" ? "r" : ""}">${n}</small>` : ""}</button>`;
+  }).join("");
+  const gs = $("giriS"), on = gs.querySelector('[aria-pressed="true"]'); if (on) gs.scrollLeft = on.offsetLeft - gs.offsetLeft - 60;
+  const g = sessione[vistaIdx()];
+  $("conf").innerHTML = `<span>Confronta con</span><button data-r="coach" aria-pressed="${confr === "coach" || !b || b === g}">Coach · <span class="mn">${fmtG(R0.t[N - 1])}</span></button>`
+    + (b ? `<button data-r="best" aria-pressed="${confr === "best" && b !== g}"${b === g ? " disabled" : ""}>Il tuo migliore · G${b.n}</button>` : "");
+}
+function rifaiFeed() {
+  const f = $("feed"); f.innerHTML = ""; fatte = new Set();
+  ANALISI.forEach((a) => { if (vista >= 0 || pos >= a.fine) { fatte.add(a.k); scrivi(a); } });
+  if (!f.children.length) f.innerHTML = '<li class="nota">Le osservazioni su ogni curva compaiono a fine rettilineo, con il tempo perso o guadagnato.</li>';
+}
+
 function sospTxt() {
-  const fino = Math.min(N - 1, Math.round(pos / S));
+  const fino = fin();
   const i = primo(P.sus[0], 0, fino, (x, j) => x > LIM[0] || P.sus[1][j] > LIM[1]);
   $("svTxt").innerHTML = i >= 0 ? `<span class="r">Anteriore a fine corsa</span> a ${Math.round(i * S)} m, curva ${curvaDi(i) + 1}: il pilota sale troppo sul cordolo interno.` : "Nessuna sospensione a fine corsa finora in questo giro.";
 }
@@ -767,7 +832,7 @@ function vivo() {
   $("bt").style.width = P.gas[i] + "%"; $("bb").style.width = P.fr[i] + "%";
   car.setAttribute("cx", MP[i][0].toFixed(1)); car.setAttribute("cy", MP[i][1].toFixed(1));
   document.querySelectorAll(".fuori").forEach((g) => g.style.display = pos >= +g.dataset.i * S ? "" : "none");
-  ANALISI.forEach((a) => { if (pos >= a.fine && !fatte.has(a.k)) { fatte.add(a.k); scrivi(a); } });
+  if (vista < 0) ANALISI.forEach((a) => { if (pos >= a.fine && !fatte.has(a.k)) { fatte.add(a.k); scrivi(a); } });
   document.querySelectorAll("#chips [data-c]").forEach((b) => { if (+b.dataset.c >= 0) b.style.borderColor = sel < 0 && +b.dataset.c === curSel() ? "var(--pil)" : ""; });
 }
 const fmtT = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0").replace(".", ",")}`;
@@ -777,7 +842,7 @@ function scrivi(a) {
   const b = document.createElement("b"), t1 = document.createElement("span"), t2 = document.createElement("span");
   t1.textContent = `Curva ${a.k + 1}`; t2.className = "mn " + (a.dt > .01 ? "r" : a.dt < -.01 ? "g" : "");
   t2.textContent = (a.dt >= 0 ? "+" : "−") + Math.abs(a.dt).toFixed(2).replace(".", ",") + " s"; b.append(t1, t2); li.append(b);
-  const p = document.createElement("span"); p.textContent = a.oss.length ? a.oss.join(" ") : "In linea con il coach."; li.append(p);
+  const p = document.createElement("span"); p.textContent = a.oss.length ? a.oss.join(" ") : `In linea ${RIF.con}.`; li.append(p);
   f.prepend(li); while (f.children.length > 8) f.lastElementChild.remove();
 }
 function draw() {
@@ -786,14 +851,17 @@ function draw() {
   else { tracce($("sv"), SOSP); sospTxt(); }
   zoom();
 }
-function seek(m) { pos = Math.max(0, Math.min(L, m)); fatte = new Set(ANALISI.filter((a) => a.fine <= pos).map((a) => a.k)); draw(); vivo(); }
+function seek(m) { pos = Math.max(0, Math.min(L, m)); if (vista < 0) { livePos = pos; rifaiFeed(); } draw(); vivo(); }
 function ferma() { play = false; $("play").textContent = "Riprendi"; $("play").setAttribute("aria-pressed", false); }
 function loop(ts) {
   if (play && last) {
-    const i = Math.min(N - 1, Math.round(pos / S)), tNow = P.t[i] + (ts - last) / 1000 * vel;
-    if (tNow >= TGIRO) { pos = 0; fatte = new Set(); giroN++; $("giroN").textContent = `Giro ${giroN}`; }
-    else { let j = i; while (j < N - 1 && P.t[j] < tNow) j++; pos = j * S; }
-    draw(); vivo();
+    const g = sessione[sessione.length - 1].d, i = Math.min(N - 1, Math.round(livePos / S)), tNow = g.t[i] + (ts - last) / 1000 * vel;
+    if (tNow >= g.t[N - 1]) {
+      // giro finito: resta nella sessione e ne parte un altro
+      sessione[sessione.length - 1].fatto = true; const dv = CICLO[ciclo++ % CICLO.length]; nuovoGiro({ ...dv, ritmo: (dv.ritmo || 1) * (.997 + Math.random() * .006) }); livePos = 0;
+      if (vista < 0) pos = 0;
+      applica();
+    } else { let j = i; while (j < N - 1 && g.t[j] < tNow) j++; livePos = j * S; if (vista < 0) { pos = livePos; draw(); vivo(); } }
   }
   last = ts; requestAnimationFrame(loop);
 }
@@ -803,8 +871,9 @@ $("play").onclick = (e) => { play = !play; e.currentTarget.textContent = play ? 
 document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { vel = +b.dataset.v; document.querySelectorAll("[data-v]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
 $("rif").onclick = (e) => { rif = !rif; e.currentTarget.setAttribute("aria-pressed", rif); draw(); };
 $("segna").onclick = () => {
-  segni.push(Math.round(pos)); const n = segni.length, m = Math.round(pos), b = document.createElement("button");
-  b.textContent = `${n} · ${m.toLocaleString("it-IT")} m · curva ${curvaDi(Math.round(m / S)) + 1}`; b.onclick = () => { ferma(); seek(m); };
+  const m = Math.round(pos), gi = vistaIdx(); segni.push({ m, g: gi }); const n = segni.length, b = document.createElement("button");
+  b.textContent = `${n} · giro ${sessione[gi].n} · ${m.toLocaleString("it-IT")} m · curva ${curvaDi(Math.round(m / S)) + 1}`;
+  b.onclick = () => { if (sessione[gi].fatto) { vista = gi; applica(); seek(m); } else { vista = -1; ferma(); applica(); seek(m); } };
   $("segni").append(b); draw();
 };
 const chips = $("chips");
@@ -816,11 +885,14 @@ tabs.forEach((b, n) => { b.onclick = () => apri(b); b.onkeydown = (e) => { const
 let tr = false;
 const daEvento = (cv, e) => { const r = cv.getBoundingClientRect(), l = r.width < 520 ? 4 : 6; seek(((e.clientX - r.left - l) / (r.width - l - 6)) * L); };
 [$("cv"), $("sv")].forEach((cv) => {
-  cv.addEventListener("pointerdown", (e) => { tr = cv; ferma(); daEvento(cv, e); });
+  cv.addEventListener("pointerdown", (e) => { tr = cv; if (vista < 0) ferma(); daEvento(cv, e); });
   cv.addEventListener("pointermove", (e) => { if (tr === cv) daEvento(cv, e); });
 });
 addEventListener("pointerup", () => { tr = false; });
 const ro = new ResizeObserver(() => draw()); ["cv", "sv", "gg", "fb"].forEach((id) => ro.observe($(id)));
+$("giriS").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (!b) return; const v = +b.dataset.g; vista = v; pos = v < 0 ? livePos : 0; applica(); });
+$("conf").addEventListener("click", (e) => { const b = e.target.closest("[data-r]"); if (!b || b.disabled) return; confr = b.dataset.r; applica(); });
+applica();
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) { ferma(); seek(2700); }
 else seek(0);
 requestAnimationFrame(loop);
