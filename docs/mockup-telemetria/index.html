@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Telemetria live CORDA</title>
-<meta name="claude:search" content="Mockup tecnico di una sala telemetria per il coaching di guida su simulatore. Tre schede: Principale con tracce sincronizzate (delta, velocità, gas, freno, marcia, giri, sterzo, traiettoria, equilibrio) e i punti di ogni curva (frenata, picco, attacco, ingresso, minima, riapertura gas, uscita, rettilineo); Guida con cerchio dell'aderenza, forma della frenata, sforzo gomme e costanza; Assetto con sospensioni e gomme ai box. Mappa con traiettoria in curva, messaggi del coach al pilota, analisi automatica in tempo reale. Sotto: architettura, app da scaricare, regole di analisi, canali e piano di lavoro.">
+<meta name="claude:search" content="Mockup tecnico di una sala telemetria per il coaching di guida su simulatore. Tre schede: Principale con tracce sincronizzate (delta, velocità, gas, freno, marcia, giri, sterzo, traiettoria, equilibrio) e i punti di ogni curva (frenata, picco, attacco, ingresso, minima, riapertura gas, uscita, rettilineo); Guida con cerchio dell'aderenza, forma della frenata, sforzo gomme e costanza; Assetto con sospensioni e gomme ai box. Mappa con traiettoria in curva, analisi automatica in tempo reale; la dashboard si apre in tempo reale sia dal coach sia dal pilota, video e voce restano su Discord. Sotto: architettura, app da scaricare, regole di analisi, canali e piano di lavoro.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
 <style>
@@ -13,7 +13,7 @@
    PICTURE la sala telemetria viva: tracce sincronizzate, cursore che scorre, punti curva, delta e analisi che compaiono
    COLOUR fondo grafite CORDA, gesso, viola per il pilota, grigio per il riferimento, verde/rosso solo per guadagno e perdita
    TYPE Archivo largo 800 per titoli e numeri, Archivo normale per il testo (il carattere del sito)
-   LAYOUT laptop: schede e tracce a sinistra, colonna dati, mappa e messaggi a destra; telefono: tutto in colonna */
+   LAYOUT laptop: schede e tracce a sinistra, colonna dati, mappa e collegamenti a destra; telefono: tutto in colonna */
 :root{color-scheme:dark;--bg:#181B20;--bg2:#20242A;--bg3:#272C33;--ln:#323841;--ln2:#4A525D;--ink:#E9EBEE;--mu:#A3AAB4;--mu2:#80888F;--pil:#B08BFF;--ref:#8E96A1;--ok:#4CC98A;--ko:#EF5A52;--warn:#F2C84B}
 :root[data-theme=light]{color-scheme:light;--bg:#F4F5F7;--bg2:#FFFFFF;--bg3:#EBEDF0;--ln:#D9DCE1;--ln2:#B9BEC6;--ink:#14171B;--mu:#4E5560;--mu2:#6B727C;--pil:#6A3FE0;--ref:#7A828C;--ok:#1E9E62;--ko:#D23A32;--warn:#A87A00}
 @media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#F4F5F7;--bg2:#FFFFFF;--bg3:#EBEDF0;--ln:#D9DCE1;--ln2:#B9BEC6;--ink:#14171B;--mu:#4E5560;--mu2:#6B727C;--pil:#6A3FE0;--ref:#7A828C;--ok:#1E9E62;--ko:#D23A32;--warn:#A87A00}}
@@ -44,7 +44,7 @@ button{font-family:inherit}
 .tabs button{font-size:15px;font-weight:700;min-height:48px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mu);cursor:pointer;white-space:nowrap}
 .tabs button[aria-selected=true]{color:var(--ink);border-color:var(--pil)}
 .ctr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 4px 8px}
-.ctr button,.chips button,.msg button{font-size:14px;font-weight:600;min-height:44px;padding:0 14px;border-radius:3px;border:1px solid var(--ln2);background:transparent;color:var(--ink);cursor:pointer}
+.ctr button,.chips button{font-size:14px;font-weight:600;min-height:44px;padding:0 14px;border-radius:3px;border:1px solid var(--ln2);background:transparent;color:var(--ink);cursor:pointer}
 .ctr button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button:focus-visible{outline:2px solid var(--pil);outline-offset:2px}
 .leg{display:flex;gap:14px;margin-left:auto;font-size:13.5px;color:var(--mu)}
@@ -88,15 +88,12 @@ button:focus-visible{outline:2px solid var(--pil);outline-offset:2px}
 .mappa svg{width:100%;height:auto;display:block}
 .mappa h3{font-size:15px;margin:4px 4px 6px}
 .mappa p{margin:6px 4px 2px;font-size:13.5px}
-.msg{padding:12px 14px}
-.msg h3{font-size:15px;margin-bottom:8px}
-.msg .rapidi{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.msg .rapidi button{min-height:38px;font-size:13px;padding:0 10px;font-weight:500}
-.msg form{display:flex;gap:6px}
-.msg input{flex:1;font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--ln2);border-radius:3px;background:var(--bg);color:var(--ink)}
-.schermo{margin-top:10px;background:#07080A;border-radius:4px;padding:10px;color:#fff;min-height:74px;position:relative;overflow:hidden}
-.schermo small{color:#8B929B;font-size:12px}
-.schermo div{margin-top:6px;background:rgba(20,22,26,.86);border-left:3px solid #B08BFF;padding:6px 10px;font-weight:700;font-size:15px;transition:opacity .4s}
+.conn{padding:12px 14px}
+.conn h3{font-size:15px;margin-bottom:4px}
+.conn .riga{display:flex;gap:10px;align-items:baseline;border-top:1px solid var(--ln);padding:9px 0;font-size:14px;line-height:1.4}
+.conn .riga:first-of-type{border-top:0}
+.conn .riga i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--ok);transform:translateY(-1px)}
+.conn .riga small{display:block;color:var(--mu2);font-size:13px}
 .feed{padding:12px 14px;max-height:380px;overflow:auto}
 .feed h3{font-size:15px;margin-bottom:8px}
 .feed ol{list-style:none;margin:0;padding:0}
@@ -147,7 +144,7 @@ td code{font-size:13.5px;color:var(--pil);overflow-wrap:anywhere}
       <p class="lead">Mockup tecnico. Tracce, punti curva, traiettoria e analisi qui sotto sono calcolati in diretta su un giro simulato.</p>
     </div>
     <div class="sess" aria-label="Sessione di esempio">
-      <span class="live">In diretta</span><span>Pilota #27 · coach #14</span><span>GT3 · circuito di 5,0 km</span><span class="mn" id="giroN">Giro 5</span>
+      <span class="live">In diretta</span><span>Pilota #27 · coach #14</span><span>GT3 · circuito di 5,0 km</span><span class="mn" id="giroN">Giro 5</span><span>Video e voce su Discord</span>
     </div>
   </div>
 
@@ -238,11 +235,12 @@ td code{font-size:13.5px;color:var(--pil);overflow-wrap:anywhere}
         <svg id="zoom" viewBox="0 0 300 190" role="img" aria-label="Traiettoria del pilota e del coach nella curva scelta"></svg>
         <p class="nota" id="zTxt"></p>
       </div>
-      <div class="pan msg">
-        <h3>Scrivi al pilota</h3>
-        <div class="rapidi"><button>Frena al cartello dei 100</button><button>Più deciso sul freno</button><button>Gas prima in uscita</button><button>Bene così</button></div>
-        <form id="mf"><input id="mi" aria-label="Messaggio" placeholder="Scrivi un messaggio breve" maxlength="60"><button>Invia</button></form>
-        <div class="schermo" aria-live="polite"><small>Così lo vede il pilota, sopra iRacing</small><div id="ms" style="opacity:0">—</div></div>
+      <div class="pan conn">
+        <h3>In sessione</h3>
+        <div class="riga"><i></i><span><b>Coach · Marco R.</b><small>dashboard dal suo PC</small></span></div>
+        <div class="riga"><i></i><span><b>Pilota · Luca B.</b><small>dashboard sul secondo monitor</small></span></div>
+        <div class="riga"><i></i><span><b>App del pilota</b><small class="mn" id="lat">20 aggiornamenti al secondo · ritardo 0,2 s</small></span></div>
+        <div class="riga"><i style="background:var(--ref)"></i><span><b>Video e voce</b><small>su Discord, come oggi: il sito riceve solo i numeri</small></span></div>
       </div>
       <div class="pan feed" aria-live="polite"><h3>Analisi in tempo reale</h3><ol id="feed"><li class="nota">Le osservazioni su ogni curva compaiono a fine rettilineo, con il tempo perso o guadagnato.</li></ol></div>
     </div>
@@ -253,42 +251,47 @@ td code{font-size:13.5px;color:var(--pil);overflow-wrap:anywhere}
 <section class="band alt">
 <div class="wrap due">
   <figure class="arch">
-    <svg viewBox="0 0 760 400" role="img" aria-label="Il PC del pilota legge la telemetria di iRacing con l'app CORDA e la manda al server CORDA, che la gira al browser del coach; i messaggi del coach tornano al pilota; i file dei giri vanno nell'archivio">
+    <svg viewBox="0 0 760 420" role="img" aria-label="Il pilota condivide lo schermo su Discord; l'app CORDA sul suo PC legge la telemetria di iRacing e manda solo i numeri al server CORDA, che li gira in tempo reale alla dashboard del coach e a quella del pilota; i giri finiscono nell'archivio">
       <defs><marker id="fr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
       <g font-family="Archivo,sans-serif" font-size="13" fill="currentColor">
-        <rect x="10" y="40" width="250" height="250" rx="6" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="5 5"/>
+        <rect x="10" y="40" width="250" height="330" rx="6" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="5 5"/>
         <text x="24" y="64" font-weight="700">PC del pilota (Windows)</text>
-        <rect x="30" y="84" width="210" height="62" rx="4" fill="none" stroke="currentColor"/>
-        <text x="46" y="110" font-weight="600">iRacing</text><text x="46" y="130" opacity=".7">memoria condivisa, 60 Hz</text>
-        <rect x="30" y="200" width="210" height="70" rx="4" fill="#B08BFF" fill-opacity=".14" stroke="#B08BFF"/>
-        <text x="46" y="226" font-weight="700">App CORDA Telemetria</text><text x="46" y="246" opacity=".7">legge, comprime, mostra i messaggi</text>
-        <line x1="135" y1="146" x2="135" y2="198" stroke="currentColor" marker-end="url(#fr)"/>
-        <text x="145" y="178" opacity=".8">lettura locale</text>
-        <rect x="330" y="160" width="190" height="92" rx="4" fill="none" stroke="currentColor"/>
-        <text x="346" y="188" font-weight="700">Server CORDA</text><text x="346" y="208" opacity=".7">stanza della sessione</text><text x="346" y="228" opacity=".7">solo chi ha prenotato</text>
-        <line x1="240" y1="222" x2="328" y2="204" stroke="#B08BFF" stroke-width="2" marker-end="url(#fr)"/>
-        <text x="250" y="196" fill="#B08BFF">20 Hz, WSS</text>
-        <line x1="328" y1="238" x2="242" y2="252" stroke="currentColor" stroke-dasharray="4 4" marker-end="url(#fr)"/>
-        <text x="262" y="270" opacity=".8">messaggi</text>
-        <rect x="590" y="70" width="160" height="80" rx="4" fill="none" stroke="currentColor"/>
-        <text x="606" y="98" font-weight="700">Browser del coach</text><text x="606" y="118" opacity=".7">PC, Mac o iPad</text><text x="606" y="136" opacity=".7">niente da installare</text>
-        <line x1="520" y1="186" x2="588" y2="124" stroke="#B08BFF" stroke-width="2" marker-end="url(#fr)"/>
-        <text x="530" y="140" fill="#B08BFF">diretta</text>
-        <rect x="590" y="270" width="160" height="80" rx="4" fill="none" stroke="currentColor"/>
-        <text x="606" y="298" font-weight="700">Archivio R2</text><text x="606" y="318" opacity=".7">file .ibt e giri</text><text x="606" y="336" opacity=".7">cartella Telemetria</text>
-        <line x1="520" y1="236" x2="588" y2="296" stroke="currentColor" marker-end="url(#fr)"/>
-        <text x="520" y="290" opacity=".8">a fine giro</text>
-        <line x1="600" y1="268" x2="600" y2="152" stroke="currentColor" stroke-dasharray="4 4" marker-end="url(#fr)"/>
-        <text x="610" y="214" opacity=".8">rivedi dopo</text>
-        <text x="10" y="380" opacity=".7">Il browser non può leggere iRacing: per questo serve l'app sul PC di chi guida.</text>
+        <rect x="30" y="80" width="210" height="56" rx="4" fill="none" stroke="currentColor"/>
+        <text x="46" y="104" font-weight="600">iRacing</text><text x="46" y="123" opacity=".7">memoria condivisa, 60 Hz</text>
+        <line x1="135" y1="136" x2="135" y2="174" stroke="currentColor" marker-end="url(#fr)"/>
+        <text x="145" y="160" opacity=".8">lettura locale</text>
+        <rect x="30" y="176" width="210" height="60" rx="4" fill="#B08BFF" fill-opacity=".14" stroke="#B08BFF"/>
+        <text x="46" y="201" font-weight="700">App CORDA Telemetria</text><text x="46" y="221" opacity=".7">legge e manda solo i numeri</text>
+        <rect x="30" y="290" width="210" height="60" rx="4" fill="none" stroke="currentColor"/>
+        <text x="46" y="315" font-weight="700">Dashboard del pilota</text><text x="46" y="335" opacity=".7">secondo monitor, facoltativa</text>
+        <rect x="330" y="30" width="180" height="56" rx="4" fill="none" stroke="currentColor" stroke-dasharray="4 4"/>
+        <text x="346" y="54" font-weight="700">Discord</text><text x="346" y="73" opacity=".7">video e voce, come oggi</text>
+        <line x1="260" y1="58" x2="328" y2="58" stroke="currentColor" stroke-dasharray="4 4" marker-end="url(#fr)"/>
+        <line x1="510" y1="66" x2="578" y2="86" stroke="currentColor" stroke-dasharray="4 4" marker-end="url(#fr)"/>
+        <rect x="330" y="170" width="180" height="80" rx="4" fill="none" stroke="currentColor"/>
+        <text x="346" y="197" font-weight="700">Server CORDA</text><text x="346" y="217" opacity=".7">stanza della sessione</text><text x="346" y="236" opacity=".7">solo chi ha prenotato</text>
+        <line x1="240" y1="206" x2="328" y2="206" stroke="#B08BFF" stroke-width="2" marker-end="url(#fr)"/>
+        <text x="250" y="198" fill="#B08BFF">20 Hz</text>
+        <line x1="330" y1="246" x2="242" y2="302" stroke="#B08BFF" stroke-width="2" marker-end="url(#fr)"/>
+        <rect x="580" y="70" width="170" height="86" rx="4" fill="none" stroke="currentColor"/>
+        <text x="596" y="97" font-weight="700">Dashboard del coach</text><text x="596" y="117" opacity=".7">PC, Mac o iPad</text><text x="596" y="136" opacity=".7">niente da installare</text>
+        <line x1="510" y1="186" x2="578" y2="140" stroke="#B08BFF" stroke-width="2" marker-end="url(#fr)"/>
+        <text x="530" y="194" fill="#B08BFF">tempo reale</text>
+        <rect x="580" y="280" width="170" height="80" rx="4" fill="none" stroke="currentColor"/>
+        <text x="596" y="307" font-weight="700">Archivio R2</text><text x="596" y="327" opacity=".7">file .ibt e giri</text><text x="596" y="345" opacity=".7">cartella Telemetria</text>
+        <line x1="510" y1="236" x2="578" y2="306" stroke="currentColor" marker-end="url(#fr)"/>
+        <text x="462" y="298" opacity=".8">a fine giro</text>
+        <line x1="600" y1="278" x2="600" y2="158" stroke="currentColor" stroke-dasharray="4 4" marker-end="url(#fr)"/>
+        <text x="610" y="222" opacity=".8">rivedi dopo</text>
+        <text x="10" y="404" opacity=".7">Il sito riceve solo i numeri della telemetria: video e voce restano su Discord.</text>
       </g>
     </svg>
-    <figcaption>La telemetria resta sul PC del pilota finché la sessione non è aperta; il server la gira solo al coach della sessione.</figcaption>
+    <figcaption>La telemetria resta sul PC del pilota finché la sessione non è aperta; il server la gira solo al coach e al pilota di quella sessione.</figcaption>
   </figure>
   <div>
-    <h2>Un'app sul PC di chi guida, il resto nel browser</h2>
+    <h2>Discord per vedere e parlare, la dashboard per i dati</h2>
     <p>iRacing pubblica i dati della vettura in una memoria condivisa sul PC, 60 volte al secondo. Un sito web non può leggerla: serve un piccolo programma per Windows che la legga e la mandi a CORDA. È lo stesso metodo degli strumenti di telemetria già diffusi e non dipende dalle API di iRacing, oggi ferme.</p>
-    <p>Il coach guarda tutto dal browser, anche dall'iPad. I suoi messaggi tornano all'app e compaiono sopra iRacing.</p>
+    <p>Il pilota condivide lo schermo su Discord mentre guida, come già fanno coach e piloti. Intanto l'app manda i numeri a CORDA, circa 1 KB al secondo: il coach apre la dashboard dal browser, anche dall'iPad, e la usa liberamente. Il pilota può aprirla sul secondo monitor.</p>
     <p>A fine giro l'app salva il file <code>.ibt</code> di iRacing nella cartella Telemetria che esiste già: così la sessione si può rivedere anche dopo.</p>
   </div>
 </div>
@@ -299,11 +302,11 @@ td code{font-size:13.5px;color:var(--pil);overflow-wrap:anywhere}
   <h2>Cosa si scarica</h2>
   <div class="pac">
     <article class="on"><span class="tag">Da scaricare · pilota</span><h3>CORDA Telemetria per Windows</h3>
-      <ul><li>Installazione con un clic, si aggiorna da sola.</li><li>Si collega al tuo account con un codice di 6 cifre mostrato sul sito.</li><li>Parte da sola quando avvii iRacing e trasmette solo durante una sessione prenotata.</li><li>Mostra i messaggi del coach in una piccola fascia sopra il gioco (iRacing in finestra o a schermo intero senza bordi).</li><li>Legge solo la telemetria: niente schermo, tastiera o file personali.</li><li>Senza internet salva i giri e li carica dopo.</li></ul></article>
+      <ul><li>Installazione con un clic, si aggiorna da sola.</li><li>Si collega al tuo account con un codice di 6 cifre mostrato sul sito.</li><li>Parte da sola quando avvii iRacing e trasmette solo durante una sessione prenotata.</li><li>Non registra lo schermo e non tocca Discord: video e voce restano lì.</li><li>Legge solo la telemetria: niente schermo, tastiera o file personali.</li><li>Senza internet salva i giri e li carica dopo.</li></ul></article>
     <article><span class="tag">Facoltativo · coach</span><h3>Stessa app, ruolo coach</h3>
       <ul><li>Serve solo per registrare il giro di riferimento in pista.</li><li>Il giro migliore diventa il riferimento per auto e circuito.</li><li>Si può anche caricare un file <code>.ibt</code> già registrato.</li></ul></article>
     <article><span class="tag">Niente da scaricare</span><h3>Sala telemetria nel sito</h3>
-      <ul><li>Coach e pilota la aprono dalla sessione, anche da iPhone e iPad.</li><li>Tre schede: Principale, Guida e Assetto, come nel mockup qui sopra.</li><li>I segnalini del coach restano nella sessione: il pilota li ritrova dopo.</li></ul></article>
+      <ul><li>Coach e pilota la aprono dalla sessione, in tempo reale, anche da iPad.</li><li>Tre schede: Principale, Guida e Assetto, come nel mockup qui sopra.</li><li>I segnalini del coach restano nella sessione: il pilota li ritrova dopo.</li></ul></article>
   </div>
 </div>
 </section>
@@ -378,15 +381,15 @@ td code{font-size:13.5px;color:var(--pil);overflow-wrap:anywhere}
   <h2>Come arrivarci in tre passi</h2>
   <div class="fasi">
     <article><h3>1 · Analisi dei file caricati</h3><p>Il pilota carica il file <code>.ibt</code> nella cartella Telemetria; il sito mostra le tre schede, i punti curva e la traiettoria precisa contro il giro del coach. Nessuna app da installare.</p></article>
-    <article><h3>2 · App Windows e diretta</h3><p>L'app trasmette durante la sessione, il coach segue il giro in tempo reale e manda messaggi che compaiono sopra iRacing.</p></article>
+    <article><h3>2 · App Windows e diretta</h3><p>L'app manda la telemetria durante la sessione: coach e pilota la seguono in tempo reale nella dashboard, mentre si vedono e si parlano su Discord.</p></article>
     <article><h3>3 · Analisi automatica</h3><p>Le regole qui sopra girano su ogni giro e preparano per il coach l'elenco delle curve dove si perde di più.</p></article>
   </div>
   <div class="costi">
     <div><strong>5 min</strong><span>gestione a settimana: aggiornamenti automatici, errori dell'app solo nel riepilogo del lunedì</span></div>
-    <div><strong>Certificato</strong><span>firma del programma per Windows, a pagamento ogni anno: senza, Windows avvisa che l'app non è riconosciuta</span></div>
-    <div><strong>Server sempre acceso</strong><span>la diretta passa dal server CORDA, che non deve andare in pausa durante le sessioni</span></div>
+    <div><strong>7 $ / mese</strong><span>server sempre acceso: i numeri passano dal server CORDA, che non deve andare in pausa durante le sessioni</span></div>
+    <div><strong>Certificato</strong><span>firma dell'app per Windows: da circa 130 $ l'anno, o circa 10 $ al mese se CORDA è un'azienda. Senza, Windows avvisa che l'app non è riconosciuta</span></div>
   </div>
-  <p class="nota" style="margin-top:14px">Costi esatti di certificato e piano del server da verificare al momento della scelta.</p>
+  <p class="nota" style="margin-top:14px">In tutto circa 15–20 € al mese. Prezzi pubblicati oggi, da ricontrollare al momento di pagare.</p>
 </div>
 </section>
 
@@ -817,10 +820,6 @@ const daEvento = (cv, e) => { const r = cv.getBoundingClientRect(), l = r.width 
   cv.addEventListener("pointermove", (e) => { if (tr === cv) daEvento(cv, e); });
 });
 addEventListener("pointerup", () => { tr = false; });
-let tMsg;
-const invia = (t) => { const m = $("ms"); m.textContent = t; m.style.opacity = 1; clearTimeout(tMsg); tMsg = setTimeout(() => m.style.opacity = 0, 8000); };
-document.querySelectorAll(".rapidi button").forEach((b) => b.onclick = () => invia(b.textContent));
-$("mf").onsubmit = (e) => { e.preventDefault(); const v = $("mi").value.trim(); if (v) { invia(v); $("mi").value = ""; } };
 const ro = new ResizeObserver(() => draw()); ["cv", "sv", "gg", "fb"].forEach((id) => ro.observe($(id)));
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) { ferma(); seek(2700); }
 else seek(0);
