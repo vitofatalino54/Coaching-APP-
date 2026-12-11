@@ -21,6 +21,7 @@ import { inviaNotifiche, type Inviatore } from "../email/invio.js";
 import type { Archivio } from "../archivio/archivio.js";
 import { registraMateriali } from "./materiali.js";
 import { registraGuida } from "./guida.js";
+import { registraTelemetria } from "./telemetria.js";
 import { avvisaAdminRegistrazione } from "../jobs/comunicazioni.js";
 import { eliminaAccount, ostacoli, type Esito } from "../domain/eliminazione.js";
 
@@ -738,6 +739,7 @@ export async function creaApp(d: Dipendenze) {
 
   registraMateriali(app, { db: d.db, archivio: d.archivio ?? null, adesso, io, conRuolo });
   registraGuida(app, { db: d.db, io, accessoAnticipato: d.cfg.ACCESSO_ANTICIPATO });
+  registraTelemetria(app, { db: d.db, archivio: d.archivio ?? null, adesso, io, conRuolo });
 
   /* ── Cancellazione dell'account ─────────────────────────────────── */
   /* Dopo la cancellazione: file tolti dall'archivio ed email di conferma

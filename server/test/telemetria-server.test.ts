@@ -1,0 +1,205 @@
+/* Collegamento dell'app, invio delle sessioni, chi le vede. */
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { Db } from "../src/db.js";
+import { ambiente, databasePulito, orologio, scenario, StripeFinto } from "./aiuto.js";
+import { ArchivioFinto } from "../src/archivio/archivio.js";
+import { puliziaTelemetria, SESSIONI_AL_GIORNO } from "../src/http/telemetria.js";
+
+let db: Db, app: any, arch: ArchivioFinto, s: Awaited<ReturnType<typeof scenario>>, altro: Awaited<ReturnType<typeof scenario>>;
+const ora = orologio("2026-12-11T10:00:00Z");
+
+beforeAll(async () => { db = await databasePulito(); });
+afterAll(async () => { await app?.close(); await db.end(); });
+beforeEach(async () => {
+  arch = new ArchivioFinto();
+  app = await ambiente(db, new StripeFinto(), ora.adesso, arch).app;
+  s = await scenario(app, db);
+  altro = await scenario(app, db);
+});
+
+const cond = { aria: 24.4, pista: 51.1, umidita: 76, ventoKmh: 9.7, ventoDa: 90, cielo: "Poco nuvoloso", pioggia: 0, asfalto: "Asciutto" };
+const sessione = (impronta = "impronta-di-prova-0001", extra: any = {}) => ({
+  impronta, pista: "Mount Panorama Circuit", pistaId: 219, lunghezzaM: 6144, auto: "BMW M4 GT3 EVO", autoId: 132,
+  tipo: "Offline Testing", gommatura: "Alta", inizio: "2026-12-11T09:00:00Z",
+  giri: [
+    { numero: 1, tipo: "uscita", tempo: null, daM: 305, aM: 6144, incidenti: 0, fuoriPista: 0, condizioni: cond, dimensione: 100 },
+    { numero: 2, tipo: "valido", tempo: 123.456, daM: 0, aM: 6144, incidenti: 0, fuoriPista: 0, condizioni: cond, dimensione: 200 },
+    { numero: 3, tipo: "nonvalido", tempo: 124.1, daM: 0, aM: 6144, incidenti: 1, fuoriPista: 20, condizioni: cond, dimensione: 300 },
+  ], ...extra,
+});
+
+async function richiesta(method: string, url: string, token?: string, payload?: any) {
+  const r = await app.inject({ method, url, payload, headers: token ? { authorization: `Bearer ${token}` } : {} });
+  return { status: r.statusCode, body: r.body ? r.json() : null };
+}
+async function collega(chi = s.P) {
+  const c = await chi("POST", "/api/tele/codice");
+  expect(c.status).toBe(200);
+  const r = await richiesta("POST", "/api/tele/app/collega", undefined, { codice: c.body.codice, nome: "PC di casa", versione: "0.1.0" });
+  expect(r.status).toBe(200);
+  return r.body.token as string;
+}
+/* invia e carica tutti i giri, come fa l'app */
+async function invia(token: string, body = sessione()) {
+  const r = await richiesta("POST", "/api/tele/app/sessioni", token, body);
+  expect(r.status).toBe(200);
+  for (const c of r.body.caricamenti) {
+    const chiave = decodeURIComponent(new URL(c.url).pathname.replace("/__archivio/", ""));
+    const g = body.giri.find((x: any) => x.numero === c.numero)!;
+    arch.oggetti.set(chiave, { tipo: "application/gzip", dati: Buffer.alloc(g.dimensione) });
+  }
+  const f = await richiesta("POST", `/api/tele/app/sessioni/${r.body.id}/fatto`, token);
+  expect(f.body).toEqual({ pronta: true, mancanti: [] });
+  return r.body.id as string;
+}
+
+/* ore del pilota con il coach: è suo allievo */
+const diventaAllievo = (coach: string, pilota: string) => db.query(
+  `insert into movimento (tipo, pilota_id, coach_id, ore, chiave_idem, condizioni) values ('allocazione', $1, $2, 4, $3, '{}')`,
+  [pilota, coach, `test-allievo-${pilota}`]);
+
+describe("collegamento dell'app", () => {
+  it("codice di 6 cifre, una volta sola, poi token dell'app", async () => {
+    const c = await s.P("POST", "/api/tele/codice");
+    expect(c.body.codice).toMatch(/^\d{6}$/);
+    const r = await richiesta("POST", "/api/tele/app/collega", undefined, { codice: c.body.codice, nome: "PC di casa" });
+    expect(r.body.nome).toBe("Luca Pilota");
+    expect(r.body.token).toMatch(/^app_/);
+    const di = await richiesta("POST", "/api/tele/app/collega", undefined, { codice: c.body.codice, nome: "Altro PC" });
+    expect(di.status).toBe(422); expect(di.body.errore.codice).toBe("codice_non_valido");
+    expect((await richiesta("GET", "/api/tele/app/io", r.body.token)).body).toEqual({ nome: "Luca Pilota" });
+  });
+
+  it("il codice scade dopo 10 minuti", async () => {
+    const c = await s.P("POST", "/api/tele/codice");
+    ora.avanti(11 / 60);
+    const r = await richiesta("POST", "/api/tele/app/collega", undefined, { codice: c.body.codice, nome: "PC" });
+    expect(r.status).toBe(422);
+  });
+
+  it("il token dell'app non apre l'account, e scollegato non funziona più", async () => {
+    const t = await collega();
+    expect((await richiesta("GET", "/api/tele/sessioni", t)).status).toBe(401);
+    const d = await s.P("GET", "/api/tele/dispositivi");
+    expect(d.body.dispositivi).toHaveLength(1);
+    expect((await s.P("DELETE", `/api/tele/dispositivi/${d.body.dispositivi[0].id}`)).status).toBe(200);
+    const r = await richiesta("GET", "/api/tele/app/io", t);
+    expect(r.status).toBe(401); expect(r.body.errore.codice).toBe("app_scollegata");
+    // un altro utente non scollega i PC altrui
+    const t2 = await collega();
+    const d2 = await s.P("GET", "/api/tele/dispositivi");
+    expect((await altro.P("DELETE", `/api/tele/dispositivi/${d2.body.dispositivi[0].id}`)).status).toBe(404);
+    expect((await richiesta("GET", "/api/tele/app/io", t2)).status).toBe(200);
+  });
+});
+
+describe("invio delle sessioni", () => {
+  it("riassunto, caricamento dei giri, poi la sessione compare", async () => {
+    const t = await collega();
+    const r = await richiesta("POST", "/api/tele/app/sessioni", t, sessione());
+    expect(r.body.caricamenti).toHaveLength(3);
+    expect((await s.P("GET", "/api/tele/sessioni")).body.sessioni).toHaveLength(0); // non ancora pronta
+    const f = await richiesta("POST", `/api/tele/app/sessioni/${r.body.id}/fatto`, t);
+    expect(f.body).toEqual({ pronta: false, mancanti: [1, 2, 3] });
+    // stesso file inviato di nuovo: stessa sessione, nessun doppione
+    const r2 = await richiesta("POST", "/api/tele/app/sessioni", t, sessione());
+    expect(r2.body.id).toBe(r.body.id);
+    await invia(t);
+    const l = await s.P("GET", "/api/tele/sessioni");
+    expect(l.body.sessioni).toHaveLength(1);
+    expect(l.body.sessioni[0]).toMatchObject({ pista: "Mount Panorama Circuit", giri: 3, migliore: 123.456, gommatura: "Alta" });
+    const d = await s.P("GET", `/api/tele/sessioni/${r.body.id}`);
+    expect(d.body.giri.map((g: any) => [g.numero, g.tipo, g.tempo])).toEqual([[1, "uscita", null], [2, "valido", 123.456], [3, "nonvalido", 124.1]]);
+    expect(d.body.giri[1].condizioni).toEqual(cond);
+    expect(d.body.giri[1].url).toContain("__archivio");
+  });
+
+  it("un file caricato con la dimensione sbagliata non rende pronta la sessione", async () => {
+    const t = await collega();
+    const r = await richiesta("POST", "/api/tele/app/sessioni", t, sessione());
+    for (const c of r.body.caricamenti) arch.oggetti.set(decodeURIComponent(new URL(c.url).pathname.replace("/__archivio/", "")), { tipo: "x", dati: Buffer.alloc(5) });
+    expect((await richiesta("POST", `/api/tele/app/sessioni/${r.body.id}/fatto`, t)).body.pronta).toBe(false);
+  });
+
+  it("rifiuta dati fuori scala e giri ripetuti", async () => {
+    const t = await collega();
+    const male = sessione(); male.giri[1]!.dimensione = 50 * 1024 * 1024;
+    expect((await richiesta("POST", "/api/tele/app/sessioni", t, male)).status).toBe(400);
+    const doppi = sessione(); doppi.giri[2]!.numero = 2;
+    expect((await richiesta("POST", "/api/tele/app/sessioni", t, doppi)).status).toBe(400);
+    expect((await richiesta("POST", "/api/tele/app/sessioni", "app_finto", sessione())).status).toBe(401);
+  });
+
+  it("limite di sessioni al giorno", async () => {
+    const t = await collega();
+    for (let i = 0; i < SESSIONI_AL_GIORNO; i++)
+      await db.query(`insert into tele_sessione (utente_id, impronta, pista, lunghezza_m, auto, creata_il) values ($1,$2,'p',0,'a',$3)`,
+        [s.pilota.utente.id, `riempimento-${i}-xxxxxxxx`, ora.adesso()]);
+    const r = await richiesta("POST", "/api/tele/app/sessioni", t, sessione());
+    expect(r.body.errore.codice).toBe("troppe_sessioni");
+  });
+});
+
+describe("chi vede la telemetria", () => {
+  it("il pilota vede le sue, il coach quelle dei suoi allievi, gli altri no", async () => {
+    const id = await invia(await collega());
+    expect((await altro.P("GET", `/api/tele/sessioni/${id}`)).status).toBe(404);
+    expect((await altro.P("GET", `/api/tele/sessioni?utente=${s.pilota.utente.id}`)).status).toBe(403);
+    expect((await s.C("GET", `/api/tele/sessioni/${id}`)).status).toBe(404); // non ancora allievo
+    // diventa allievo: ha ore con il coach
+    await diventaAllievo(s.coach.utente.id, s.pilota.utente.id);
+    expect((await s.C("GET", `/api/tele/sessioni/${id}`)).status).toBe(200);
+    expect((await s.C("GET", `/api/tele/sessioni?utente=${s.pilota.utente.id}`)).body.sessioni).toHaveLength(1);
+    // il coach non la può cancellare
+    expect((await s.C("DELETE", `/api/tele/sessioni/${id}`)).status).toBe(404);
+  });
+
+  it("riferimento: il miglior giro del coach sulla stessa pista e auto", async () => {
+    const tc = await collega(s.C);
+    const rif = sessione("impronta-coach-0000001");
+    rif.giri[1]!.tempo = 121.9;
+    await invia(tc, rif);
+    // un coach che non è il mio non compare
+    await invia(await collega(altro.C), sessione("impronta-altro-coach-01"));
+    await diventaAllievo(s.coach.utente.id, s.pilota.utente.id);
+    const r = await s.P("GET", "/api/tele/riferimenti?pista_id=219&auto_id=132");
+    expect(r.body.riferimenti).toHaveLength(1);
+    expect(r.body.riferimenti[0]).toMatchObject({ nome: "Marco Coach", numero: 2, tempo: 121.9 });
+    // e il pilota può aprire quella sessione del coach
+    expect((await s.P("GET", `/api/tele/sessioni/${r.body.riferimenti[0].sessione_id}`)).status).toBe(200);
+  });
+});
+
+describe("pulizia ed eliminazione", () => {
+  it("elimina una sessione: via anche i file", async () => {
+    const id = await invia(await collega());
+    expect(arch.oggetti.size).toBe(3);
+    expect((await s.P("DELETE", `/api/tele/sessioni/${id}`)).status).toBe(200);
+    expect(arch.oggetti.size).toBe(0);
+    expect((await s.P("GET", "/api/tele/sessioni")).body.sessioni).toHaveLength(0);
+    // lo stesso file si può reinviare
+    await invia(await collega());
+  });
+
+  it("toglie le sessioni rimaste a metà da più di un giorno", async () => {
+    const t = await collega();
+    const r = await richiesta("POST", "/api/tele/app/sessioni", t, sessione());
+    const k = decodeURIComponent(new URL(r.body.caricamenti[0].url).pathname.replace("/__archivio/", ""));
+    arch.oggetti.set(k, { tipo: "x", dati: Buffer.alloc(100) });
+    const viva = async () => (await db.query("select eliminata_il from tele_sessione where id = $1", [r.body.id])).rows[0].eliminata_il === null;
+    await puliziaTelemetria(db, arch, ora.adesso());
+    expect(await viva()).toBe(true);
+    ora.avanti(25);
+    await puliziaTelemetria(db, arch, ora.adesso());
+    expect(await viva()).toBe(false);
+    expect(arch.oggetti.size).toBe(0);
+  });
+
+  it("cancellando l'account spariscono sessioni, file e PC collegati", async () => {
+    const t = await collega(); await invia(t);
+    const r = await s.P("POST", "/api/io/elimina", { password: "password-lunga-1", rinuncia_credito: true });
+    expect(r.status).toBe(200);
+    expect(arch.oggetti.size).toBe(0);
+    expect((await richiesta("GET", "/api/tele/app/io", t)).status).toBe(401);
+  });
+});

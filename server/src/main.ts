@@ -24,7 +24,7 @@ await app.listen({ port: cfg.PORT, host: "0.0.0.0" });
 
 if (cfg.LAVORI_INTERNI) {
   const giro = () => eseguiLavori(db, gw, regole, [], { invia, appUrl: cfg.APP_URL, accessoAnticipato: cfg.ACCESSO_ANTICIPATO,
-    admin: cfg.ADMIN_EMAILS.split(",").map((s) => s.trim()).filter(Boolean) }).catch((e) => console.error("lavori:", (e as Error).message));
+    admin: cfg.ADMIN_EMAILS.split(",").map((s) => s.trim()).filter(Boolean) }, archivio).catch((e) => console.error("lavori:", (e as Error).message));
   setTimeout(giro, 30_000);
   setInterval(giro, 15 * 60_000);
 }
