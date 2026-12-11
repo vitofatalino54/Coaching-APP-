@@ -21,7 +21,7 @@ afterAll(async () => { await db.end(); });
 // un server nuovo per ogni prova (i limiti di frequenza ripartono da zero)
 beforeEach(async () => {
   arch = new ArchivioFinto("http://127.0.0.1:0");
-  app = await ambiente(db, new StripeFinto(), () => new Date(), arch).app;
+  app = await ambiente(db, new StripeFinto(), () => new Date(), arch, { TELEMETRIA_EMAILS: "*" }).app;
   await app.register(async (sub: any) => {
     sub.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: 10 * 1024 * 1024 }, (_r: any, body: any, done: any) => done(null, body));
     sub.put("/__archivio/:chiave", async (req: any, rep: any) => {

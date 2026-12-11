@@ -12,7 +12,7 @@ beforeAll(async () => { db = await databasePulito(); });
 afterAll(async () => { await app?.close(); await db.end(); });
 beforeEach(async () => {
   arch = new ArchivioFinto();
-  app = await ambiente(db, new StripeFinto(), ora.adesso, arch).app;
+  app = await ambiente(db, new StripeFinto(), ora.adesso, arch, { TELEMETRIA_EMAILS: "*" }).app;
   s = await scenario(app, db);
   altro = await scenario(app, db);
 });
@@ -57,6 +57,21 @@ async function invia(token: string, body = sessione()) {
 const diventaAllievo = (coach: string, pilota: string) => db.query(
   `insert into movimento (tipo, pilota_id, coach_id, ore, chiave_idem, condizioni) values ('allocazione', $1, $2, 4, $3, '{}')`,
   [pilota, coach, `test-allievo-${pilota}`]);
+
+describe("telemetria in prova", () => {
+  it("solo per chi è nell'elenco: gli altri non vedono la pagina né chiedono il codice", async () => {
+    const app2 = await ambiente(db, new StripeFinto(), ora.adesso, arch, { TELEMETRIA_EMAILS: "altro@corda.test, Coach@Prova.test" }).app;
+    const r = await app2.inject({ method: "GET", url: "/api/tele/accesso", headers: { authorization: `Bearer ${s.pilota.token}` } });
+    expect(r.json()).toEqual({ attiva: false, app_url: null });
+    const c = await app2.inject({ method: "POST", url: "/api/tele/codice", headers: { authorization: `Bearer ${s.pilota.token}` } });
+    expect(c.statusCode).toBe(403);
+    await db.query("update utente set email = 'coach@prova.test' where id = $1", [s.pilota.utente.id]);
+    const r2 = await app2.inject({ method: "GET", url: "/api/tele/accesso", headers: { authorization: `Bearer ${s.pilota.token}` } });
+    expect(r2.json().attiva).toBe(true);
+    await db.query("update utente set email = $2 where id = $1", [s.pilota.utente.id, `p-${s.pilota.utente.id}@corda.test`]);
+    await app2.close();
+  });
+});
 
 describe("collegamento dell'app", () => {
   it("codice di 6 cifre, una volta sola, poi token dell'app", async () => {

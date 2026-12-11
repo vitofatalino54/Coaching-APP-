@@ -36,6 +36,8 @@ export const MAX_DISPOSITIVI = 5;
 
 type Aiuti = {
   db: Db;
+  telemetriaEmails: string;
+  appUrl: string;
   archivio: Archivio | null;
   adesso: () => Date;
   io: (req: FastifyRequest) => Utente;
@@ -93,6 +95,20 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
   };
   const idDa = (req: FastifyRequest, k = "id") => Uuid.parse((req.params as any)[k]);
 
+  /* in prova: solo amministratori e indirizzi in TELEMETRIA_EMAILS */
+  const elenco = a.telemetriaEmails.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const attiva = (u: Utente) => u.ruoli.includes("admin") || elenco.includes("*") || elenco.includes(u.email.toLowerCase());
+  const conTelemetria = (req: FastifyRequest) => {
+    const u = a.io(req);
+    if (!attiva(u)) throw err.vietato("La telemetria non è ancora attiva per il tuo account.");
+    return u;
+  };
+
+  app.get("/api/tele/accesso", async (req) => {
+    const u = a.io(req);
+    return { attiva: attiva(u), app_url: a.appUrl || null };
+  });
+
   /* l'app si presenta con il suo token; aggiorna l'ultimo uso */
   async function dispositivo(req: FastifyRequest) {
     const h = req.headers.authorization;
@@ -110,7 +126,7 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
 
   /* ── Sito: collegare e scollegare l'app ─────────────────────────── */
   app.post("/api/tele/codice", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
-    const u = a.io(req), ora = a.adesso();
+    const u = conTelemetria(req), ora = a.adesso();
     const codice = String(randomInt(0, 1_000_000)).padStart(6, "0");
     const scade = new Date(ora.getTime() + DURATA_CODICE_MIN * 60_000);
     await db.query("delete from tele_codice where utente_id = $1 or scade_il < $2", [u.id, ora]); // un codice alla volta
@@ -120,14 +136,14 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
   });
 
   app.get("/api/tele/dispositivi", async (req) => {
-    const u = a.io(req);
+    const u = conTelemetria(req);
     const r = await db.query(`select id, nome, versione_app, creato_il, usato_il from tele_dispositivo
       where utente_id = $1 and revocato_il is null order by creato_il desc`, [u.id]);
     return { dispositivi: r.rows };
   });
 
   app.delete("/api/tele/dispositivi/:id", async (req) => {
-    const u = a.io(req);
+    const u = conTelemetria(req);
     const r = await db.query("update tele_dispositivo set revocato_il = $3 where id = $1 and utente_id = $2 and revocato_il is null",
       [idDa(req), u.id, a.adesso()]);
     if (!r.rowCount) throw err.nonTrovato("Il PC");
@@ -231,7 +247,7 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
     from tele_sessione s`;
 
   app.get("/api/tele/sessioni", async (req) => {
-    const u = a.io(req);
+    const u = conTelemetria(req);
     const q = leggi(z.object({ utente: Uuid.optional() }), req.query);
     const chi = q.utente ?? u.id;
     if (!(await puoVedere(db, u.id, chi, a.adesso()))) throw err.vietato("Non puoi vedere la telemetria di questa persona.");
@@ -241,7 +257,7 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
   });
 
   app.get("/api/tele/sessioni/:id", async (req) => {
-    const u = a.io(req), id = idDa(req), arch = archivio();
+    const u = conTelemetria(req), id = idDa(req), arch = archivio();
     const s = await db.query(`${sintesi} where s.id = $1 and s.stato = 'pronta' and s.eliminata_il is null`, [id]);
     const x = s.rows[0];
     if (!x || !(await puoVedere(db, u.id, x.utente_id, a.adesso()))) throw err.nonTrovato("La sessione");
@@ -255,7 +271,7 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
   /* Giri di riferimento per pista e auto: il migliore giro valido dei miei
      coach (per un pilota) o il mio (per un coach). */
   app.get("/api/tele/riferimenti", async (req) => {
-    const u = a.io(req), ora = a.adesso();
+    const u = conTelemetria(req), ora = a.adesso();
     const q = leggi(z.object({ pista_id: z.coerce.number().int(), auto_id: z.coerce.number().int() }), req.query);
     const r = await db.query(
       `select distinct on (s.utente_id) s.utente_id, u.nome, s.id as sessione_id, g.numero, g.tempo_ms, g.condizioni, s.iniziata_il
@@ -270,7 +286,7 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
   });
 
   app.delete("/api/tele/sessioni/:id", async (req) => {
-    const u = a.io(req), id = idDa(req);
+    const u = conTelemetria(req), id = idDa(req);
     const r = await db.query("update tele_sessione set eliminata_il = $3 where id = $1 and utente_id = $2 and eliminata_il is null returning id",
       [id, u.id, a.adesso()]);
     if (!r.rowCount) throw err.nonTrovato("La sessione");

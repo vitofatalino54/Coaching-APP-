@@ -75,6 +75,11 @@ services:
       # la tua email: con quell'account vedi l'area Amministrazione
       - key: ADMIN_EMAILS
         sync: false
+      # telemetria in prova: email di chi la vede, separate da virgola ("*" = tutti)
+      - key: TELEMETRIA_EMAILS
+        sync: false
+      - key: TELEMETRIA_APP_URL
+        sync: false
 
   - type: web
     name: corda-sito

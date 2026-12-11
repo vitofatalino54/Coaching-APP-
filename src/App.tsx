@@ -1794,6 +1794,24 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .rigaTop{gap:16px;align-items:center}
 
 
+/* telemetria */
+.teleCodice{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;margin-top:16px;padding:18px 12px;border:1px dashed var(--bordoForte);border-radius:4px}
+.teleCodice b{font-size:44px;letter-spacing:.12em;line-height:1}
+.teleCond{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:1px;background:var(--bordo);border:1px solid var(--bordo);margin-top:12px}
+.teleCond div{background:var(--nero2);padding:10px 12px;min-width:0}
+.teleCond div:last-child:nth-child(odd){grid-column:1/-1}
+@media(min-width:600px){.teleCond div:last-child:nth-child(odd){grid-column:auto}}
+.teleCond small{display:block;color:var(--grigio2);font-size:12px}
+.teleCond b{display:block;font-size:17px}
+.teleGiro{display:grid;grid-template-columns:minmax(0,1.6fr) auto minmax(48px,auto) minmax(64px,auto);align-items:baseline;gap:10px}
+.teleGiro span:nth-child(n+2){text-align:right}
+.teleBest{color:var(--verde);font-size:12.5px}
+.teleNo{color:var(--rosso2);font-size:12.5px}
+.teleSess{width:100%;background:none;border:0;border-bottom:1px solid var(--bordoTenue);color:inherit;font:inherit;text-align:left;cursor:pointer;align-items:center}
+.teleSess:hover b{text-decoration:underline}
+.teleSess > span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.teleSess .teleSessDx{align-items:flex-end;flex:none}
+@media (max-width:520px){.teleGiro{grid-template-columns:minmax(0,1fr) auto auto}.teleGiro span:nth-child(4){display:none}}
 
 @media (prefers-reduced-motion:reduce){.crd *{transition:none!important}}
 `;
@@ -6302,6 +6320,8 @@ const SUGGERIMENTI = {
   c_offerte: "I pacchetti di ore che vendi. Se cambi un prezzo, chi ha già comprato resta alle condizioni di allora. La commissione di CORDA scende con le ore fatte con lo stesso allievo.",
   c_profilo: "La tua scheda pubblica. Il link di Discord, Zoom o Meet è dove i piloti ti trovano all'ora della sessione.",
   c_pagina: "Consigli della settimana, onboard e immagini. I post per tutti fanno da vetrina ai nuovi piloti; quelli solo per allievi premiano chi lavora con te.",
+  p_telemetria: "Le tue sessioni di iRacing divise in giri, con tempi e condizioni della pista. Arrivano da sole dall'app CORDA Telemetria sul tuo PC; il tuo coach le vede.",
+  c_telemetria: "Le sessioni dei tuoi allievi, giro per giro. Collega l'app anche tu: il tuo giro migliore su ogni pista e auto diventa il riferimento per il confronto.",
   c_file: "Setup, giri, replay e telemetria per i tuoi allievi, anche per uno solo. Massimo 500 MB per file e 5 GB in tutto; per più file insieme usa uno .zip.",
   c_messaggi: "Le conversazioni con i tuoi allievi. Tieni accordi e pagamenti dentro CORDA: è ciò che ti tutela in caso di contestazione.",
   c_compensi: "Quanto hai maturato. Una sessione ti viene pagata quando il pilota la conferma, o da sola dopo qualche giorno senza segnalazioni.",
@@ -7134,6 +7154,179 @@ function MaterialiPilota() {
   );
 }
 
+/* ------------------------------ TELEMETRIA ------------------------------
+   L'app CORDA Telemetria sul PC di chi guida manda da sola le sessioni di
+   iRacing, divise in giri. Qui: collegare l'app con il codice di 6 cifre,
+   scollegare un PC, vedere le sessioni e i giri con le condizioni della
+   pista. Il coach vede quelle dei suoi allievi e collega l'app per i suoi
+   giri di riferimento. Chi vede cosa lo decide il server. */
+const fmtGiro = (s) => {
+  if (s == null) return "—";
+  const m = Math.floor(s / 60), r = s - m * 60;
+  return `${m}:${r.toFixed(3).padStart(6, "0").replace(".", ",")}`;
+};
+const TIPI_GIRO = { uscita: "Uscita dai box", valido: "Valido", nonvalido: "Non valido", rientro: "Rientro ai box", incompleto: "Incompleto" };
+const PUNTI_VENTO = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+const daDove = (g) => PUNTI_VENTO[Math.round((((g % 360) + 360) % 360) / 45) % 8];
+const dataOra = (iso) => iso ? new Date(iso).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+const num1 = (x) => (Math.round(x * 10) / 10).toLocaleString(locale());
+
+function CollegaApp({ perCoach }) {
+  const [acc, setAcc] = useState(anyOf(null));
+  const [disp, setDisp] = useState(anyOf(null));
+  const [codice, setCodice] = useState(anyOf(null));
+  const [ora, setOra] = useState(Date.now());
+  const [errore, setErrore] = useState(anyOf(null));
+  const [invio, setInvio] = useState(false);
+  const carica = () => api("GET", "/api/tele/dispositivi").then((r) => setDisp(r.dispositivi)).catch(setErrore);
+  useEffect(() => { api("GET", "/api/tele/accesso").then(setAcc).catch(() => {}); carica(); }, []);
+  // mentre il codice è valido: conto alla rovescia e controllo se l'app si è collegata
+  useEffect(() => {
+    if (!codice) return;
+    const tm = setInterval(() => setOra(Date.now()), 1000);
+    const ck = setInterval(() => api("GET", "/api/tele/dispositivi").then((r) => {
+      setDisp((prima) => { if (prima && r.dispositivi.length > prima.length) setCodice(null); return r.dispositivi; });
+    }).catch(() => {}), 5000);
+    return () => { clearInterval(tm); clearInterval(ck); };
+  }, [codice]);
+  const chiedi = async () => {
+    setErrore(null); setInvio(true);
+    try { setCodice(await api("POST", "/api/tele/codice")); setOra(Date.now()); } catch (e) { setErrore(e); } finally { setInvio(false); }
+  };
+  const scollega = async (d) => {
+    if (!window.confirm(t("Scollegare {0}? Le nuove sessioni di quel PC non arriveranno più finché non lo ricolleghi.", d.nome))) return;
+    try { await api("DELETE", `/api/tele/dispositivi/${d.id}`); carica(); } catch (e) { setErrore(e); }
+  };
+  const resta = codice ? Math.max(0, Math.round((new Date(codice.scade_il).getTime() - ora) / 1000)) : 0;
+  return (
+    <>
+      <div className="stit"><span>{perCoach ? t("L'app per i tuoi giri di riferimento") : t("L'app sul tuo PC")}</span><span>{disp ? tr(disp.length) : ""}</span></div>
+      <div className="blocco">
+        {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+        <p className="nota" style={{ marginTop: 0 }}>
+          {perCoach
+            ? t("Registra i tuoi giri con l'app CORDA Telemetria: il tuo giro migliore su ogni pista e auto diventa il riferimento con cui si confrontano i tuoi allievi.")
+            : t("L'app CORDA Telemetria per Windows accende da sola la registrazione in iRacing e, a fine sessione, manda qui i tuoi giri. Tu guidi e basta.")}
+        </p>
+        {acc?.app_url
+          ? <a className="b b-ghost" style={{ display: "inline-block", marginTop: 10, textDecoration: "none" }} href={acc.app_url} target="_blank" rel="noopener noreferrer">{t("Scarica l'app per Windows")}</a>
+          : <p className="nota">{t("L'app è in prova: CORDA ti manda il file di installazione. Si installa sul PC dove usi iRacing.")}</p>}
+        {disp && disp.map((d) => (
+          <div className="riga" key={d.id}>
+            <span><b>{d.nome}</b> <span className="nn">· {d.usato_il ? t("ultimo invio {0}", dataOra(d.usato_il)) : t("collegato {0}", dataOra(d.creato_il))}</span></span>
+            <button className="b b-ghost" style={{ padding: "6px 12px", fontSize: 13 }} onClick={() => scollega(d)}>{t("Scollega")}</button>
+          </div>
+        ))}
+        {codice && resta > 0 ? (
+          <div className="teleCodice" aria-live="polite">
+            <span className="nota" style={{ marginTop: 0 }}>{t("Scrivi questo codice nell'app sul PC")}</span>
+            <b className="mn">{codice.codice.slice(0, 3)} {codice.codice.slice(3)}</b>
+            <span className="nota" style={{ marginTop: 0 }}>{t("Vale ancora {0}:{1}. Quando l'app si collega, il PC compare qui sopra.", Math.floor(resta / 60), String(resta % 60).padStart(2, "0"))}</span>
+          </div>
+        ) : (
+          <button className="b b-rosso" style={{ marginTop: 14 }} disabled={invio} onClick={chiedi}>{disp && disp.length ? t("Collega un altro PC") : t("Collega l'app")}</button>
+        )}
+      </div>
+    </>
+  );
+}
+
+function DettaglioSessione({ id, indietro }) {
+  const [d, setD] = useState(anyOf(null));
+  const [errore, setErrore] = useState(anyOf(null));
+  useEffect(() => { api("GET", `/api/tele/sessioni/${id}`).then(setD).catch(setErrore); }, [id]);
+  if (!d && !errore) return <Caricamento />;
+  const s = d?.sessione, giri = d?.giri || [];
+  const migliore = s?.migliore;
+  const numMigliore = giri.find((g) => g.tipo === "valido" && g.tempo === migliore)?.numero;
+  const c = (giri.find((g) => g.tipo === "valido") || giri[0])?.condizioni;
+  const elimina = async () => {
+    if (!window.confirm(t("Eliminare questa sessione? I giri non si potranno recuperare."))) return;
+    try { await api("DELETE", `/api/tele/sessioni/${id}`); indietro(true); } catch (e) { setErrore(e); }
+  };
+  return (
+    <>
+      <button className="b b-ghost" style={{ padding: "6px 12px", fontSize: 13, marginBottom: 12 }} onClick={() => indietro(false)}>← {t("Tutte le sessioni")}</button>
+      {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+      {s && (
+        <>
+          <div className="stit"><span>{s.pista}</span><span>{s.auto}</span></div>
+          <div className="blocco">
+            <p className="nota" style={{ marginTop: 0 }}>
+              {[!s.mia && s.nome, dataOra(s.iniziata_il || s.creata_il), s.tipo, s.gommatura && t("gommatura {0}", tr(s.gommatura).toLowerCase())].filter(Boolean).join(" · ")}
+            </p>
+            {c && (
+              <div className="teleCond">
+                <div><small>{t("Aria")}</small><b className="mn">{num1(c.aria)} °C</b></div>
+                <div><small>{t("Pista")}</small><b className="mn">{num1(c.pista)} °C</b></div>
+                <div><small>{t("Umidità")}</small><b className="mn">{c.umidita}%</b></div>
+                <div><small>{t("Vento")}</small><b className="mn">{Math.round(c.ventoKmh)} km/h</b><small>{t("da {0}", daDove(c.ventoDa))}</small></div>
+                <div><small>{t("Meteo")}</small><b>{tr(c.cielo)}</b><small>{tr(c.asfalto)}</small></div>
+              </div>
+            )}
+          </div>
+          <div className="stit"><span>{t("Giri")}</span><span>{tr(giri.length)}</span></div>
+          <div className="blocco">
+            {giri.map((g) => (
+              <div className="riga teleGiro" key={g.id}>
+                <span><b>{t("Giro {0}", g.numero)}</b> <span className={g.numero === numMigliore ? "teleBest" : g.tipo === "nonvalido" ? "teleNo" : "nn"}>
+                  {g.numero === numMigliore ? t("migliore") : tr(TIPI_GIRO[g.tipo] || g.tipo)}</span></span>
+                <span className="mn">{fmtGiro(g.tempo)}</span>
+                <span className="mn nn">{g.tipo === "valido" && migliore != null && g.tempo !== migliore ? `+${num1(g.tempo - migliore)}` : ""}</span>
+                <span className="nn">{t("pista {0}°", Math.round(g.condizioni.pista))}</span>
+              </div>
+            ))}
+            <p className="nota">{t("Grafici, punti curva e confronto con il giro del coach arrivano nella prossima versione della dashboard.")}</p>
+          </div>
+          {s.mia && <button className="b b-ghost" style={{ marginTop: 14 }} onClick={elimina}>{t("Elimina sessione")}</button>}
+        </>
+      )}
+      <div style={{ height: 40 }} />
+    </>
+  );
+}
+
+function Telemetria({ perCoach = false, allievi = anyOf([]) }) {
+  const [chi, setChi] = useState(""); // "" = io
+  const [sessioni, setSessioni] = useState(anyOf(null));
+  const [aperta, setAperta] = useState("");
+  const [errore, setErrore] = useState(anyOf(null));
+  const carica = () => { setSessioni(null); api("GET", `/api/tele/sessioni${chi ? `?utente=${chi}` : ""}`).then((r) => setSessioni(r.sessioni)).catch((e) => { setErrore(e); setSessioni([]); }); };
+  useEffect(() => { setAperta(""); carica(); }, [chi]);
+  const nomeChi = allievi.find((a) => a.id === chi)?.nome;
+  return (
+    <div className="w colonna">
+      <div className="paginaTesta"><h1 className="paginaTitolo">{t("Telemetria")}</h1><span className="paginaConta">{perCoach ? t("Le sessioni dei tuoi allievi, giro per giro") : t("Le tue sessioni di iRacing, giro per giro")}</span></div>
+      {aperta ? <DettaglioSessione id={aperta} indietro={(ricarica) => { setAperta(""); if (ricarica) carica(); }} /> : (
+        <>
+          {perCoach && allievi.length > 0 && (
+            <div className="filtriNote" style={{ marginBottom: 14 }}>
+              <button data-on={!chi ? "1" : "0"} onClick={() => setChi("")}>{t("I miei giri")}</button>
+              {allievi.map((a) => <button key={a.id} data-on={chi === a.id ? "1" : "0"} onClick={() => setChi(a.id)}>{a.nome}</button>)}
+            </div>
+          )}
+          {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+          <div className="stit"><span>{chi ? t("Sessioni di {0}", nomeChi || "") : t("Le tue sessioni")}</span><span>{sessioni ? tr(sessioni.length) : ""}</span></div>
+          <div className="blocco">
+            {!sessioni && <p className="nota" style={{ marginTop: 0 }}>{t("Caricamento…")}</p>}
+            {sessioni && sessioni.length === 0 && <VuotoEsplicito>{chi
+              ? t("Nessuna sessione per ora. Compaiono qui quando il pilota guida con l'app CORDA Telemetria collegata.")
+              : t("Nessuna sessione per ora. Collega l'app qui sotto, poi guida in iRacing: a fine sessione i giri compaiono qui.")}</VuotoEsplicito>}
+            {sessioni && sessioni.map((s) => (
+              <button className="riga teleSess" key={s.id} onClick={() => setAperta(s.id)}>
+                <span><b>{s.pista}</b><span className="nn">{[s.auto, dataOra(s.iniziata_il || s.creata_il)].join(" · ")}</span></span>
+                <span className="teleSessDx"><b className="mn">{fmtGiro(s.migliore)}</b><span className="nn">{t("{0} giri", s.giri)}</span></span>
+              </button>
+            ))}
+          </div>
+          {!chi && <CollegaApp perCoach={perCoach} />}
+          <div style={{ height: 40 }} />
+        </>
+      )}
+    </div>
+  );
+}
+
 /* Admin: controllo del collegamento all'archivio file (R2). */
 function VerificaArchivio() {
   const [r, setR] = useState(anyOf(null));
@@ -7436,6 +7629,7 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
 
   if (vista === "pagina") return <CoachPagina />;
   if (vista === "file") return <CoachFile allievi={dati?.allievi || []} />;
+  if (vista === "telemetria") return <Telemetria perCoach allievi={dati?.allievi || []} />;
 
   if (vista === "oggi") return (
     <div className="w">
@@ -9691,6 +9885,12 @@ export default function App() {
      Il browser chiede e mostra: saldi, sessioni e regole arrivano dal
      server dopo ogni operazione, niente viene ricalcolato qui. */
   const [utente, setUtente] = useState(anyOf(null));
+  // telemetria: in prova solo per alcuni account (lo decide il server)
+  const [teleAttiva, setTeleAttiva] = useState(false);
+  useEffect(() => {
+    if (!modoLive || !utente) { setTeleAttiva(false); return; }
+    api("GET", "/api/tele/accesso").then((r) => setTeleAttiva(!!r.attiva)).catch(() => setTeleAttiva(false));
+  }, [utente?.id]);
   const [accountEliminato, setAccountEliminato] = useState(false);
   const [avvio, setAvvio] = useState(modoLive); // true finché non sappiamo se c'è una sessione
   const [beta, setBeta] = useState(false); // accesso anticipato, dal server
@@ -9983,6 +10183,7 @@ export default function App() {
                   <button data-on={tab === "cerca" ? "1" : "0"} onClick={() => { setTab("cerca"); setCoach(null); }}>{t("Cerca coach")}</button>
                   <button data-on={tab === "percorso" ? "1" : "0"} onClick={() => { setTab("percorso"); setCoach(null); }}>{t("Il mio percorso")}</button>
                   {modoLive && <button data-on={tab === "materiali" ? "1" : "0"} onClick={() => { setTab("materiali"); setCoach(null); }}>{t("Materiali")}</button>}
+                  {modoLive && teleAttiva && <button data-on={tab === "telemetria" ? "1" : "0"} onClick={() => { setTab("telemetria"); setCoach(null); }}>{t("Telemetria")}</button>}
                   {STAT_ALLIEVI && <button data-on={tab === "risultati" ? "1" : "0"} onClick={() => { setTab("risultati"); setCoach(null); }}>{t("I miei risultati")}</button>}
                   <button className="schedaTab" data-on={tab === "scheda" ? "1" : "0"}
                           onClick={() => { setTab("scheda"); setCoach(null); }}>{t("Scheda Pilota")}</button>
@@ -9990,7 +10191,7 @@ export default function App() {
               ) : (
                 <>
                   {[["oggi", t("Home")], ["allievi", t("Allievi")], ["agenda", t("Agenda")],
-                    ["offerte", t("Offerte")], ["profilo", t("Profilo")], ...(modoLive ? [["pagina", t("Settimana")], ["file", t("File")]] : []), ["messaggi", t("Messaggi")],
+                    ["offerte", t("Offerte")], ["profilo", t("Profilo")], ...(modoLive ? [["pagina", t("Settimana")], ["file", t("File")]] : []), ...(modoLive && teleAttiva ? [["telemetria", t("Telemetria")]] : []), ["messaggi", t("Messaggi")],
                     ["compensi", t("Compensi")], ["risultati", t("Risultati")], ["piani", t("Piani")]].map(([k, l]) => (
                     <button key={k} data-on={tabCoach === k ? "1" : "0"}
                             onClick={() => { setTabCoach(k); setStanzaCoach(null); }}>{tr(l)}</button>
@@ -10075,6 +10276,7 @@ export default function App() {
                       apriAcquistoOre={apriAcquistoOre} apriCalendario={apriCalendarioAllocazione} />
           )}
           {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "materiali" && modoLive && <MaterialiPilota />}
+          {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "telemetria" && modoLive && teleAttiva && <Telemetria />}
           {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "risultati" && (
             <Risultati iracingCollegato={iracingCollegato} setIracingCollegato={setIracingCollegato}
                        colore={coloreLinea(identitaPilota)} />

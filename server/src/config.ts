@@ -39,6 +39,11 @@ const Schema = z.object({
   EMAIL_MITTENTE: z.string().default("CORDA Racing Academy <onboarding@resend.dev>"),
   // indirizzi che ricevono il ruolo di amministratore (separati da virgola)
   ADMIN_EMAILS: z.string().default(""),
+  // telemetria in prova: email che la vedono (separate da virgola), "*" = tutti.
+  // Gli amministratori la vedono sempre. Diventerà l'abbonamento del pilota.
+  TELEMETRIA_EMAILS: z.string().default(""),
+  // indirizzo da cui scaricare l'app per Windows (vuoto = non ancora pubblica)
+  TELEMETRIA_APP_URL: z.string().default(""),
   STRIPE_WEBHOOK_SECRET_V2: z.string().default(""),
   COMMISSIONE_BP: z.coerce.number().int().min(0).max(10000).default(1200),
   // commissione a scaglioni per coppia pilota–coach: "ore_da:bp,…", es.
