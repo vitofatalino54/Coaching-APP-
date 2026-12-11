@@ -25,7 +25,14 @@ jobs:
       run:
         working-directory: app-windows
     steps:
+      # solo le cartelle che servono: nella radice c'è un file ("Readme.md.")
+      # con un nome che Windows non accetta
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            app-windows
+            server/src/telemetria
+          sparse-checkout-cone-mode: true
       - uses: actions/setup-node@v4
         with:
           node-version: 22
