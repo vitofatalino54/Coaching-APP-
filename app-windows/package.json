@@ -1,0 +1,45 @@
+{
+  "name": "corda-telemetria",
+  "productName": "CORDA Telemetria",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Invia a CORDA Racing Academy la telemetria delle sessioni di iRacing",
+  "author": "CORDA Racing Academy",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dist": "npm run build && electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "koffi": "^3.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "com.cordaracingacademy.telemetria",
+    "productName": "CORDA Telemetria",
+    "directories": { "output": "release", "buildResources": "build" },
+    "files": ["dist/**", "ui/**", "package.json"],
+    "asarUnpack": ["node_modules/koffi/**"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "artifactName": "CORDA-Telemetria-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": false,
+      "shortcutName": "CORDA Telemetria"
+    }
+  }
+}

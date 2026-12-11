@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>CORDA Telemetria</title>
+<style>
+:root{color-scheme:dark;--bg:#181B20;--bg2:#20242A;--bg3:#272C33;--ln:#323841;--ink:#E9EBEE;--mu:#A3AAB4;--mu2:#80888F;--acc:#B08BFF;--ok:#4CC98A;--ko:#EF5A52;--warn:#F2C84B}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif;padding:22px 22px 18px;user-select:none}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+header img{width:40px;height:40px;border-radius:8px}
+h1{font-size:19px;font-weight:700;letter-spacing:.01em}
+h1 small{display:block;font-size:12.5px;font-weight:500;color:var(--mu2)}
+h2{font-size:15px;margin:0 0 8px}
+.pan{background:var(--bg2);border:1px solid var(--ln);border-radius:8px;padding:16px;margin-bottom:12px}
+p{color:var(--mu)}
+p+p{margin-top:8px}
+ol{color:var(--mu);padding-left:20px;margin:6px 0 12px}
+ol li{margin:3px 0}
+b{color:var(--ink)}
+input{width:100%;font:700 28px/1 "Cascadia Mono",Consolas,monospace;letter-spacing:.35em;text-align:center;background:var(--bg3);color:var(--ink);border:1px solid var(--ln);border-radius:6px;padding:12px 0;margin:4px 0 10px;user-select:text}
+input:focus{outline:2px solid var(--acc);outline-offset:1px}
+button{font:600 14.5px "Segoe UI",system-ui,sans-serif;border-radius:6px;border:1px solid var(--ln);background:var(--bg3);color:var(--ink);padding:9px 14px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#14171B;width:100%}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.riga{display:flex;gap:8px;flex-wrap:wrap}
+.errore{color:var(--ko);margin-top:8px}
+.stato{display:flex;align-items:center;gap:10px}
+.pt{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}
+.pt.no{background:var(--mu2)}
+.pt.att{background:var(--warn)}
+ul{list-style:none;padding:0;max-height:220px;overflow:auto}
+li.f{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--ln);padding:8px 0;font-size:14px}
+li.f:first-child{border-top:0}
+li.f span:first-child{min-width:0}
+li.f > span:last-child{flex:none;white-space:nowrap}
+li.f small.e{white-space:normal;color:var(--warn)}
+li.f small{display:block;color:var(--mu2);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-ok{color:var(--ok)}.t-att{color:var(--warn)}.t-no{color:var(--mu2)}
+a{color:var(--acc);cursor:pointer;text-decoration:underline}
+footer{color:var(--mu2);font-size:12.5px;display:flex;justify-content:space-between}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><img src="icona.png" alt=""><h1>CORDA Telemetria<small id="sotto">Racing Academy</small></h1></header>
+
+<section id="daCollegare" hidden>
+  <div class="pan">
+    <h2>Collega questo PC al tuo account</h2>
+    <ol>
+      <li>Apri <a data-sito="/#telemetria">cordaracingacademy.com</a> e accedi.</li>
+      <li>Vai su <b>Telemetria</b> e tocca <b>Collega l'app</b>.</li>
+      <li>Scrivi qui il codice di 6 cifre che vedi sul sito.</li>
+    </ol>
+    <label for="codice" class="nota" style="color:var(--mu2);font-size:13px">Codice</label>
+    <input id="codice" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="000000" aria-describedby="err">
+    <button class="pri" id="collega">Collega</button>
+    <p class="errore" id="err" role="alert"></p>
+  </div>
+  <p>Il codice vale 10 minuti. L'app manda a CORDA solo la telemetria di iRacing: non legge altri file del PC.</p>
+</section>
+
+<section id="collegata" hidden>
+  <div class="pan">
+    <div class="stato"><i class="pt" id="pt"></i><div><b id="chi"></b><p id="cosa" style="font-size:14px"></p></div></div>
+  </div>
+  <div class="pan" id="avvisoCartella" hidden>
+    <h2>Non trovo la cartella di iRacing</h2>
+    <p>Cerco i file in <b id="cartella"></b>. Avvia iRacing almeno una volta e fai un giro: la cartella si crea da sola.</p>
+  </div>
+  <div class="pan">
+    <h2>Ultime sessioni</h2>
+    <ul id="file"></ul>
+    <div class="riga" style="margin-top:10px"><button id="riprova">Riprova ora</button><button data-sito="/#telemetria">Vedi sul sito</button></div>
+  </div>
+  <footer><span>Parte da sola con Windows. Chiudendo la finestra resta attiva vicino all'orologio.</span></footer>
+  <p style="margin-top:12px;font-size:13px"><a id="scollega">Scollega questo PC</a></p>
+</section>
+
+<footer style="margin-top:14px"><span id="ver"></span></footer>
+<script src="app.js"></script>
+</body>
+</html>
