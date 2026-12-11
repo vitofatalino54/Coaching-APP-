@@ -26,7 +26,10 @@ jobs:
         working-directory: app-windows
     steps:
       # solo le cartelle che servono: nella radice c'è un file ("Readme.md.")
-      # con un nome che Windows non accetta
+      # con un nome che Windows non accetta. Il controllo dei nomi di git si
+      # spegne perché quel file non viene comunque scritto sul disco.
+      - run: git config --global core.protectNTFS false
+        working-directory: .
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
