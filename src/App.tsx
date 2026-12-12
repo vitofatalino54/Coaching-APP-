@@ -1821,24 +1821,56 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 [data-delta="guadagna"]{color:var(--verde)}
 .teleRiass{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:4px 0 14px;font-size:14px}
 .teleRiass b{font-size:16px;margin-left:4px}
-.teleTrSel,.teleTrRif{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--viola)}
-.teleTrRif{background:var(--grigio)}
+.teleTrSel,.teleTrRif{display:inline-block;width:16px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--cSel,var(--viola))}
+.teleTrRif{background:var(--cRif,var(--grigio))}
+.colonna.teleLargo{max-width:1600px}
+.teleTendine{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-bottom:12px}
+.teleTendina{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 220px;max-width:360px}
+.teleTendina > span{font-size:12.5px;color:var(--grigio2)}
+.teleTendina select{-webkit-appearance:none;appearance:none;width:100%;min-height:44px;padding:10px 36px 10px 12px;font:inherit;font-size:16px;font-variant-numeric:tabular-nums;color:var(--bianco);background:var(--nero) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23A3AAB4' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid var(--bordoForte);border-radius:4px;cursor:pointer}
+.teleTendina select:focus{outline:none;border-color:var(--grigio)}
+.teleTendine .teleRiass{margin:0;align-self:center;padding-top:16px}
+.teleBarra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 8px}
+.teleBarraSpazio{flex:1}
+.teleBarra > .teleCurve{flex:1 1 340px;min-width:0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.teleBarra > .teleCurve button{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.teleBtn,.teleColori > summary{background:none;border:1px solid var(--bordoForte);color:var(--bianco);font:inherit;font-size:13.5px;padding:8px 12px;border-radius:4px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.teleBtn:hover,.teleColori > summary:hover{border-color:var(--grigio)}
+.teleBtnOn{border-color:var(--cSel,var(--viola));background:var(--violaSoft)}
+.teleColori{position:relative}
+.teleColori > summary{list-style:none}
+.teleColori > summary::-webkit-details-marker{display:none}
+.teleColori[open] > summary{border-color:var(--grigio)}
+.teleColPan{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--nero2);border:1px solid var(--bordoForte);border-radius:4px;padding:12px;width:min(320px,calc(100vw - 40px));display:grid;gap:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+@media (max-width:700px){.teleColPan{position:fixed;left:12px;right:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;z-index:2100}}
+.teleColRiga > span{display:block;font-size:13px;margin-bottom:8px}
+.teleColRiga > div{display:flex;flex-wrap:wrap;gap:8px}
+.teleColRiga button{width:28px;height:28px;border-radius:50%;border:2px solid var(--nero2);padding:0;cursor:pointer}
+.teleColRiga button[data-on="1"]{outline:2px solid var(--bianco);outline-offset:1px}
+.telePieno{position:fixed;inset:0;z-index:2000;margin:0;border:0;border-radius:0;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--nero);padding:12px max(16px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.telePieno .teleTendine,.telePieno .teleScelta{margin-bottom:8px}
+.teleNomeCurva{display:block;color:var(--grigio);font-size:12px;font-weight:400;white-space:nowrap}
 .teleTracce{width:100%;margin-top:4px;user-select:none;-webkit-user-select:none}
 .teleTracce svg,.teleMappa svg{overflow:visible}
-.teleEt{fill:var(--grigio2);font-size:11.5px}
-.teleVal{font-size:12px;font-weight:700;fill:var(--bianco);font-variant-numeric:tabular-nums}
+.teleEt{fill:var(--grigio);font-size:13px;font-weight:600}
+.teleEtCurva{fill:var(--bianco);font-size:12.5px;font-weight:700}
+.teleCurvaLinea{stroke:var(--bordoTenue);stroke-width:1;stroke-dasharray:2 4}
+.teleArea{fill:rgba(233,235,238,.12);stroke:var(--grigio);stroke-width:1}
+.teleVal{font-size:14px;font-weight:700;fill:var(--bianco);font-variant-numeric:tabular-nums}
 .teleValRif{fill:var(--grigio)}
+.teleValPtSel{fill:var(--cSel,var(--viola))}
+.teleValPtRif{fill:var(--cRif,var(--grigio))}
 .teleAsse{stroke:var(--bordoTenue);stroke-width:1}
 .teleZero{stroke:var(--bordoForte);stroke-width:1;stroke-dasharray:3 3}
-.teleSel{fill:none;stroke:var(--viola);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.teleRif{fill:none;stroke:var(--grigio);stroke-width:1.5;stroke-linejoin:round;opacity:.85}
+.teleSel{fill:none;stroke:var(--cSel,var(--viola));stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.teleRif{fill:none;stroke:var(--cRif,var(--grigio));stroke-width:1.5;stroke-linejoin:round;opacity:.85}
 .teleDelta{fill:none;stroke:var(--bianco);stroke-width:2;stroke-linejoin:round}
 .teleTenue{fill:none;stroke:var(--bordoForte);stroke-width:2}
 .teleSpesso{stroke-width:4}
 .teleCursore{stroke:var(--bianco);stroke-width:1;opacity:.7}
 .teleMappa{width:100%;margin:12px 0 4px;border:1px solid var(--bordoTenue);border-radius:4px;background:var(--nero)}
 .teleCurvaPt{fill:var(--nero2);stroke:var(--bordoForte);stroke-width:1}
-.teleCurvaPt[data-on="1"]{stroke:var(--viola);stroke-width:2}
+.teleCurvaPt[data-on="1"]{stroke:var(--cSel,var(--viola));stroke-width:2}
 .teleCurvaN{fill:var(--bianco);font-size:10.5px;font-weight:700}
 .teleCursPt{fill:var(--bianco);stroke:var(--nero);stroke-width:2}
 .teleTab{margin-top:14px;overflow-x:auto;padding:12px}
@@ -7332,6 +7364,109 @@ const curvaSu = (c, base, g) => ({ ...c, da: idxA(g, base.m[c.da]), a: idxA(g, b
 const segno = (x, d = 3) => `${x > 0 ? "+" : x < 0 ? "−" : "±"}${Math.abs(x).toLocaleString(locale(), { minimumFractionDigits: d, maximumFractionDigits: d })}`;
 const metri = (m) => `${Math.round(m).toLocaleString(locale())} m`;
 
+// Numeri ufficiali delle curve, come nella mappa di iRacing. iRacing non li manda
+// nei dati: si tengono qui per pista (TrackID), con la frazione di giro in cui
+// cade ogni curva. Una pista che non è in tabella mostra C1, C2… in ordine.
+const CURVE_PISTE = {
+  239: [ // Monza, circuito completo (GP)
+    { n: "1-2", nome: "Prima Variante", da: .12, a: .20 },
+    { n: "3", nome: "Curva Grande", da: .20, a: .30 },
+    { n: "4-5", nome: "Variante della Roggia", da: .33, a: .40 },
+    { n: "6", nome: "Lesmo 1", da: .42, a: .47 },
+    { n: "7", nome: "Lesmo 2", da: .47, a: .53 },
+    { n: "8-10", nome: "Variante Ascari", da: .63, a: .72 },
+    { n: "11", nome: "Parabolica", da: .84, a: .95 },
+  ],
+};
+// aggiunge a ogni curva trovata l'etichetta ufficiale (et) e il nome, se la pista è nota
+const nomiCurve = (curve, base, pistaId, lung) => {
+  const tab = CURVE_PISTE[pistaId];
+  return curve.map((c) => {
+    const f = lung > 0 ? base.m[c.minimo] / lung : -1;
+    const u = tab?.find((x) => f >= x.da && f < x.a);
+    return { ...c, et: u ? u.n : String(c.numero), nome: u?.nome || "" };
+  });
+};
+const etCurva = (c) => `C${c.et ?? c.numero}`;
+
+// colori delle due linee, scelti dall'utente e ricordati in questo browser
+const COLORI_TELE = [["Viola", "#B08BFF"], ["Azzurro", "#5AB8FF"], ["Verde", "#4CC98A"], ["Giallo", "#F2C84B"], ["Arancio", "#F2994A"],
+  ["Rosso", "#EF5A52"], ["Rosa", "#FF7AC6"], ["Bianco", "#E9EBEE"], ["Grigio", "#A3AAB4"]];
+const COLORI_BASE = { sel: "#B08BFF", rif: "#A3AAB4" };
+function useColoriTele() {
+  const [c, setC] = useState(() => {
+    try {
+      const x = JSON.parse(localStorage.getItem("corda-tele-colori") || "{}");
+      const ok = (v) => COLORI_TELE.some((p) => p[1] === v);
+      return { sel: ok(x.sel) ? x.sel : COLORI_BASE.sel, rif: ok(x.rif) ? x.rif : COLORI_BASE.rif };
+    } catch { return { ...COLORI_BASE }; }
+  });
+  const scegli = (k, v) => setC((o) => {
+    const n = { ...o, [k]: v };
+    try { localStorage.setItem("corda-tele-colori", JSON.stringify(n)); } catch { /* navigazione privata */ }
+    return n;
+  });
+  return [c, scegli] as const;
+}
+const stileColori = (c) => anyOf({ "--cSel": c.sel, "--cRif": c.rif });
+
+function SceltaColori({ colori, scegli, etSel, etRif }) {
+  const riga = (k, et) => (
+    <div className="teleColRiga">
+      <span><i className={k === "sel" ? "teleTrSel" : "teleTrRif"} />{et}</span>
+      <div>
+        {COLORI_TELE.map(([n, v]) => (
+          <button key={v} type="button" aria-label={tr(n)} title={tr(n)} data-on={colori[k] === v ? "1" : "0"} style={{ background: v }} onClick={() => scegli(k, v)} />
+        ))}
+      </div>
+    </div>
+  );
+  return (
+    <details className="teleColori">
+      <summary>{t("Colori")}</summary>
+      <div className="teleColPan">
+        {riga("sel", etSel)}
+        {riga("rif", etRif || t("Giro a confronto"))}
+      </div>
+    </details>
+  );
+}
+
+// Schermo intero: la telemetria copre tutta la finestra. Dove il browser lo
+// permette (PC, iPad) si chiede anche lo schermo intero vero, senza barre.
+function usePieno() {
+  const ref = useRef(anyOf(null));
+  const [pieno, setPieno] = useState(false);
+  const doc: any = document;
+  const fsAttivo = () => doc.fullscreenElement || doc.webkitFullscreenElement;
+  const apri = () => {
+    setPieno(true);
+    const el: any = ref.current, f = el && (el.requestFullscreen || el.webkitRequestFullscreen);
+    try { if (f) Promise.resolve(f.call(el)).catch(() => {}); } catch { /* resta la vista a tutta finestra */ }
+  };
+  const chiudi = () => {
+    setPieno(false);
+    const f = doc.exitFullscreen || doc.webkitExitFullscreen;
+    try { if (fsAttivo() && f) Promise.resolve(f.call(doc)).catch(() => {}); } catch { /* niente */ }
+  };
+  useEffect(() => {
+    if (!pieno) return;
+    const fuori = () => { if (!fsAttivo()) setPieno(false); };
+    const tasto = (e) => { if (e.key === "Escape") setPieno(false); };
+    const prima = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("fullscreenchange", fuori); document.addEventListener("webkitfullscreenchange", fuori);
+    window.addEventListener("keydown", tasto);
+    return () => {
+      document.body.style.overflow = prima;
+      document.removeEventListener("fullscreenchange", fuori); document.removeEventListener("webkitfullscreenchange", fuori);
+      window.removeEventListener("keydown", tasto);
+    };
+  }, [pieno]);
+  return { ref, pieno, apri, chiudi };
+}
+const puntatoreDito = () => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
+
 function useLarghezza() {
   const ref = useRef(anyOf(null));
   const [w, setW] = useState(0);
@@ -7344,24 +7479,46 @@ function useLarghezza() {
 }
 
 const TRACCE = [
-  { k: "delta", nome: "Delta (s)", h: 70, solo: "confronto" },
-  { k: "v", nome: "Velocità km/h", h: 120 },
-  { k: "gas", nome: "Gas %", h: 56, min: 0, max: 100 },
-  { k: "freno", nome: "Freno %", h: 56, min: 0, max: 100 },
-  { k: "marcia", nome: "Marcia", h: 50 },
-  { k: "sterzo", nome: "Sterzo °", h: 60 },
+  { k: "delta", nome: "Delta (s)", h: 80, solo: "confronto" },
+  { k: "v", nome: "Velocità (km/h)", h: 150 },
+  { k: "gas", nome: "Gas (%)", h: 70, min: 0, max: 100 },
+  { k: "freno", nome: "Freno (%)", h: 70, min: 0, max: 100 },
+  { k: "marcia", nome: "Marcia", h: 56 },
+  { k: "sterzo", nome: "Sterzo (°)", h: 80 },
 ];
+const fmtV = (k, v) => k === "delta" ? `${segno(v)} s` : k === "marcia" ? (v === 0 ? "N" : v < 0 ? "R" : String(v))
+  : k === "v" ? `${Math.round(v)} km/h` : k === "sterzo" ? `${Math.round(v) < 0 ? "−" : ""}${Math.abs(Math.round(v))}°` : `${Math.round(v)}%`;
 
-function Tracce({ sel, rif, da, a, cursore, setCursore, curve, base }) {
+// Tracce del giro tra i metri da e a. Con il mouse: passare legge i valori,
+// trascinare seleziona un tratto da ingrandire. Col dito: toccare o trascinare
+// legge i valori; con «Seleziona tratto» attivo il trascinamento seleziona.
+// riempi: allunga le tracce in altezza fino al fondo della finestra (schermo intero).
+function Tracce({ sel, rif, da, a, cursore, setCursore, curve, base, onZoom = anyOf(null), seleziona = false, riempi = false }) {
   const [ref, W] = useLarghezza();
-  const SX = 8, DX = 8, L = Math.max(10, W - SX - DX), TESTA = 18, GAP = 8;
+  const [spazio, setSpazio] = useState(0);
+  const [area, setArea] = useState(anyOf(null)); // [m0, m1] durante la selezione
+  const trasc = useRef(anyOf(null));
+  useEffect(() => {
+    if (!riempi) { setSpazio(0); return; }
+    const misura = () => {
+      const el = ref.current; if (!el) return;
+      const box = el.closest(".telePieno"), su = box ? box.scrollTop : 0;
+      setSpazio(Math.max(0, window.innerHeight - (el.getBoundingClientRect().top + su) - 34));
+    };
+    misura(); window.addEventListener("resize", misura);
+    return () => window.removeEventListener("resize", misura);
+  }, [riempi, !!rif]);
+  const SX = 8, DX = 8, L = Math.max(10, W - SX - DX), TESTA = 24, GAP = 10, PIEDE = 22;
   const x = (m) => SX + ((m - da) / (a - da || 1)) * L;
   const traccie = TRACCE.filter((tc) => tc.solo !== "confronto" || rif);
+  const hBase = traccie.reduce((s, tc) => s + tc.h, 0), fisso = traccie.length * (TESTA + GAP) + PIEDE;
+  const scala = spazio > 0 ? Math.max(.7, Math.min(4, (spazio - fisso) / hBase)) : 1;
   // serie di un canale tra da e a, ridotta a circa un punto per pixel
   const serie = (g, k) => {
     const i0 = idxA(g, da), i1 = idxA(g, a), salto = Math.max(1, Math.floor((i1 - i0) / Math.max(50, L)));
     const o = anyOf([]);
     for (let i = i0; i <= i1; i += salto) o.push([g.m[i], k === "delta" ? tempoA(g, g.m[i]) - tempoA(rif, g.m[i]) : k === "marcia" ? marciaA(g, i) : g[k][i]]);
+    if (o.length && o[o.length - 1][0] < g.m[i1]) o.push([g.m[i1], k === "delta" ? tempoA(g, g.m[i1]) - tempoA(rif, g.m[i1]) : k === "marcia" ? marciaA(g, i1) : g[k][i1]]);
     return o;
   };
   let y0 = 0;
@@ -7371,35 +7528,59 @@ function Tracce({ sel, rif, da, a, cursore, setCursore, curve, base }) {
     let mn = tc.min ?? Math.min(...tutti), mx = tc.max ?? Math.max(...tutti);
     if (tc.k === "delta") { const e = Math.max(.05, Math.abs(mn), Math.abs(mx)); mn = -e; mx = e; }
     if (tc.k === "sterzo") { const e = Math.max(10, Math.abs(mn), Math.abs(mx)); mn = -e; mx = e; }
+    if (tc.k === "v" || tc.k === "marcia") { const r = (mx - mn) * .06; mn -= r; mx += r; }
     if (mx - mn < 1e-6) mx = mn + 1;
-    const top = y0 + TESTA, h = tc.h;
+    const top = y0 + TESTA, h = Math.round(tc.h * scala);
     const y = (v) => top + h - ((v - mn) / (mx - mn)) * h;
     const path = (s) => s.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join("");
     const p = { tc, top, h, y, mn, mx, d1: path(s1), d2: s2 ? path(s2) : "" };
     y0 = top + h + GAP;
     return p;
   });
-  const H = y0 + 16;
-  const muovi = (e) => {
+  const H = y0 + PIEDE - GAP;
+  const metroDi = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
-    const m = da + ((e.clientX - r.left - SX) / L) * (a - da);
-    setCursore(Math.max(da, Math.min(a, m)));
+    return Math.max(da, Math.min(a, da + ((e.clientX - r.left - SX) / L) * (a - da)));
   };
-  const fmtV = (k, v) => k === "delta" ? segno(v) : k === "marcia" ? (v === 0 ? "N" : v < 0 ? "R" : String(v)) : String(Math.round(v));
+  const giu = (e) => {
+    const m = metroDi(e);
+    if (onZoom && (e.pointerType === "mouse" || seleziona)) {
+      trasc.current = { m0: m, x0: e.clientX };
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* niente */ }
+    }
+    setCursore(m);
+  };
+  const muovi = (e) => {
+    const m = metroDi(e), tr0 = trasc.current;
+    if (tr0 && Math.abs(e.clientX - tr0.x0) > 6) setArea([tr0.m0, m]);
+    else setCursore(m);
+  };
+  const su = () => {
+    const ar = area; trasc.current = null; setArea(null);
+    if (ar && onZoom) {
+      const m0 = Math.min(ar[0], ar[1]), m1 = Math.max(ar[0], ar[1]);
+      if (m1 - m0 >= 20) onZoom([m0, m1]);
+    }
+  };
+  const valDi = (k, g) => fmtV(k, valA(g, k, cursore));
   const cx = cursore != null && cursore >= da && cursore <= a ? x(cursore) : null;
   return (
     <div ref={ref} className="teleTracce">
       {W > 0 && (
-        <svg width={W} height={H} onPointerDown={muovi} onPointerMove={muovi}
-          style={{ touchAction: "pan-y", display: "block" }} role="img" aria-label={t("Tracce del giro")}>
+        <svg width={W} height={H} onPointerDown={giu} onPointerMove={muovi} onPointerUp={su} onPointerCancel={su}
+          style={{ touchAction: seleziona ? "none" : "pan-y", display: "block", cursor: onZoom ? "crosshair" : "default" }} role="img" aria-label={t("Tracce del giro")}>
+          {curve.map((c) => {
+            const m = base.m[c.minimo]; if (m < da || m > a) return null;
+            return <line key={c.numero} x1={x(m)} x2={x(m)} y1={TESTA - 2} y2={H - PIEDE + 2} className="teleCurvaLinea" />;
+          })}
           {pannelli.map((p) => (
             <g key={p.tc.k}>
-              <text x={SX} y={p.top - 5} className="teleEt">{tr(p.tc.nome)}</text>
+              <text x={SX} y={p.top - 7} className="teleEt">{tr(p.tc.nome)}</text>
               {cx != null && (
-                <text x={W - DX} y={p.top - 5} textAnchor="end" className="teleVal">
+                <text x={W - DX} y={p.top - 7} textAnchor="end" className="teleVal">
                   {p.tc.k === "delta" ? fmtV("delta", tempoA(sel, cursore) - tempoA(rif, cursore)) : <>
-                    <tspan className="teleValSel">{fmtV(p.tc.k, valA(sel, p.tc.k, cursore))}</tspan>
-                    {rif && <tspan className="teleValRif" dx="8">{fmtV(p.tc.k, valA(rif, p.tc.k, cursore))}</tspan>}
+                    <tspan className="teleValPtSel">● </tspan><tspan>{valDi(p.tc.k, sel)}</tspan>
+                    {rif && <><tspan className="teleValPtRif" dx="14">● </tspan><tspan className="teleValRif">{valDi(p.tc.k, rif)}</tspan></>}
                   </>}
                 </text>
               )}
@@ -7409,16 +7590,42 @@ function Tracce({ sel, rif, da, a, cursore, setCursore, curve, base }) {
               <path d={p.d1} className={p.tc.k === "delta" ? "teleDelta" : "teleSel"} />
             </g>
           ))}
-          {curve.map((c) => {
-            const m = base.m[c.minimo]; if (m < da || m > a) return null;
-            return <text key={c.numero} x={x(m)} y={H - 4} textAnchor="middle" className="teleEt">{`C${c.numero}`}</text>;
-          })}
-          {cx != null && <line x1={cx} x2={cx} y1={TESTA - 4} y2={H - 16} className="teleCursore" />}
+          {(() => {
+            // le etichette che si toccherebbero (curve vicine, schermo stretto) si saltano
+            let fine = -1e9;
+            return curve.map((c) => {
+              const m = base.m[c.minimo]; if (m < da || m > a) return null;
+              const et = etCurva(c), w = et.length * 7.5, cx0 = x(m);
+              if (cx0 - w / 2 < fine + 4) return null;
+              fine = cx0 + w / 2;
+              return <text key={c.numero} x={cx0} y={H - 5} textAnchor="middle" className="teleEtCurva">{et}</text>;
+            });
+          })()}
+          {area && <rect x={Math.min(x(area[0]), x(area[1]))} width={Math.abs(x(area[1]) - x(area[0]))} y={TESTA - 4} height={H - PIEDE - TESTA + 6} className="teleArea" />}
+          {cx != null && !area && <line x1={cx} x2={cx} y1={TESTA - 4} y2={H - PIEDE + 2} className="teleCursore" />}
         </svg>
       )}
     </div>
   );
 }
+
+// barra sopra le tracce: tratto ingrandito, selezione col dito, colori, schermo intero
+function BarraTracce({ zoom, setZoom, seleziona, setSeleziona, colori, scegli, etSel, etRif, pieno, apri, chiudi, children = anyOf(null) }) {
+  const dito = puntatoreDito();
+  return (
+    <div className="teleBarra">
+      {children}
+      {zoom && <button type="button" className="teleBtn teleBtnOn" onClick={() => setZoom(null)}>{metri(zoom[0])} – {metri(zoom[1])} ✕</button>}
+      {dito && <button type="button" className={"teleBtn" + (seleziona ? " teleBtnOn" : "")} aria-pressed={seleziona} onClick={() => setSeleziona(!seleziona)}>{seleziona ? t("Trascina sulle tracce…") : t("Seleziona tratto")}</button>}
+      <SceltaColori colori={colori} scegli={scegli} etSel={etSel} etRif={etRif} />
+      {pieno && dito && window.innerWidth < window.innerHeight && <span className="nota" style={{ margin: 0 }}>{t("Gira il telefono in orizzontale per vedere meglio.")}</span>}
+      <button type="button" className="teleBtn" onClick={pieno ? chiudi : apri}>{pieno ? t("Esci dallo schermo intero") : t("Schermo intero")}</button>
+    </div>
+  );
+}
+const notaTracce = () => puntatoreDito()
+  ? t("Tocca o trascina sulle tracce per leggere i valori. Per ingrandire un tratto premi «Seleziona tratto» e trascina.")
+  : t("Passa il mouse sulle tracce per leggere i valori; tieni premuto e trascina per ingrandire un tratto.");
 
 function MappaGiro({ sel, rif, curve, base, cursore, curva }) {
   const [ref, W] = useLarghezza();
@@ -7450,7 +7657,8 @@ function MappaGiro({ sel, rif, curve, base, cursore, curva }) {
           {cz && <path d={path(g, cz.da, cz.a)} className="teleSel teleSpesso" />}
           {curve.map((c) => {
             const [a, b] = P(g, idxA(g, base.m[c.minimo]));
-            return <g key={c.numero}><circle cx={a} cy={b} r={9} className="teleCurvaPt" data-on={curva?.numero === c.numero ? "1" : "0"} /><text x={a} y={b + 3.5} textAnchor="middle" className="teleCurvaN">{c.numero}</text></g>;
+            const et = String(c.et ?? c.numero), lw = Math.max(18, et.length * 6.5 + 8);
+            return <g key={c.numero}><rect x={a - lw / 2} y={b - 9} width={lw} height={18} rx={9} className="teleCurvaPt" data-on={curva?.numero === c.numero ? "1" : "0"} /><text x={a} y={b + 3.5} textAnchor="middle" className="teleCurvaN">{et}</text></g>;
           })}
           {cur && <circle cx={cur[0]} cy={cur[1]} r={5} className="teleCursPt" />}
         </svg>
@@ -7486,11 +7694,11 @@ function PuntiCurva({ c, sel, rif, base, etSel, etRif }) {
   return (
     <div className="blocco teleTab">
       <table>
-        <thead><tr><th>{t("Curva {0}", c.numero)}</th><th><i className="teleTrSel" />{etSel}</th>{rif && <th><i className="teleTrRif" />{etRif}</th>}{rif && <th>{t("Differenza")}</th>}</tr></thead>
+        <thead><tr><th>{t("Curva {0}", c.et ?? c.numero)}{c.nome ? <small className="teleNomeCurva">{c.nome}</small> : null}</th><th><i className="teleTrSel" />{etSel}</th>{rif && <th><i className="teleTrRif" />{etRif}</th>}{rif && <th>{t("Differenza")}</th>}</tr></thead>
         <tbody>
           {righe.map((r) => <tr key={r[0]}><th>{r[0]}</th><td className="mn">{r[1]}</td>{rif && <td className="mn">{r[2]}</td>}{rif && <td className="mn nn">{r[3]}</td>}</tr>)}
-          <tr className="teleTot"><th>{t("Tempo nella curva")}</th><td className="mn">{segno(ts, 2).replace(/^[+±]/, "")} s</td>{rif && <td className="mn">{segno(trf, 2).replace(/^[+±]/, "")} s</td>}
-            {rif && <td className="mn" data-delta={ts - trf > .005 ? "perde" : ts - trf < -.005 ? "guadagna" : "pari"}>{segno(ts - trf, 2)} s</td>}</tr>
+          <tr className="teleTot"><th>{t("Tempo nella curva")}</th><td className="mn">{segno(ts, 3).replace(/^[+±]/, "")} s</td>{rif && <td className="mn">{segno(trf, 3).replace(/^[+±]/, "")} s</td>}
+            {rif && <td className="mn" data-delta={ts - trf > .0005 ? "perde" : ts - trf < -.0005 ? "guadagna" : "pari"}>{segno(ts - trf, 3)} s</td>}</tr>
         </tbody>
       </table>
       <p className="nota">{t("Le zone delle curve vengono dal giro di confronto: i due giri si misurano sugli stessi metri. Frenata: freno sopra il 3%. Riapertura: gas sopra il 3%.")}</p>
@@ -7510,6 +7718,10 @@ function AnalisiGiri({ s, giri }) {
   const [errore, setErrore] = useState(anyOf(null));
   const [cursore, setCursore] = useState(anyOf(null));
   const [curvaN, setCurvaN] = useState(0);
+  const [zoom, setZoom] = useState(anyOf(null)); // [da, a] in metri, scelto trascinando
+  const [seleziona, setSeleziona] = useState(false);
+  const [colori, scegli] = useColoriTele();
+  const { ref, pieno, apri, chiudi } = usePieno();
   useEffect(() => {
     if (s.pista_id == null || s.auto_id == null) return;
     api("GET", `/api/tele/riferimenti?pista_id=${s.pista_id}&auto_id=${s.auto_id}`).then((r) => setRiferimenti(r.riferimenti || [])).catch(() => {});
@@ -7537,76 +7749,82 @@ function AnalisiGiri({ s, giri }) {
   if (!completi.length && !giri.some((g) => g.pronto)) return null;
   const rifPronto = scelta ? rif : null;
   const base = rifPronto || sel;
-  const curve = base ? trovaCurve(base).map((c) => zonaCurva(base, c)) : [];
+  const lungPista = s.lunghezza_m || (base ? base.m[base.m.length - 1] : 0);
+  const curve = base ? nomiCurve(trovaCurve(base).map((c) => zonaCurva(base, c)), base, s.pista_id, lungPista) : [];
   const curva = curve.find((c) => c.numero === curvaN) || null;
   const lung = sel ? sel.m[sel.m.length - 1] : 0;
-  const [da, a] = curva && base ? [Math.max(sel.m[0], base.m[curva.da] - 40), Math.min(lung, base.m[curva.a] + 40)] : [sel?.m[0] ?? 0, lung];
+  const [da, a] = zoom ? [Math.max(sel?.m[0] ?? 0, zoom[0]), Math.min(lung, zoom[1])]
+    : curva && base ? [Math.max(sel.m[0], base.m[curva.da] - 40), Math.min(lung, base.m[curva.a] + 40)] : [sel?.m[0] ?? 0, lung];
   const deltaCurva = (c) => {
     if (!rifPronto || !sel) return null;
     const cs = curvaSu(c, base, sel), cr = curvaSu(c, base, rifPronto);
     return (tempoA(sel, sel.m[cs.a]) - tempoA(sel, sel.m[cs.da])) - (tempoA(rifPronto, rifPronto.m[cr.a]) - tempoA(rifPronto, rifPronto.m[cr.da]));
   };
   const etSel = t("Giro {0}", selN), etRif = scelta?.et || "";
+  const vaiZoom = (z) => { setZoom(z); setSeleziona(false); setCursore(null); };
   return (
     <>
       <div className="stit"><span>{t("Analisi del giro")}</span><span>{giroSel?.tempo != null ? fmtGiro(giroSel.tempo) : ""}</span></div>
-      <div className="blocco teleAnalisi">
-        <div className="teleScelta">
-          <span className="nn">{t("Giro")}</span>
-          <div className="filtriNote">
-            {giri.filter((g) => g.pronto).map((g) => (
-              <button key={g.numero} data-on={g.numero === selN ? "1" : "0"} onClick={() => { setSelN(g.numero); setCursore(null); }}>
-                {`G${g.numero}`}{g.tempo != null ? ` · ${fmtGiro(g.tempo)}` : ""}{g.numero === migliore?.numero ? " ★" : ""}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="teleScelta">
-          <span className="nn">{t("Confronta con")}</span>
-          <div className="filtriNote">
-            <button data-on={!scelta ? "1" : "0"} onClick={() => setRifK("")}>{t("Nessuno")}</button>
-            {opzioni.map((o) => (
-              <button key={o.k} data-on={scelta?.k === o.k ? "1" : "0"} onClick={() => setRifK(o.k)}>
-                {o.coach ? o.et : `G${o.numero}`} · {fmtGiro(o.tempo)}{o.migliore ? " ★" : ""}
-              </button>
-            ))}
-          </div>
-        </div>
-        {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
-        {!sel && !errore && <Caricamento />}
-        {sel && (
-          <>
+      <div ref={ref} className={"blocco teleAnalisi" + (pieno ? " telePieno" : "")} style={stileColori(colori)}>
+        <div className="teleTendine">
+          <label className="teleTendina">
+            <span><i className="teleTrSel" />{t("Giro")}</span>
+            <select value={selN ?? ""} onChange={(e) => { setSelN(Number(e.target.value)); setCursore(null); setZoom(null); }}>
+              {giri.filter((g) => g.pronto).map((g) => (
+                <option key={g.numero} value={g.numero}>
+                  {t("Giro {0}", g.numero)}{g.tempo != null ? ` · ${fmtGiro(g.tempo)}` : ""}{g.numero === migliore?.numero ? ` ★ ${t("migliore")}` : g.tipo === "nonvalido" ? ` · ${tr(TIPI_GIRO.nonvalido)}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="teleTendina">
+            <span><i className="teleTrRif" />{t("Confronta con")}</span>
+            <select value={scelta?.k ?? ""} onChange={(e) => setRifK(e.target.value)}>
+              <option value="">{t("Nessuno")}</option>
+              {opzioni.map((o) => (
+                <option key={o.k} value={o.k}>
+                  {o.coach ? o.et : t("Giro {0}", o.numero)} · {fmtGiro(o.tempo)}{o.migliore ? ` ★ ${t("migliore")}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          {sel && (
             <div className="teleRiass">
-              <span><i className="teleTrSel" />{etSel} <b className="mn">{fmtGiro(giroSel?.tempo)}</b></span>
-              {scelta && <span><i className="teleTrRif" />{etRif} <b className="mn">{fmtGiro(scelta.tempo)}</b></span>}
               {scelta && giroSel?.tempo != null && (
                 <span data-delta={giroSel.tempo - scelta.tempo > .0005 ? "perde" : giroSel.tempo - scelta.tempo < -.0005 ? "guadagna" : "pari"}>
                   {t("Differenza")} <b className="mn">{segno(giroSel.tempo - scelta.tempo)} s</b>
                 </span>
               )}
             </div>
-            {curve.length > 0 && (
-              <div className="teleScelta">
-                <span className="nn">{t("Curva")}</span>
+          )}
+        </div>
+        {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+        {!sel && !errore && <Caricamento />}
+        {sel && (
+          <>
+            <BarraTracce zoom={zoom} setZoom={vaiZoom} seleziona={seleziona} setSeleziona={setSeleziona} colori={colori} scegli={scegli}
+              etSel={etSel} etRif={etRif} pieno={pieno} apri={apri} chiudi={chiudi}>
+            {curve.length > 0 ? (
                 <div className="filtriNote teleCurve">
-                  <button data-on={!curva ? "1" : "0"} onClick={() => setCurvaN(0)}>{t("Tutto il giro")}</button>
+                  <button data-on={!curva && !zoom ? "1" : "0"} onClick={() => { setCurvaN(0); setZoom(null); }}>{t("Tutto il giro")}</button>
                   {curve.map((c) => {
                     const d = deltaCurva(c);
                     return (
-                      <button key={c.numero} data-on={curvaN === c.numero ? "1" : "0"} onClick={() => { setCurvaN(c.numero); setCursore(null); }}>
-                        {`C${c.numero}`}{d != null && <small data-delta={d > .005 ? "perde" : d < -.005 ? "guadagna" : "pari"}>{segno(d, 2)}</small>}
+                      <button key={c.numero} title={c.nome || undefined} data-on={curvaN === c.numero && !zoom ? "1" : "0"} onClick={() => { setCurvaN(c.numero); setZoom(null); setCursore(null); }}>
+                        {etCurva(c)}{d != null && <small data-delta={d > .0005 ? "perde" : d < -.0005 ? "guadagna" : "pari"}>{segno(d, 3)}</small>}
                       </button>
                     );
                   })}
                 </div>
-              </div>
-            )}
+            ) : <span className="teleBarraSpazio" />}
+            </BarraTracce>
             {scelta && !rifPronto ? <Caricamento /> : (
               <>
-                <Tracce sel={sel} rif={rifPronto} da={da} a={a} cursore={cursore} setCursore={setCursore} curve={curve} base={base} />
+                <Tracce sel={sel} rif={rifPronto} da={da} a={a} cursore={cursore} setCursore={setCursore} curve={curve} base={base}
+                  onZoom={vaiZoom} seleziona={seleziona} riempi={pieno} />
                 <p className="nota">
                   {cursore != null ? `${metri(cursore)} · ` : ""}
-                  {t("Tocca o trascina sulle tracce per leggere i valori in un punto.")}
+                  {notaTracce()}
                   {rifPronto ? " " + t("Delta: sopra lo zero perdi tempo, sotto lo guadagni.") : ""}
                 </p>
                 <MappaGiro sel={sel} rif={rifPronto} curve={curve} base={base} cursore={cursore} curva={curva} />
@@ -7705,6 +7923,10 @@ function TelemetriaLive({ utente, nome, indietro }) {
   const [rifK, setRifK] = useState(anyOf(undefined));
   const [rifCoach, setRifCoach] = useState(anyOf(null));
   const stato = useRef({ numero: anyOf(null), c: anyOf(null) });
+  const [zoom, setZoom] = useState(anyOf(null));
+  const [seleziona, setSeleziona] = useState(false);
+  const [colori, scegli] = useColoriTele();
+  const { ref, pieno, apri, chiudi } = usePieno();
   useEffect(() => {
     let vivo = true, timer: any = 0;
     const giro = async () => {
@@ -7755,7 +7977,8 @@ function TelemetriaLive({ utente, nome, indietro }) {
   const lung = info?.lunghezzaM || rif?.m[rif.m.length - 1] || sel?.m[sel.m.length - 1] || 1000;
   const posM = sel ? sel.m[sel.m.length - 1] : null;
   const deltaOra = sel && rif && posM != null && posM <= rif.m[rif.m.length - 1] ? tempoA(sel, posM) - tempoA(rif, posM) : null;
-  const curve = rif ? trovaCurve(rif).map((c) => zonaCurva(rif, c)) : [];
+  const curve = rif ? nomiCurve(trovaCurve(rif).map((c) => zonaCurva(rif, c)), rif, pista, lung) : [];
+  const vaiZoom = (z) => { setZoom(z); setSeleziona(false); };
   const ultimiGiri = [...(v?.giri || [])].reverse().slice(0, 12);
   const giroIn = sel ? sel.t[sel.t.length - 1] : null;
   return (
@@ -7768,7 +7991,7 @@ function TelemetriaLive({ utente, nome, indietro }) {
         <p className="nota">{v.aggiornato ? t("Nessun dato dalle {0}. Quando si torna in pista la diretta riparte da sola; i giri completi arrivano a fine sessione nell'elenco delle sessioni.", new Date(v.aggiornato).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })) : t("In questo momento non c'è nessuna diretta.")}</p>
       )}
       {v && v.info && (
-        <div className="blocco teleAnalisi">
+        <div ref={ref} className={"blocco teleAnalisi" + (pieno ? " telePieno" : "")} style={stileColori(colori)}>
           <p className="nota" style={{ marginTop: 0 }}>
             {[info.pista, info.tipo, info.condizioni && `${t("aria")} ${num1(info.condizioni.aria)} °C`, info.condizioni && `${t("pista")} ${num1(info.condizioni.pista)} °C`].filter(Boolean).join(" · ")}
           </p>
@@ -7776,7 +7999,7 @@ function TelemetriaLive({ utente, nome, indietro }) {
             <div><small>{t("Giro")}</small><b className="mn">{corrente ? corrente.numero : "—"}</b><small className="mn">{giroIn != null ? fmtGiro(giroIn) : u?.box ? t("ai box") : ""}</small></div>
             <div><small>{t("Velocità")}</small><b className="mn">{u ? Math.round(u.v) : "—"}</b><small>km/h</small></div>
             <div><small>{t("Marcia")}</small><b className="mn">{u ? (u.marcia === 0 ? "N" : u.marcia < 0 ? "R" : u.marcia) : "—"}</b><small>&nbsp;</small></div>
-            <div><small>{t("Delta")}</small><b className="mn" data-delta={deltaOra == null ? "pari" : deltaOra > .005 ? "perde" : deltaOra < -.005 ? "guadagna" : "pari"}>{deltaOra == null ? "—" : segno(deltaOra, 2)}</b><small>{scelta ? scelta.et : t("nessun confronto")}</small></div>
+            <div><small>{t("Delta")}</small><b className="mn" data-delta={deltaOra == null ? "pari" : deltaOra > .005 ? "perde" : deltaOra < -.005 ? "guadagna" : "pari"}>{deltaOra == null ? "—" : segno(deltaOra, 3)}</b><small>{scelta ? scelta.et : t("nessun confronto")}</small></div>
           </div>
           {u && (
             <div className="telePedali">
@@ -7785,12 +8008,14 @@ function TelemetriaLive({ utente, nome, indietro }) {
             </div>
           )}
           {opzioni.length > 0 && (
-            <div className="teleScelta" style={{ marginTop: 12 }}>
-              <span className="nn">{t("Confronta con")}</span>
-              <div className="filtriNote">
-                <button data-on={!scelta ? "1" : "0"} onClick={() => setRifK("")}>{t("Nessuno")}</button>
-                {opzioni.map((o) => <button key={o.k} data-on={scelta?.k === o.k ? "1" : "0"} onClick={() => setRifK(o.k)}>{o.et} · {fmtGiro(o.tempo)}</button>)}
-              </div>
+            <div className="teleTendine" style={{ marginTop: 12 }}>
+              <label className="teleTendina">
+                <span><i className="teleTrRif" />{t("Confronta con")}</span>
+                <select value={scelta?.k ?? ""} onChange={(e) => setRifK(e.target.value)}>
+                  <option value="">{t("Nessuno")}</option>
+                  {opzioni.map((o) => <option key={o.k} value={o.k}>{o.et} · {fmtGiro(o.tempo)}</option>)}
+                </select>
+              </label>
             </div>
           )}
           {curve.length > 0 && sel && (
@@ -7800,14 +8025,17 @@ function TelemetriaLive({ utente, nome, indietro }) {
                 {curve.map((c) => {
                   const fine = rif.m[c.a], passata = posM != null && posM >= fine;
                   const d = passata && sel.m[0] <= rif.m[c.da] ? (tempoA(sel, fine) - tempoA(sel, rif.m[c.da])) - (tempoA(rif, fine) - tempoA(rif, rif.m[c.da])) : null;
-                  return <button key={c.numero} data-on="0" disabled={!passata} style={{ cursor: "default" }}>{`C${c.numero}`}<small data-delta={d == null ? "pari" : d > .005 ? "perde" : d < -.005 ? "guadagna" : "pari"}>{d == null ? "·" : segno(d, 2)}</small></button>;
+                  return <button key={c.numero} title={c.nome || undefined} data-on="0" disabled={!passata} style={{ cursor: "default" }}>{etCurva(c)}<small data-delta={d == null ? "pari" : d > .0005 ? "perde" : d < -.0005 ? "guadagna" : "pari"}>{d == null ? "·" : segno(d, 3)}</small></button>;
                 })}
               </div>
             </div>
           )}
           {sel ? (
             <>
-              <Tracce sel={sel} rif={rif} da={Math.min(sel.m[0], 0)} a={lung} cursore={posM} setCursore={() => {}} curve={curve} base={rif || sel} />
+              <BarraTracce zoom={zoom} setZoom={vaiZoom} seleziona={seleziona} setSeleziona={setSeleziona} colori={colori} scegli={scegli}
+                etSel={t("Giro in corso")} etRif={scelta?.et || ""} pieno={pieno} apri={apri} chiudi={chiudi}><span className="teleBarraSpazio" /></BarraTracce>
+              <Tracce sel={sel} rif={rif} da={zoom ? zoom[0] : Math.min(sel.m[0], 0)} a={zoom ? zoom[1] : lung} cursore={posM} setCursore={() => {}} curve={curve} base={rif || sel}
+                onZoom={vaiZoom} seleziona={seleziona} riempi={pieno} />
               <MappaGiro sel={sel} rif={rif} curve={curve} base={rif || sel} cursore={posM} curva={null} />
             </>
           ) : <p className="nota">{u?.inPista === false || u?.box ? t("L'auto è ai box: le tracce partono appena esci in pista.") : t("In attesa dei primi metri del giro…")}</p>}
@@ -7852,7 +8080,7 @@ function Telemetria({ perCoach = false, allievi = anyOf([]) }) {
   useEffect(() => { setAperta(""); carica(); }, [chi]);
   const nomeChi = allievi.find((a) => a.id === chi)?.nome;
   return (
-    <div className="w colonna">
+    <div className={"w colonna" + (live || aperta ? " teleLargo" : "")}>
       <div className="paginaTesta"><h1 className="paginaTitolo">{t("Telemetria")}</h1><span className="paginaConta">{perCoach ? t("Le sessioni dei tuoi allievi, giro per giro") : t("Le tue sessioni di iRacing, giro per giro")}</span></div>
       {live ? <TelemetriaLive utente={live.utente_id} nome={live.mia ? "" : live.nome} indietro={() => setLive(null)} /> : aperta ? <DettaglioSessione id={aperta} indietro={(ricarica) => { setAperta(""); if (ricarica) carica(); }} /> : (
         <>
