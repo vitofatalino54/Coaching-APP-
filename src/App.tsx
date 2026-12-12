@@ -1812,6 +1812,11 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .teleSess:hover b{text-decoration:underline}
 .teleSess > span{display:flex;flex-direction:column;gap:3px;min-width:0}
 .teleSess .teleSessDx{align-items:flex-end;flex:none}
+.teleSess .teleSessCond{flex:1;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:0 18px;font-size:12.5px;line-height:1.4}
+.teleTipo{font-style:normal;font-size:11.5px;font-weight:700;letter-spacing:.02em;padding:3px 8px;border-radius:3px;border:1px solid var(--bordoForte);color:var(--bianco);white-space:nowrap}
+.teleTipo[data-tipo="Gara"]{border-color:var(--distr);color:var(--distr2)}
+.teleTipo[data-tipo="Qualifica"]{border-color:var(--viola);color:var(--viola)}
+@media (max-width:700px){.teleSess{flex-wrap:wrap}.teleSess .teleSessCond{order:3;flex:1 1 100%;padding:6px 0 0}}
 .teleScelta{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
 .teleScelta > span{font-size:12.5px}
 .teleScelta .filtriNote{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
@@ -1832,6 +1837,9 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .teleTendine .teleRiass{margin:0;align-self:center;padding-top:16px}
 .teleBarra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 8px}
 .teleBarraSpazio{flex:1}
+.teleAnalizza{flex:0 0 auto;max-width:240px;gap:3px}
+.teleAnalizza select{min-height:46px;padding-top:8px;padding-bottom:8px}
+@media (max-width:700px){.teleAnalizza{flex:1 1 100%;max-width:none}}
 .teleBarra > .teleCurve{flex:1 1 340px;min-width:0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .teleBarra > .teleCurve button{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .teleBtn,.teleColori > summary{background:none;border:1px solid var(--bordoForte);color:var(--bianco);font:inherit;font-size:13.5px;padding:8px 12px;border-radius:4px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
@@ -7290,6 +7298,19 @@ const fmtGiro = (s) => {
 };
 const TIPI_GIRO = { uscita: "Uscita dai box", valido: "Valido", nonvalido: "Non valido", rientro: "Rientro ai box", incompleto: "Incompleto" };
 const PUNTI_VENTO = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+// tipo di sessione di iRacing in parole semplici
+const tipoSessione = (x) => {
+  const s = String(x || "").toLowerCase();
+  if (!s) return "";
+  if (s.includes("test")) return "Test drive";
+  if (s.includes("qualif")) return "Qualifica";
+  if (s.includes("race") || s.includes("heat")) return "Gara";
+  if (s.includes("warm")) return "Warm-up";
+  if (s.includes("practice")) return "Prove libere";
+  return x;
+};
+const condBreve = (c) => !c ? [] : [`${t("Aria")} ${num1(c.aria)} °C`, `${t("Pista")} ${num1(c.pista)} °C`, `${t("Umidità")} ${Math.round(c.umidita)}%`,
+  `${t("Vento")} ${Math.round(c.ventoKmh)} km/h ${t("da {0}", daDove(c.ventoDa))}`, [tr(c.cielo), tr(c.asfalto)].filter(Boolean).join(", ")];
 const daDove = (g) => PUNTI_VENTO[Math.round((((g % 360) + 360) % 360) / 45) % 8];
 const dataOra = (iso) => iso ? new Date(iso).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 const num1 = (x) => (Math.round(x * 10) / 10).toLocaleString(locale());
@@ -7767,6 +7788,17 @@ function PuntiCurva({ c, sel, rif, base, etSel, etRif }) {
 const MICRO_N = [10, 20, 30, 50];
 // Settori di iRacing per le sessioni inviate con l'app 0.2 o prima, che non li mandavano
 const SETTORI_PISTE = { 239: [0, .345492, .475864, .657524, .853068] };
+// tratti del giro in metri: settori di iRacing ("ir") o n microsettori uguali
+const trattiGiro = (modo, settori, lung) => modo === "ir" && settori
+  ? settori.map((p, i) => ({ et: `S${i + 1}`, a: p * lung, b: i + 1 < settori.length ? settori[i + 1] * lung : lung }))
+  : Array.from({ length: Number(modo) || 20 }, (_, i) => { const n = Number(modo) || 20; return { et: `M${i + 1}`, a: i * lung / n, b: (i + 1) * lung / n }; });
+// tempo in un tratto: dal traguardo (0) all'arrivo (tempo ufficiale) agli estremi del giro
+const tempoTratto = (g, a, b, lung, tGiro = anyOf(null)) => {
+  if (!g || g.m[0] > a + 10 || g.m[g.m.length - 1] < b - 10) return null;
+  const t0 = a < 1 ? 0 : tempoA(g, Math.max(a, g.m[0]));
+  const t1 = b >= lung - 1 && tGiro != null ? tGiro : tempoA(g, Math.min(b, g.m[g.m.length - 1]));
+  return t1 - t0;
+};
 function Microsettori({ sel, rif, tSel, tRif, sessioneId, giriMigliore, lung, settori, etSel, etRif, zoom, onScegli }) {
   const ir = Array.isArray(settori) && settori.length >= 2 ? settori : null;
   const [scelta, setScelta] = useState(() => localStorage.getItem("corda-tele-settori") || "ir");
@@ -7798,7 +7830,7 @@ function Microsettori({ sel, rif, tSel, tRif, sessioneId, giriMigliore, lung, se
     let mig = anyOf(null), migN = anyOf(null);
     for (const g of giriMigliore) { const x = tempoTra(tutti[g.numero], a, b, g.tempo); if (x != null && (mig == null || x < mig)) { mig = x; migN = g.numero; } }
     if (ts != null && (mig == null || ts < mig)) { mig = ts; migN = null; }
-    return { i, et: modoIr ? `S${i + 1}` : String(i + 1), a, b, ts, tr, d: ts != null && tr != null ? ts - tr : null, mig, migN };
+    return { i, et: modoIr ? `S${i + 1}` : `M${i + 1}`, a, b, ts, tr, d: ts != null && tr != null ? ts - tr : null, mig, migN };
   });
   const somma = (k) => righe.every((r) => r[k] != null) ? righe.reduce((s, r) => s + r[k], 0) : null;
   const totSel = somma("ts"), totRif = rif ? somma("tr") : null, ideale = somma("mig");
@@ -7892,6 +7924,7 @@ function AnalisiGiri({ s, giri }) {
   const [curvaN, setCurvaN] = useState(0);
   const [zoom, setZoom] = useState(anyOf(null)); // [da, a] in metri, scelto trascinando
   const [seleziona, setSeleziona] = useState(false);
+  const [perTratto, setPerTratto] = useState(() => localStorage.getItem("corda-tele-analisi") || "curve");
   const [colori, scegli] = useColoriTele();
   const { ref, pieno, apri, chiudi } = usePieno();
   useEffect(() => {
@@ -7934,6 +7967,16 @@ function AnalisiGiri({ s, giri }) {
   };
   const etSel = t("Giro {0}", selN), etRif = scelta?.et || "";
   const vaiZoom = (z) => { setZoom(z); setSeleziona(false); setCursore(null); };
+  const settori = s.settori || SETTORI_PISTE[s.pista_id] || null;
+  const modo = perTratto === "ir" && !settori ? "curve" : perTratto;
+  const tratti = modo === "curve" || !sel ? null : trattiGiro(modo, settori, lungPista);
+  const cambiaModo = (x) => { setPerTratto(x); setZoom(null); setCurvaN(0); setCursore(null); try { localStorage.setItem("corda-tele-analisi", x); } catch { /* niente */ } };
+  const deltaTratto = (tt) => {
+    if (!rifPronto || !sel) return null;
+    const x = tempoTratto(sel, tt.a, tt.b, lungPista, giroSel?.tempo ?? null), y = tempoTratto(rifPronto, tt.a, tt.b, lungPista, scelta?.tempo ?? null);
+    return x == null || y == null ? null : x - y;
+  };
+  const suTratto = (tt) => zoom && Math.abs(zoom[0] - tt.a) < 1 && Math.abs(zoom[1] - tt.b) < 1;
   return (
     <>
       <div className="stit"><span>{t("Analisi del giro")}</span><span>{giroSel?.tempo != null ? fmtGiro(giroSel.tempo) : ""}</span></div>
@@ -7976,7 +8019,27 @@ function AnalisiGiri({ s, giri }) {
           <>
             <BarraTracce zoom={zoom} setZoom={vaiZoom} seleziona={seleziona} setSeleziona={setSeleziona} colori={colori} scegli={scegli}
               etSel={etSel} etRif={etRif} pieno={pieno} apri={apri} chiudi={chiudi}>
-            {curve.length > 0 ? (
+            <label className="teleTendina teleAnalizza">
+              <span>{t("Analizza per")}</span>
+              <select value={modo} onChange={(e) => cambiaModo(e.target.value)}>
+                <option value="curve">{t("Curve")}</option>
+                {settori && <option value="ir">{t("Settori di iRacing ({0})", settori.length)}</option>}
+                {MICRO_N.map((x) => <option key={x} value={String(x)}>{t("{0} microsettori ({1})", x, metri(lungPista / x))}</option>)}
+              </select>
+            </label>
+            {tratti ? (
+                <div className="filtriNote teleCurve">
+                  <button data-on={!zoom ? "1" : "0"} onClick={() => setZoom(null)}>{t("Tutto il giro")}</button>
+                  {tratti.map((tt) => {
+                    const d = deltaTratto(tt);
+                    return (
+                      <button key={tt.et} title={`${metri(tt.a)} – ${metri(tt.b)}`} data-on={suTratto(tt) ? "1" : "0"} onClick={() => vaiZoom([tt.a, tt.b])}>
+                        {tt.et}{d != null && <small data-delta={d > .0005 ? "perde" : d < -.0005 ? "guadagna" : "pari"}>{segno(d, 3)}</small>}
+                      </button>
+                    );
+                  })}
+                </div>
+            ) : curve.length > 0 ? (
                 <div className="filtriNote teleCurve">
                   <button data-on={!curva && !zoom ? "1" : "0"} onClick={() => { setCurvaN(0); setZoom(null); }}>{t("Tutto il giro")}</button>
                   {curve.map((c) => {
@@ -8041,7 +8104,7 @@ function DettaglioSessione({ id, indietro }) {
           <div className="stit"><span>{s.pista}</span><span>{s.auto}</span></div>
           <div className="blocco">
             <p className="nota" style={{ marginTop: 0 }}>
-              {[!s.mia && s.nome, dataOra(s.iniziata_il || s.creata_il), s.tipo, s.gommatura && t("gommatura {0}", tr(s.gommatura).toLowerCase())].filter(Boolean).join(" · ")}
+              {[!s.mia && s.nome, dataOra(s.iniziata_il || s.creata_il), tr(tipoSessione(s.tipo)), s.gommatura && t("gommatura {0}", tr(s.gommatura).toLowerCase())].filter(Boolean).join(" · ")}
             </p>
             {c && (
               <div className="teleCond">
@@ -8173,7 +8236,7 @@ function TelemetriaLive({ utente, nome, indietro }) {
       {v && v.info && (
         <div ref={ref} className={"blocco teleAnalisi" + (pieno ? " telePieno" : "")} style={stileColori(colori)}>
           <p className="nota" style={{ marginTop: 0 }}>
-            {[info.pista, info.tipo, info.condizioni && `${t("aria")} ${num1(info.condizioni.aria)} °C`, info.condizioni && `${t("pista")} ${num1(info.condizioni.pista)} °C`].filter(Boolean).join(" · ")}
+            {[info.pista, tr(tipoSessione(info.tipo)), info.condizioni && `${t("aria")} ${num1(info.condizioni.aria)} °C`, info.condizioni && `${t("pista")} ${num1(info.condizioni.pista)} °C`].filter(Boolean).join(" · ")}
           </p>
           <div className="teleOra">
             <div><small>{t("Giro")}</small><b className="mn">{corrente ? corrente.numero : "—"}</b><small className="mn">{giroIn != null ? fmtGiro(giroIn) : u?.box ? t("ai box") : ""}</small></div>
@@ -8287,6 +8350,10 @@ function Telemetria({ perCoach = false, allievi = anyOf([]) }) {
             {sessioni && sessioni.map((s) => (
               <button className="riga teleSess" key={s.id} onClick={() => setAperta(s.id)}>
                 <span><b>{s.pista}</b><span className="nn">{[s.auto, dataOra(s.iniziata_il || s.creata_il)].join(" · ")}</span></span>
+                <span className="teleSessCond">
+                  {s.tipo && <i className="teleTipo" data-tipo={tipoSessione(s.tipo)}>{tr(tipoSessione(s.tipo))}</i>}
+                  <span className="nn">{condBreve(s.condizioni).join(" · ")}</span>
+                </span>
                 <span className="teleSessDx"><b className="mn">{fmtGiro(s.migliore)}</b><span className="nn">{t("{0} giri", s.giri)}</span></span>
               </button>
             ))}

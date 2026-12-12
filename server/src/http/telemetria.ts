@@ -341,6 +341,7 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
       coalesce(s.settori, (select x.settori from tele_sessione x where x.pista_id = s.pista_id and x.settori is not null
         order by x.creata_il desc limit 1)) as settori,
       (select count(*)::int from tele_giro g where g.sessione_id = s.id) as giri,
+      (select g.condizioni from tele_giro g where g.sessione_id = s.id order by (g.tipo = 'valido') desc, g.numero limit 1) as condizioni,
       (select min(tempo_ms) from tele_giro g where g.sessione_id = s.id and g.tipo = 'valido') as migliore_ms
     from tele_sessione s`;
 

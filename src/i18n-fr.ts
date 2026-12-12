@@ -1887,4 +1887,10 @@ export const FR: Record<string, string> = {
   "Dividi il giro in": "Diviser le tour en",
   "Settori di iRacing ({0})": "Secteurs iRacing ({0})",
   "Tocca un settore per ingrandirlo nelle tracce.": "Touche un secteur pour l'agrandir sur les courbes.",
+  "Analizza per": "Analyser par",
+  "Curve": "Virages",
+  "Test drive": "Test drive",
+  "Gara": "Course",
+  "Warm-up": "Warm-up",
+  "Prove libere": "Essais libres",
 };
