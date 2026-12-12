@@ -20,6 +20,7 @@
    che l'ha registrata. */
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { createHash, randomBytes, randomInt } from "node:crypto";
+import { gunzipSync } from "node:zlib";
 import { z } from "zod";
 import type { Db, Q } from "../db.js";
 import { inTx } from "../db.js";
@@ -86,6 +87,24 @@ const giroPubblico = (g: any, url?: string) => ({
   da_m: g.da_m, a_m: g.a_m, incidenti: g.incidenti, fuori_pista: g.fuori_pista, condizioni: g.condizioni,
   pronto: g.pronto, ...(url ? { url } : {}),
 });
+
+/* Canali che il sito disegna; il file del giro ne contiene di più. */
+const CANALI = ["m", "t", "v", "gas", "freno", "marcia", "sterzo", "lat", "lon", "abs", "fuori"] as const;
+export type CampioniSito = { passo: number } & Record<(typeof CANALI)[number], number[]>;
+export function campioniDa(z0: Uint8Array): CampioniSito | null {
+  try {
+    const j = JSON.parse(gunzipSync(z0, { maxOutputLength: 40 * MB }).toString("utf8"));
+    const n = Array.isArray(j?.m) ? j.m.length : 0;
+    if (n < 2 || n > 100000 || !(j.passo > 0)) return null;
+    const o: any = { passo: Number(j.passo) };
+    for (const k of CANALI) {
+      const a = j[k];
+      o[k] = Array.isArray(a) && a.length === n && a.every((v: unknown) => typeof v === "number" && Number.isFinite(v)) ? a : new Array(n).fill(0);
+    }
+    if (o.m.some((v: number, i: number) => i > 0 && v <= o.m[i - 1])) return null;
+    return o;
+  } catch { return null; }
+}
 
 export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
   const { db } = a;
@@ -266,6 +285,25 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
     const giri = [];
     for (const r of g.rows) giri.push(giroPubblico(r, r.pronto ? await arch.urlScaricamento({ chiave: r.chiave, nomeFile: `giro-${r.numero}.json.gz` }) : undefined));
     return { sessione: { ...x, nome, mia: x.utente_id === u.id, migliore: x.migliore_ms == null ? null : x.migliore_ms / 1000 }, giri };
+  });
+
+  /* I campioni di un giro per i grafici della dashboard. Li legge il server
+     da R2 (niente CORS da configurare), li decomprime e restituisce solo i
+     canali che il sito disegna. Un giro non cambia mai: si può tenere in cache. */
+  app.get("/api/tele/sessioni/:id/giri/:numero", async (req, reply) => {
+    const u = conTelemetria(req), id = idDa(req), arch = archivio();
+    const numero = z.coerce.number().int().min(1).max(500).parse((req.params as any).numero);
+    const r = await db.query(
+      `select g.chiave, s.utente_id from tele_giro g join tele_sessione s on s.id = g.sessione_id
+        where s.id = $1 and g.numero = $2 and g.pronto and s.stato = 'pronta' and s.eliminata_il is null`, [id, numero]);
+    const x = r.rows[0];
+    if (!x || !(await puoVedere(db, u.id, x.utente_id, a.adesso()))) throw err.nonTrovato("Il giro");
+    const z0 = await arch.leggi(x.chiave, LIMITE_GIRO);
+    if (!z0) throw err.nonTrovato("Il giro");
+    const c = campioniDa(z0);
+    if (!c) throw err.servizio("Il file di questo giro è danneggiato: rimandalo dall'app o eliminalo.");
+    reply.header("Cache-Control", "private, max-age=86400");
+    return c;
   });
 
   /* Giri di riferimento per pista e auto: il migliore giro valido dei miei

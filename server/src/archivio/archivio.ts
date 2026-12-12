@@ -13,6 +13,9 @@ export type Archivio = {
   dimensione(chiave: string): Promise<number | null>;
   urlScaricamento(p: { chiave: string; nomeFile: string; inLinea?: boolean }): Promise<string>;
   elimina(chiave: string): Promise<void>;
+  /* contenuto di un oggetto piccolo letto dal server (null se non c'è o
+     supera `massimo` byte); serve per i giri della telemetria */
+  leggi(chiave: string, massimo: number): Promise<Uint8Array | null>;
   /* controllo del collegamento per l'amministratore: mai le chiavi nel risultato */
   diagnosi?(origine: string): Promise<Passo[]>;
 };
@@ -46,6 +49,17 @@ export function archivioR2(p: { accountId: string; chiaveId: string; segreto: st
     urlScaricamento: (x) => getSignedUrl(s3, new GetObjectCommand({ Bucket: p.bucket, Key: x.chiave,
       ResponseContentDisposition: `${x.inLinea ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(x.nomeFile)}` }), { expiresIn: SCADENZA_S }),
     async elimina(chiave) { await s3.send(new DeleteObjectCommand({ Bucket: p.bucket, Key: chiave })); },
+    async leggi(chiave, massimo) {
+      try {
+        const r = await s3.send(new GetObjectCommand({ Bucket: p.bucket, Key: chiave }));
+        if ((r.ContentLength ?? 0) > massimo || !r.Body) return null;
+        const b = await r.Body.transformToByteArray();
+        return b.byteLength > massimo ? null : b;
+      } catch (e: any) {
+        if (e?.$metadata?.httpStatusCode === 404 || e?.name === "NoSuchKey") return null;
+        throw e;
+      }
+    },
 
     async diagnosi(origine) {
       const out: Passo[] = [];
@@ -91,4 +105,5 @@ export class ArchivioFinto implements Archivio {
   async dimensione(chiave: string) { return this.oggetti.get(chiave)?.dati.length ?? null; }
   async urlScaricamento(x: { chiave: string }) { return `${this.base}/__archivio/${encodeURIComponent(x.chiave)}?firma=finta`; }
   async elimina(chiave: string) { this.oggetti.delete(chiave); }
+  async leggi(chiave: string, massimo: number) { const o = this.oggetti.get(chiave); return o && o.dati.length <= massimo ? new Uint8Array(o.dati) : null; }
 }

@@ -7,7 +7,8 @@
    - Tempo di attacco: dal punto di frenata al picco
    - Ingresso: freno di nuovo sotto il 3%
    - Percorrenza: velocità minima
-   - Riapertura: gas sopra il 3%
+   - Riapertura: gas sopra il 3%, all'inizio della spinta che porta al gas
+     pieno (i colpi di gas automatici in scalata non contano)
    - Uscita: gas al 100% (99% per tollerare il rumore del pedale)
    - Rettilineo: 100 m dopo l'uscita del riferimento
    Curva senza frenata: l'ingresso è quando il gas scende sotto il 90%. */
@@ -251,7 +252,14 @@ export function punti(g: Campioni, c: Curva): Punti {
   } else {
     const l = primo(g.gas, da, ia, (x) => x < ALZATA); if (l >= 0) { o.ingresso = l; o.alzata = true; }
   }
-  const rp = primo(g.gas, o.ingresso ?? m, a, (x) => x > SOGLIA_GAS); if (rp >= 0) o.riapertura = rp;
-  const u = primo(g.gas, rp >= 0 ? rp : m, a, (x) => x >= GAS_PIENO); if (u >= 0) o.uscita = u;
+  const da0 = o.ingresso ?? m;
+  const u = primo(g.gas, da0, a, (x) => x >= GAS_PIENO);
+  if (u >= 0) {
+    o.uscita = u;
+    let rp = u; while (rp > da0 && g.gas[rp - 1]! > SOGLIA_GAS) rp--;
+    o.riapertura = rp;
+  } else {
+    const rp = primo(g.gas, da0, a, (x) => x > SOGLIA_GAS); if (rp >= 0) o.riapertura = rp;
+  }
   return o;
 }

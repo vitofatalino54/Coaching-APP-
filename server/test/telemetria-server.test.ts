@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "../src/db.js";
 import { ambiente, databasePulito, orologio, scenario, StripeFinto } from "./aiuto.js";
 import { ArchivioFinto } from "../src/archivio/archivio.js";
+import { gzipSync } from "node:zlib";
 import { puliziaTelemetria, SESSIONI_AL_GIORNO } from "../src/http/telemetria.js";
 
 let db: Db, app: any, arch: ArchivioFinto, s: Awaited<ReturnType<typeof scenario>>, altro: Awaited<ReturnType<typeof scenario>>;
@@ -167,6 +168,27 @@ describe("chi vede la telemetria", () => {
     expect((await s.C("GET", `/api/tele/sessioni?utente=${s.pilota.utente.id}`)).body.sessioni).toHaveLength(1);
     // il coach non la può cancellare
     expect((await s.C("DELETE", `/api/tele/sessioni/${id}`)).status).toBe(404);
+  });
+
+  it("i campioni di un giro per i grafici: solo a chi vede la sessione", async () => {
+    const id = await invia(await collega());
+    const chiave = (await db.query("select chiave from tele_giro where sessione_id = $1 and numero = 2", [id])).rows[0].chiave;
+    const n = 5, giro = { passo: 2, m: [0, 2, 4, 6, 8], t: [0, .1, .2, .3, .4], v: [100, 101, 102, 103, 104], gas: [100, 100, 50, 0, 0],
+      freno: [0, 0, 0, 40, 90], marcia: [4, 4, 4, 3, 3], sterzo: [0, 1, 2, 3, 4], lat: [1, 1, 1, 1, 1], lon: [2, 2, 2, 2, 2], abs: [0, 0, 0, 0, 1],
+      fuori: [0, 0, 0, 0, 0], rpm: new Array(n).fill(7000), gLat: new Array(n).fill(0) };
+    arch.oggetti.set(chiave, { tipo: "application/gzip", dati: gzipSync(JSON.stringify(giro)) });
+    const r = await s.P("GET", `/api/tele/sessioni/${id}/giri/2`);
+    expect(r.status).toBe(200);
+    expect(r.body.v).toEqual(giro.v);
+    expect(r.body.freno).toEqual(giro.freno);
+    expect(r.body.rpm).toBeUndefined(); // solo i canali che il sito disegna
+    expect((await altro.P("GET", `/api/tele/sessioni/${id}/giri/2`)).status).toBe(404);
+    expect((await s.P("GET", `/api/tele/sessioni/${id}/giri/9`)).status).toBe(404);
+    // un file rovinato dà un messaggio che dice cosa fare
+    arch.oggetti.set(chiave, { tipo: "application/gzip", dati: Buffer.from("non è gzip") });
+    const e = await s.P("GET", `/api/tele/sessioni/${id}/giri/2`);
+    expect(e.status).toBeGreaterThanOrEqual(500);
+    expect(JSON.stringify(e.body)).toContain("danneggiato");
   });
 
   it("riferimento: il miglior giro del coach sulla stessa pista e auto", async () => {
