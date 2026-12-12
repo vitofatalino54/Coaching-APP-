@@ -1893,6 +1893,26 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
   .teleTab thead tr > :first-child{font-size:14px;color:var(--bianco);font-weight:700}
 }
 .teleTot th,.teleTot td{font-weight:700}
+.teleMicroTesta{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin-bottom:12px}
+.teleMicroBarra{display:block;width:100%;height:30px;margin-bottom:12px}
+.teleMicroSu{stroke:var(--bianco);stroke-width:.06}
+.teleMicroTab{overflow-x:auto;max-height:520px;overflow-y:auto;border-top:1px solid var(--bordoTenue)}
+.teleMicroTab table{width:100%;border-collapse:collapse;font-size:14px}
+.teleMicroTab th,.teleMicroTab td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--bordoTenue);white-space:nowrap;vertical-align:top}
+.teleMicroTab th:first-child{text-align:left}
+.teleMicroTab thead th{position:sticky;top:0;background:var(--nero2);color:var(--grigio2);font-weight:500;font-size:12.5px;z-index:1}
+.teleMicroTab tbody th{font-weight:700}
+.teleMicroTab small{display:block;color:var(--grigio2);font-size:11.5px;font-weight:400}
+.teleMicroTab tbody tr{cursor:pointer}
+.teleMicroTab tbody tr:hover,.teleMicroTab tr[data-su="1"]{background:rgba(233,235,238,.05)}
+.teleMicroTab td[data-best="1"]{color:var(--viola);font-weight:700}
+.teleCorto{display:none}
+@media (max-width:520px){
+  .teleMicroTab th,.teleMicroTab td{padding:7px 4px;font-size:12.5px}
+  .teleMicroTab thead .teleTrSel,.teleMicroTab thead .teleTrRif{width:10px;margin-right:4px}
+  .teleMicroTab .teleLungo{display:none}
+  .teleMicroTab .teleCorto{display:inline}
+}
 @media (max-width:520px){.teleTab th,.teleTab td{padding:7px 5px;font-size:12.5px}}
 .teleLivePt{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--distr);margin-right:8px;vertical-align:middle;box-shadow:0 0 0 0 rgba(239,90,82,.5);animation:telePulsa 1.6s infinite}
 .teleLivePt.ferma{background:var(--grigio2);animation:none}
@@ -7739,6 +7759,112 @@ function PuntiCurva({ c, sel, rif, base, etSel, etRif }) {
   );
 }
 
+// Microsettori: il giro diviso in tratti uguali (in metri). Per ogni tratto:
+// tempo del giro scelto, del confronto, differenza e il migliore della sessione.
+// La somma dei migliori dà il giro ideale. Tocca un tratto per ingrandirlo nelle tracce.
+const MICRO_N = [10, 20, 30, 50];
+function Microsettori({ sel, rif, tSel, tRif, sessioneId, giriMigliore, lung, etSel, etRif, zoom, onScegli }) {
+  const [n, setN] = useState(() => { const x = Number(localStorage.getItem("corda-tele-micro")); return MICRO_N.includes(x) ? x : 20; });
+  const [tutti, setTutti] = useState(anyOf({}));
+  const chiavi = giriMigliore.map((g) => g.numero).join(",");
+  useEffect(() => {
+    let vivo = true;
+    Promise.all(giriMigliore.map((g) => caricaGiro(sessioneId, g.numero).then((x) => [g.numero, x]).catch(() => null)))
+      .then((r) => { if (vivo) setTutti(Object.fromEntries(r.filter(Boolean))); });
+    return () => { vivo = false; };
+  }, [sessioneId, chiavi]);
+  if (!sel || !(lung > 0)) return null;
+  const scegliN = (x) => { setN(x); try { localStorage.setItem("corda-tele-micro", String(x)); } catch { /* niente */ } };
+  // tempo tra due metri; null se il giro non copre il tratto (10 m di tolleranza agli estremi)
+  // il primo tratto parte dal traguardo (tempo 0), l'ultimo arriva al tempo ufficiale del giro:
+  // così la somma dei microsettori è esattamente il tempo del giro
+  const passo = lung / n;
+  const tempoTra = (g, a, b, tGiro = anyOf(null)) => {
+    if (!g || g.m[0] > a + 10 || g.m[g.m.length - 1] < b - 10) return null;
+    const t0 = a < 1 ? 0 : tempoA(g, Math.max(a, g.m[0]));
+    const t1 = b > lung - passo / 2 && tGiro != null ? tGiro : tempoA(g, Math.min(b, g.m[g.m.length - 1]));
+    return t1 - t0;
+  };
+  const righe = Array.from({ length: n }, (_, i) => {
+    const a = i * passo, b = (i + 1) * passo;
+    const ts = tempoTra(sel, a, b, tSel), tr = rif ? tempoTra(rif, a, b, tRif) : null;
+    let mig = anyOf(null), migN = anyOf(null);
+    for (const g of giriMigliore) { const x = tempoTra(tutti[g.numero], a, b, g.tempo); if (x != null && (mig == null || x < mig)) { mig = x; migN = g.numero; } }
+    if (ts != null && (mig == null || ts < mig)) { mig = ts; migN = null; }
+    return { i, a, b, ts, tr, d: ts != null && tr != null ? ts - tr : null, mig, migN };
+  });
+  const somma = (k) => righe.every((r) => r[k] != null) ? righe.reduce((s, r) => s + r[k], 0) : null;
+  const totSel = somma("ts"), totRif = rif ? somma("tr") : null, ideale = somma("mig");
+  const maxD = Math.max(.02, ...righe.map((r) => Math.abs(r.d ?? 0)));
+  const sec = (x) => x == null ? "—" : x.toLocaleString(locale(), { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  const colore = (r) => {
+    if (r.ts == null) return "rgba(233,235,238,.08)";
+    if (rif && r.d != null) { const q = .25 + .75 * Math.min(1, Math.abs(r.d) / maxD); return Math.abs(r.d) < .0005 ? "rgba(233,235,238,.25)" : r.d > 0 ? `rgba(242,119,112,${q})` : `rgba(76,201,138,${q})`; }
+    return r.mig != null && r.ts - r.mig < .0005 ? "var(--viola)" : "rgba(233,235,238,.25)";
+  };
+  const sopra = (r) => zoom && Math.abs(zoom[0] - r.a) < 1 && Math.abs(zoom[1] - r.b) < 1;
+  return (
+    <>
+      <div className="stit"><span>{t("Microsettori")}</span><span>{ideale != null ? t("Giro ideale {0}", fmtGiro(ideale)) : ""}</span></div>
+      <div className="blocco teleMicro">
+        <div className="teleMicroTesta">
+          <label className="teleTendina" style={{ flex: "0 1 280px" }}>
+            <span>{t("Numero di microsettori")}</span>
+            <select value={n} onChange={(e) => scegliN(Number(e.target.value))}>
+              {MICRO_N.map((x) => <option key={x} value={x}>{t("{0} microsettori ({1})", x, metri(lung / x))}</option>)}
+            </select>
+          </label>
+          <p className="nota" style={{ margin: 0, flex: "1 1 260px" }}>
+            {rif ? t("Verde: in quel tratto sei più veloce del giro a confronto; rosso: più lento.") : t("Viola: in quel tratto è il tuo tempo migliore della sessione.")}
+            {" "}{t("Tocca un microsettore per ingrandirlo nelle tracce.")}
+          </p>
+        </div>
+        <svg className="teleMicroBarra" viewBox={`0 0 ${n} 1`} preserveAspectRatio="none" role="img" aria-label={t("Microsettori")}>
+          {righe.map((r) => (
+            <rect key={r.i} x={r.i + .04} y={0} width={.92} height={1} fill={colore(r)} style={{ cursor: "pointer" }}
+              className={sopra(r) ? "teleMicroSu" : ""} onClick={() => onScegli([r.a, r.b])}><title>{`${r.i + 1}`}</title></rect>
+          ))}
+        </svg>
+        <div className="teleMicroTab">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th><i className="teleTrSel" />{etSel}</th>
+                {rif && <th><i className="teleTrRif" />{etRif}</th>}
+                {rif && <th><span className="teleLungo">{t("Differenza")}</span><span className="teleCorto">{t("Diff.")}</span></th>}
+                <th><span className="teleLungo">{t("Migliore")}</span><span className="teleCorto">{t("Migl.")}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {righe.map((r) => {
+                const best = r.ts != null && r.mig != null && r.ts - r.mig < .0005;
+                return (
+                  <tr key={r.i} data-su={sopra(r) ? "1" : "0"} onClick={() => onScegli([r.a, r.b])}>
+                    <th>{r.i + 1}<small>{Math.round(r.a)}–{Math.round(r.b)} m</small></th>
+                    <td className="mn" data-best={best ? "1" : "0"}>{sec(r.ts)}</td>
+                    {rif && <td className="mn">{sec(r.tr)}</td>}
+                    {rif && <td className="mn" data-delta={r.d == null ? "pari" : r.d > .0005 ? "perde" : r.d < -.0005 ? "guadagna" : "pari"}>{r.d == null ? "—" : segno(r.d, 3)}</td>}
+                    <td className="mn">{sec(r.mig)}<small>{r.mig == null ? "" : r.migN == null ? t("questo giro") : t("Giro {0}", r.migN)}</small></td>
+                  </tr>
+                );
+              })}
+              <tr className="teleTot">
+                <th>{t("Totale")}</th>
+                <td className="mn">{totSel != null ? fmtGiro(totSel) : "—"}</td>
+                {rif && <td className="mn">{totRif != null ? fmtGiro(totRif) : "—"}</td>}
+                {rif && <td className="mn" data-delta={totSel == null || totRif == null ? "pari" : totSel - totRif > .0005 ? "perde" : totSel - totRif < -.0005 ? "guadagna" : "pari"}>{totSel != null && totRif != null ? segno(totSel - totRif, 3) : "—"}</td>}
+                <td className="mn">{ideale != null ? fmtGiro(ideale) : "—"}<small>{t("giro ideale")}</small></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="nota">{t("Migliore: il tempo più basso in quel tratto tra i giri validi di questa sessione. Il giro ideale è la somma dei migliori.")}</p>
+      </div>
+    </>
+  );
+}
+
 function AnalisiGiri({ s, giri }) {
   const completi = giri.filter((g) => g.tempo != null && g.pronto);
   const validi = completi.filter((g) => g.tipo === "valido");
@@ -7868,6 +7994,14 @@ function AnalisiGiri({ s, giri }) {
           </>
         )}
       </div>
+      {sel && (!scelta || rifPronto) && (
+        <Microsettori sel={sel} rif={rifPronto} tSel={giroSel?.tempo ?? null} tRif={scelta?.tempo ?? null} sessioneId={s.id} giriMigliore={validi.length ? validi : completi} lung={lungPista}
+          etSel={etSel} etRif={etRif} zoom={zoom} onScegli={(z) => {
+            vaiZoom(z);
+            const el = ref.current?.querySelector(".teleBarra");
+            if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }} />
+      )}
     </>
   );
 }
