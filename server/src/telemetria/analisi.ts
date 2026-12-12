@@ -31,7 +31,7 @@ export type Giro = {
   condizioni: Condizioni;
 };
 export type Sessione = {
-  pista: string; pistaId: number | null; lunghezzaM: number;
+  pista: string; pistaId: number | null; lunghezzaM: number; settori: number[];
   auto: string; autoId: number | null;
   tipo: string; gommatura: string; gommaturaOriginale: string;
   inizio: string | null;
@@ -95,7 +95,19 @@ export function metaSessione(info: Record<string, any>, numeroSessione?: number)
     auto: String(io.CarScreenName ?? "Auto sconosciuta"), autoId: Number.isFinite(num(io.CarID)) ? num(io.CarID) : null,
     tipo: String(sess.SessionType ?? w.EventType ?? ""),
     gommatura: gommatura(String(sess.SessionTrackRubberState ?? "")), gommaturaOriginale: String(sess.SessionTrackRubberState ?? ""),
+    settori: settoriPista(info),
   };
+}
+
+/* Settori ufficiali della pista (SplitTimeInfo di iRacing): inizio di ogni
+   settore in frazione di giro, in ordine, il primo sempre 0. Vuoto se mancano. */
+export function settoriPista(info: Record<string, any>): number[] {
+  const l = info.SplitTimeInfo?.Sectors;
+  if (!Array.isArray(l)) return [];
+  const p = [...new Set(l.map((x: any) => num(x?.SectorStartPct)).filter((x) => Number.isFinite(x) && x >= 0 && x < 1)
+    .map((x) => Math.round(x * 1e6) / 1e6))].sort((a, b) => a - b);
+  if (!p.length || p[0] !== 0) p.unshift(0);
+  return p.length >= 2 ? p.slice(0, 50) : [];
 }
 
 export function dividiGiri(f: Ibt): Sessione {

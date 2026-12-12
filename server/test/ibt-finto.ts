@@ -49,6 +49,14 @@ DriverInfo:
    UserName: Pilota Prova
    CarScreenName: "Auto GT3"
    CarID: 132
+SplitTimeInfo:
+ Sectors:
+ - SectorNum: 0
+   SectorStartPct: 0.000000
+ - SectorNum: 1
+   SectorStartPct: 0.400000
+ - SectorNum: 2
+   SectorStartPct: 0.750000
 ...
 `;
 

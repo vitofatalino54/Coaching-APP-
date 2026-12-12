@@ -9,7 +9,7 @@ export { FileNonValido } from "../../server/src/telemetria/ibt.js";
 
 export type Preparata = {
   corpo: {
-    impronta: string; pista: string; pistaId: number | null; lunghezzaM: number; auto: string; autoId: number | null;
+    impronta: string; pista: string; pistaId: number | null; lunghezzaM: number; settori: number[]; auto: string; autoId: number | null;
     tipo: string; gommatura: string; inizio: string | null;
     giri: { numero: number; tipo: string; tempo: number | null; daM: number; aM: number; incidenti: number; fuoriPista: number; condizioni: unknown; dimensione: number }[];
   };
@@ -35,7 +35,7 @@ export function preparaSessione(dati: Uint8Array): Preparata | null {
   }
   if (!giri.length) return null;
   return {
-    corpo: { impronta, pista: s.pista.slice(0, 120), pistaId: s.pistaId, lunghezzaM: Math.min(50000, s.lunghezzaM), auto: s.auto.slice(0, 120),
+    corpo: { impronta, pista: s.pista.slice(0, 120), pistaId: s.pistaId, lunghezzaM: Math.min(50000, s.lunghezzaM), settori: s.settori, auto: s.auto.slice(0, 120),
       autoId: s.autoId, tipo: s.tipo.slice(0, 60), gommatura: s.gommatura.slice(0, 60), inizio: s.inizio, giri },
     file,
   };

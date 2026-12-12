@@ -1895,7 +1895,9 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .teleTot th,.teleTot td{font-weight:700}
 .teleMicroTesta{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin-bottom:12px}
 .teleMicroBarra{display:block;width:100%;height:30px;margin-bottom:12px}
-.teleMicroSu{stroke:var(--bianco);stroke-width:.06}
+.teleMicroSu{stroke:var(--bianco);stroke-width:2px;vector-effect:non-scaling-stroke}
+.teleMicroEt{position:relative;height:18px;margin:-8px 0 10px;font-size:12px;font-weight:700;color:var(--grigio)}
+.teleMicroEt span{position:absolute;transform:translateX(-50%)}
 .teleMicroTab{overflow-x:auto;max-height:520px;overflow-y:auto;border-top:1px solid var(--bordoTenue)}
 .teleMicroTab table{width:100%;border-collapse:collapse;font-size:14px}
 .teleMicroTab th,.teleMicroTab td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--bordoTenue);white-space:nowrap;vertical-align:top}
@@ -7763,8 +7765,13 @@ function PuntiCurva({ c, sel, rif, base, etSel, etRif }) {
 // tempo del giro scelto, del confronto, differenza e il migliore della sessione.
 // La somma dei migliori dà il giro ideale. Tocca un tratto per ingrandirlo nelle tracce.
 const MICRO_N = [10, 20, 30, 50];
-function Microsettori({ sel, rif, tSel, tRif, sessioneId, giriMigliore, lung, etSel, etRif, zoom, onScegli }) {
-  const [n, setN] = useState(() => { const x = Number(localStorage.getItem("corda-tele-micro")); return MICRO_N.includes(x) ? x : 20; });
+// Settori di iRacing per le sessioni inviate con l'app 0.2 o prima, che non li mandavano
+const SETTORI_PISTE = { 239: [0, .345492, .475864, .657524, .853068] };
+function Microsettori({ sel, rif, tSel, tRif, sessioneId, giriMigliore, lung, settori, etSel, etRif, zoom, onScegli }) {
+  const ir = Array.isArray(settori) && settori.length >= 2 ? settori : null;
+  const [scelta, setScelta] = useState(() => localStorage.getItem("corda-tele-settori") || "ir");
+  const n = scelta === "ir" && ir ? ir.length : MICRO_N.includes(Number(scelta)) ? Number(scelta) : 20;
+  const modoIr = scelta === "ir" && !!ir;
   const [tutti, setTutti] = useState(anyOf({}));
   const chiavi = giriMigliore.map((g) => g.numero).join(",");
   useEffect(() => {
@@ -7774,7 +7781,7 @@ function Microsettori({ sel, rif, tSel, tRif, sessioneId, giriMigliore, lung, et
     return () => { vivo = false; };
   }, [sessioneId, chiavi]);
   if (!sel || !(lung > 0)) return null;
-  const scegliN = (x) => { setN(x); try { localStorage.setItem("corda-tele-micro", String(x)); } catch { /* niente */ } };
+  const scegliN = (x) => { setScelta(x); try { localStorage.setItem("corda-tele-settori", x); } catch { /* niente */ } };
   // tempo tra due metri; null se il giro non copre il tratto (10 m di tolleranza agli estremi)
   // il primo tratto parte dal traguardo (tempo 0), l'ultimo arriva al tempo ufficiale del giro:
   // così la somma dei microsettori è esattamente il tempo del giro
@@ -7782,16 +7789,16 @@ function Microsettori({ sel, rif, tSel, tRif, sessioneId, giriMigliore, lung, et
   const tempoTra = (g, a, b, tGiro = anyOf(null)) => {
     if (!g || g.m[0] > a + 10 || g.m[g.m.length - 1] < b - 10) return null;
     const t0 = a < 1 ? 0 : tempoA(g, Math.max(a, g.m[0]));
-    const t1 = b > lung - passo / 2 && tGiro != null ? tGiro : tempoA(g, Math.min(b, g.m[g.m.length - 1]));
+    const t1 = b >= lung - 1 && tGiro != null ? tGiro : tempoA(g, Math.min(b, g.m[g.m.length - 1]));
     return t1 - t0;
   };
   const righe = Array.from({ length: n }, (_, i) => {
-    const a = i * passo, b = (i + 1) * passo;
+    const a = modoIr ? ir[i] * lung : i * passo, b = modoIr ? (i + 1 < n ? ir[i + 1] * lung : lung) : (i + 1) * passo;
     const ts = tempoTra(sel, a, b, tSel), tr = rif ? tempoTra(rif, a, b, tRif) : null;
     let mig = anyOf(null), migN = anyOf(null);
     for (const g of giriMigliore) { const x = tempoTra(tutti[g.numero], a, b, g.tempo); if (x != null && (mig == null || x < mig)) { mig = x; migN = g.numero; } }
     if (ts != null && (mig == null || ts < mig)) { mig = ts; migN = null; }
-    return { i, a, b, ts, tr, d: ts != null && tr != null ? ts - tr : null, mig, migN };
+    return { i, et: modoIr ? `S${i + 1}` : String(i + 1), a, b, ts, tr, d: ts != null && tr != null ? ts - tr : null, mig, migN };
   });
   const somma = (k) => righe.every((r) => r[k] != null) ? righe.reduce((s, r) => s + r[k], 0) : null;
   const totSel = somma("ts"), totRif = rif ? somma("tr") : null, ideale = somma("mig");
@@ -7805,26 +7812,32 @@ function Microsettori({ sel, rif, tSel, tRif, sessioneId, giriMigliore, lung, et
   const sopra = (r) => zoom && Math.abs(zoom[0] - r.a) < 1 && Math.abs(zoom[1] - r.b) < 1;
   return (
     <>
-      <div className="stit"><span>{t("Microsettori")}</span><span>{ideale != null ? t("Giro ideale {0}", fmtGiro(ideale)) : ""}</span></div>
+      <div className="stit"><span>{modoIr ? t("Settori") : t("Microsettori")}</span><span>{ideale != null ? t("Giro ideale {0}", fmtGiro(ideale)) : ""}</span></div>
       <div className="blocco teleMicro">
         <div className="teleMicroTesta">
           <label className="teleTendina" style={{ flex: "0 1 280px" }}>
-            <span>{t("Numero di microsettori")}</span>
-            <select value={n} onChange={(e) => scegliN(Number(e.target.value))}>
-              {MICRO_N.map((x) => <option key={x} value={x}>{t("{0} microsettori ({1})", x, metri(lung / x))}</option>)}
+            <span>{t("Dividi il giro in")}</span>
+            <select value={modoIr ? "ir" : String(n)} onChange={(e) => scegliN(e.target.value)}>
+              {ir && <option value="ir">{t("Settori di iRacing ({0})", ir.length)}</option>}
+              {MICRO_N.map((x) => <option key={x} value={String(x)}>{t("{0} microsettori ({1})", x, metri(lung / x))}</option>)}
             </select>
           </label>
           <p className="nota" style={{ margin: 0, flex: "1 1 260px" }}>
             {rif ? t("Verde: in quel tratto sei più veloce del giro a confronto; rosso: più lento.") : t("Viola: in quel tratto è il tuo tempo migliore della sessione.")}
-            {" "}{t("Tocca un microsettore per ingrandirlo nelle tracce.")}
+            {" "}{modoIr ? t("Tocca un settore per ingrandirlo nelle tracce.") : t("Tocca un microsettore per ingrandirlo nelle tracce.")}
           </p>
         </div>
-        <svg className="teleMicroBarra" viewBox={`0 0 ${n} 1`} preserveAspectRatio="none" role="img" aria-label={t("Microsettori")}>
+        <svg className="teleMicroBarra" viewBox={`0 0 ${lung} 1`} preserveAspectRatio="none" role="img" aria-label={modoIr ? t("Settori") : t("Microsettori")}>
           {righe.map((r) => (
-            <rect key={r.i} x={r.i + .04} y={0} width={.92} height={1} fill={colore(r)} style={{ cursor: "pointer" }}
-              className={sopra(r) ? "teleMicroSu" : ""} onClick={() => onScegli([r.a, r.b])}><title>{`${r.i + 1}`}</title></rect>
+            <rect key={r.i} x={r.a + lung * .002} y={0} width={Math.max(1, r.b - r.a - lung * .004)} height={1} fill={colore(r)} style={{ cursor: "pointer" }}
+              className={sopra(r) ? "teleMicroSu" : ""} onClick={() => onScegli([r.a, r.b])}><title>{r.et}</title></rect>
           ))}
         </svg>
+        {modoIr && (
+          <div className="teleMicroEt">
+            {righe.map((r) => <span key={r.i} style={{ left: `${((r.a + r.b) / 2 / lung) * 100}%` }}>{r.et}</span>)}
+          </div>
+        )}
         <div className="teleMicroTab">
           <table>
             <thead>
@@ -7841,7 +7854,7 @@ function Microsettori({ sel, rif, tSel, tRif, sessioneId, giriMigliore, lung, et
                 const best = r.ts != null && r.mig != null && r.ts - r.mig < .0005;
                 return (
                   <tr key={r.i} data-su={sopra(r) ? "1" : "0"} onClick={() => onScegli([r.a, r.b])}>
-                    <th>{r.i + 1}<small>{Math.round(r.a)}–{Math.round(r.b)} m</small></th>
+                    <th>{r.et}<small>{Math.round(r.a)}–{Math.round(r.b)} m</small></th>
                     <td className="mn" data-best={best ? "1" : "0"}>{sec(r.ts)}</td>
                     {rif && <td className="mn">{sec(r.tr)}</td>}
                     {rif && <td className="mn" data-delta={r.d == null ? "pari" : r.d > .0005 ? "perde" : r.d < -.0005 ? "guadagna" : "pari"}>{r.d == null ? "—" : segno(r.d, 3)}</td>}
@@ -7995,7 +8008,7 @@ function AnalisiGiri({ s, giri }) {
         )}
       </div>
       {sel && (!scelta || rifPronto) && (
-        <Microsettori sel={sel} rif={rifPronto} tSel={giroSel?.tempo ?? null} tRif={scelta?.tempo ?? null} sessioneId={s.id} giriMigliore={validi.length ? validi : completi} lung={lungPista}
+        <Microsettori sel={sel} rif={rifPronto} settori={s.settori || SETTORI_PISTE[s.pista_id] || null} tSel={giroSel?.tempo ?? null} tRif={scelta?.tempo ?? null} sessioneId={s.id} giriMigliore={validi.length ? validi : completi} lung={lungPista}
           etSel={etSel} etRif={etRif} zoom={zoom} onScegli={(z) => {
             vaiZoom(z);
             const el = ref.current?.querySelector(".teleBarra");

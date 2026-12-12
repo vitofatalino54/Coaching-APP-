@@ -128,6 +128,16 @@ describe("invio delle sessioni", () => {
     expect(d.body.giri.map((g: any) => [g.numero, g.tipo, g.tempo])).toEqual([[1, "uscita", null], [2, "valido", 123.456], [3, "nonvalido", 124.1]]);
     expect(d.body.giri[1].condizioni).toEqual(cond);
     expect(d.body.giri[1].url).toContain("__archivio");
+    expect(d.body.sessione.settori).toBeNull();
+  });
+
+  it("settori di iRacing: salvati con la sessione e prestati alle sessioni della stessa pista che non li hanno", async () => {
+    const t = await collega();
+    const vecchia = await invia(t, sessione("impronta-di-prova-0101"));
+    const nuova = await invia(t, sessione("impronta-di-prova-0102", { settori: [0, .3, .6] }));
+    expect((await s.P("GET", `/api/tele/sessioni/${nuova}`)).body.sessione.settori).toEqual([0, .3, .6]);
+    expect((await s.P("GET", `/api/tele/sessioni/${vecchia}`)).body.sessione.settori).toEqual([0, .3, .6]);
+    expect((await richiesta("POST", "/api/tele/app/sessioni", t, sessione("impronta-di-prova-0103", { settori: [0, 1.5] }))).status).toBe(400);
   });
 
   it("un file caricato con la dimensione sbagliata non rende pronta la sessione", async () => {

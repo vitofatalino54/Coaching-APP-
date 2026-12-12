@@ -43,7 +43,8 @@ describe("sessione e giri", () => {
   const f = leggiIbt(file()), s = dividiGiri(f);
 
   it("riconosce pista, auto e gommatura", () => {
-    expect(s).toMatchObject({ pista: "Pista di prova", pistaId: 219, lunghezzaM: 3000, auto: "Auto GT3", autoId: 132, tipo: "Offline Testing", gommatura: "Media" });
+    expect(s).toMatchObject({ pista: "Pista di prova", pistaId: 219, lunghezzaM: 3000, auto: "Auto GT3", autoId: 132, tipo: "Offline Testing", gommatura: "Media",
+      settori: [0, .4, .75] });
     expect(gommatura("maximum usage")).toBe("Alta");
     expect(gommatura("carry over")).toBe("Come la sessione prima");
   });

@@ -101,7 +101,7 @@ export class LettoreLive {
     const c = condizioni(r.ibt(), 0, 1);
     return {
       pista: m.pista.slice(0, 120), pistaId: m.pistaId, auto: m.auto.slice(0, 120), autoId: m.autoId,
-      lunghezzaM: Math.min(50000, m.lunghezzaM), tipo: m.tipo.slice(0, 60),
+      lunghezzaM: Math.min(50000, m.lunghezzaM), tipo: m.tipo.slice(0, 60), settori: m.settori,
       condizioni: { aria: c.aria, pista: c.pista, umidita: c.umidita, ventoKmh: c.ventoKmh, ventoDa: c.ventoDa, cielo: c.cielo.slice(0, 40), asfalto: c.asfalto.slice(0, 40) },
     };
   }

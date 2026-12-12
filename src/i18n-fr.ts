@@ -1883,4 +1883,8 @@ export const FR: Record<string, string> = {
   "questo giro": "ce tour",
   "giro ideale": "tour idéal",
   "Migliore: il tempo più basso in quel tratto tra i giri validi di questa sessione. Il giro ideale è la somma dei migliori.": "Meilleur : le temps le plus bas sur ce tronçon parmi les tours valides de cette session. Le tour idéal est la somme des meilleurs.",
+  "Settori": "Secteurs",
+  "Dividi il giro in": "Diviser le tour en",
+  "Settori di iRacing ({0})": "Secteurs iRacing ({0})",
+  "Tocca un settore per ingrandirlo nelle tracce.": "Touche un secteur pour l'agrandir sur les courbes.",
 };

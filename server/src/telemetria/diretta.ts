@@ -16,7 +16,7 @@
 
 export type InfoDiretta = {
   pista: string; pistaId: number | null; auto: string; autoId: number | null;
-  lunghezzaM: number; tipo: string;
+  lunghezzaM: number; tipo: string; settori?: number[];
   condizioni?: { aria: number; pista: number; umidita: number; ventoKmh: number; ventoDa: number; cielo: string; asfalto: string };
 };
 /* Un pacchetto dall'app: canali in colonne, stesso numero di valori. */

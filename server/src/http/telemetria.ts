@@ -68,6 +68,7 @@ const GiroIn = z.object({
 export const SessioneIn = z.object({
   impronta: z.string().regex(/^[A-Za-z0-9_-]{16,100}$/),
   pista: testo(120).min(1), pistaId: intero(0, 1e9).nullable(), lunghezzaM: intero(0, 50000),
+  settori: z.array(reale(0, 1)).max(50).optional(),
   auto: testo(120).min(1), autoId: intero(0, 1e9).nullable(),
   tipo: testo(60).default(""), gommatura: testo(60).default(""),
   inizio: z.string().datetime({ offset: true }).nullable(),
@@ -79,7 +80,7 @@ export const SessioneIn = z.object({
 const MAX_PACCHETTO = 600;
 const InfoLive = z.object({
   pista: testo(120).min(1), pistaId: intero(0, 1e9).nullable(), auto: testo(120).min(1), autoId: intero(0, 1e9).nullable(),
-  lunghezzaM: intero(0, 50000), tipo: testo(60).default(""),
+  lunghezzaM: intero(0, 50000), tipo: testo(60).default(""), settori: z.array(reale(0, 1)).max(50).optional(),
   condizioni: z.object({ aria: reale(-60, 80), pista: reale(-60, 100), umidita: reale(0, 100), ventoKmh: reale(0, 300), ventoDa: reale(0, 360),
     cielo: testo(40), asfalto: testo(40) }).optional(),
 });
@@ -296,9 +297,10 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
       if (usato.rows[0].b + nuovo > SPAZIO_UTENTE)
         throw err.regola("spazio_telemetria_esaurito", "Lo spazio per la telemetria è pieno.", "Sul sito elimina le sessioni vecchie che non ti servono più.");
       const r = await tx.query(
-        `insert into tele_sessione (utente_id, dispositivo_id, impronta, pista, pista_id, lunghezza_m, auto, auto_id, tipo, gommatura, iniziata_il, creata_il)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning id`,
-        [d.utente_id, d.id, s.impronta, s.pista, s.pistaId, s.lunghezzaM, s.auto, s.autoId, s.tipo, s.gommatura, s.inizio, a.adesso()]);
+        `insert into tele_sessione (utente_id, dispositivo_id, impronta, pista, pista_id, lunghezza_m, auto, auto_id, tipo, gommatura, iniziata_il, creata_il, settori)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) returning id`,
+        [d.utente_id, d.id, s.impronta, s.pista, s.pistaId, s.lunghezzaM, s.auto, s.autoId, s.tipo, s.gommatura, s.inizio, a.adesso(),
+          s.settori && s.settori.length >= 2 ? JSON.stringify(s.settori) : null]);
       const id = r.rows[0].id as string;
       const giri = [];
       for (const g of s.giri) {
@@ -336,6 +338,8 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
 
   /* ── Sito: elenco, dettaglio, eliminazione ──────────────────────── */
   const sintesi = `select s.id, s.utente_id, s.pista, s.pista_id, s.lunghezza_m, s.auto, s.auto_id, s.tipo, s.gommatura, s.iniziata_il, s.creata_il,
+      coalesce(s.settori, (select x.settori from tele_sessione x where x.pista_id = s.pista_id and x.settori is not null
+        order by x.creata_il desc limit 1)) as settori,
       (select count(*)::int from tele_giro g where g.sessione_id = s.id) as giri,
       (select min(tempo_ms) from tele_giro g where g.sessione_id = s.id and g.tipo = 'valido') as migliore_ms
     from tele_sessione s`;
