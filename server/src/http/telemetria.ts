@@ -28,6 +28,7 @@ import { err, ErroreCorda } from "../errori.js";
 import type { Archivio } from "../archivio/archivio.js";
 import { hashToken, type Utente, type Ruolo } from "../auth/auth.js";
 import { eAllievo, MB } from "./materiali.js";
+import { ATTIVA_MS, CANALI_LIVE, DIMENTICA_MS, Diretta } from "../telemetria/diretta.js";
 
 export const DURATA_CODICE_MIN = 10;
 export const LIMITE_GIRO = 2 * MB;            // un giro compresso pesa ~60–100 kB
@@ -72,6 +73,20 @@ export const SessioneIn = z.object({
   inizio: z.string().datetime({ offset: true }).nullable(),
   giri: z.array(GiroIn).min(1).max(500)
     .refine((g) => new Set(g.map((x) => x.numero)).size === g.length, "numeri dei giri ripetuti"),
+});
+
+/* Diretta: un pacchetto al secondo, al massimo 30 s di arretrati (20 Hz) */
+const MAX_PACCHETTO = 600;
+const InfoLive = z.object({
+  pista: testo(120).min(1), pistaId: intero(0, 1e9).nullable(), auto: testo(120).min(1), autoId: intero(0, 1e9).nullable(),
+  lunghezzaM: intero(0, 50000), tipo: testo(60).default(""),
+  condizioni: z.object({ aria: reale(-60, 80), pista: reale(-60, 100), umidita: reale(0, 100), ventoKmh: reale(0, 300), ventoDa: reale(0, 360),
+    cielo: testo(40), asfalto: testo(40) }).optional(),
+});
+export const PacchettoIn = z.object({
+  info: InfoLive.nullable().optional(),
+  c: z.object(Object.fromEntries(CANALI_LIVE.map((k) => [k, z.array(z.number().finite()).max(MAX_PACCHETTO)])) as Record<(typeof CANALI_LIVE)[number], z.ZodArray<z.ZodNumber>>)
+    .refine((c) => CANALI_LIVE.every((k) => c[k].length === c.t.length), "canali di lunghezza diversa"),
 });
 
 const hashCodice = (c: string) => createHash("sha256").update(`tele-codice:${c}`).digest("hex");
@@ -142,6 +157,66 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
       "Sul sito apri Telemetria, chiedi un nuovo codice e scrivilo nell'app.");
     return r.rows[0] as { id: string; utente_id: string; nome: string };
   }
+
+  /* ── Diretta ──────────────────────────────────────────────────────
+     Tenuta in memoria del server (un solo processo su Render): se il
+     server riparte, la diretta riprende dal pacchetto successivo. */
+  const dirette = new Map<string, { d: Diretta; nome: string }>();
+  const tokenVisti = new Map<string, { id: string; utente_id: string; nome: string; fino: number }>();
+  const pulisci = (ora: number) => { for (const [k, x] of dirette) if (ora - x.d.aggiornato > DIMENTICA_MS) dirette.delete(k); };
+  /* l'app manda un pacchetto al secondo: il token si controlla sul database
+     una volta al minuto, non a ogni pacchetto */
+  async function dispositivoLive(req: FastifyRequest) {
+    const h = req.headers.authorization, t = h?.startsWith("Bearer ") ? h.slice(7).trim() : "";
+    const k = hashToken(t), ora = a.adesso().getTime(), x = tokenVisti.get(k);
+    if (x && x.fino > ora) return x;
+    const d = await dispositivo(req);
+    const v = { ...d, fino: ora + 60_000 };
+    if (tokenVisti.size > 5000) tokenVisti.clear();
+    tokenVisti.set(k, v);
+    return v;
+  }
+
+  app.post("/api/tele/app/live", { bodyLimit: 512 * 1024, config: { rateLimit: { max: 240, timeWindow: "1 minute" } } }, async (req) => {
+    const d = await dispositivoLive(req);
+    const b = leggi(PacchettoIn, req.body);
+    const ora = a.adesso().getTime();
+    pulisci(ora);
+    let x = dirette.get(d.utente_id);
+    if (!x) { x = { d: new Diretta(ora), nome: d.nome }; dirette.set(d.utente_id, x); }
+    x.d.aggiungi(b.c, ora, b.info ?? undefined);
+    return { ok: true };
+  });
+
+  /* chi è in diretta adesso, tra le persone che posso vedere */
+  app.get("/api/tele/live", async (req) => {
+    const u = conTelemetria(req), ora = a.adesso();
+    const o = [];
+    for (const [id, x] of dirette) {
+      if (ora.getTime() - x.d.aggiornato > ATTIVA_MS) continue;
+      if (!(await puoVedere(db, u.id, id, ora))) continue;
+      o.push({ utente_id: id, nome: x.nome, mia: id === u.id, pista: x.d.info?.pista ?? null, auto: x.d.info?.auto ?? null });
+    }
+    return { dirette: o };
+  });
+
+  const direttaDi = async (req: FastifyRequest) => {
+    const u = conTelemetria(req), id = idDa(req, "utente");
+    if (!(await puoVedere(db, u.id, id, a.adesso()))) throw err.vietato("Non puoi vedere la telemetria di questa persona.");
+    return dirette.get(id) ?? null;
+  };
+  app.get("/api/tele/live/:utente", { config: { rateLimit: { max: 300, timeWindow: "1 minute" } } }, async (req) => {
+    const x = await direttaDi(req);
+    const q = leggi(z.object({ giro: z.coerce.number().int().optional(), da: z.coerce.number().int().min(0).optional() }), req.query);
+    if (!x) return { attiva: false };
+    return { nome: x.nome, ...x.d.vista(a.adesso().getTime(), q.giro, q.da ?? 0) };
+  });
+  app.get("/api/tele/live/:utente/migliore", async (req) => {
+    const x = await direttaDi(req);
+    const m = x?.d.migliore;
+    if (!m) throw err.nonTrovato("Il giro migliore");
+    return { numero: m.numero, tempo: m.tempo, campioni: m.c };
+  });
 
   /* ── Sito: collegare e scollegare l'app ─────────────────────────── */
   app.post("/api/tele/codice", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {

@@ -82,11 +82,24 @@ const arr = (x: number, d: number) => Math.round(x * 10 ** d) / 10 ** d;
 
 /* Divide la registrazione in giri. Un giro finisce quando l'auto passa sul
    traguardo (la percentuale di giro torna da ~100% a ~0%). */
+/* Pista, auto e tipo di sessione dal testo della sessione (anche in diretta). */
+export function metaSessione(info: Record<string, any>, numeroSessione?: number) {
+  const w = info.WeekendInfo ?? {}, s = info.SessionInfo ?? {};
+  const cerca = numeroSessione ?? s.CurrentSessionNum;
+  const sess = (s.Sessions ?? []).find((x: any) => String(x.SessionNum) === String(cerca)) ?? (s.Sessions ?? [])[0] ?? {};
+  const di = info.DriverInfo ?? {}, io = (di.Drivers ?? []).find((x: any) => String(x.CarIdx) === String(di.DriverCarIdx)) ?? {};
+  return {
+    pista: [w.TrackDisplayName, w.TrackConfigName].filter(Boolean).join(" · ") || "Pista sconosciuta",
+    pistaId: Number.isFinite(num(w.TrackID)) ? num(w.TrackID) : null,
+    lunghezzaM: Math.round(num(String(w.TrackLength ?? "").replace("km", "")) * 1000) || 0,
+    auto: String(io.CarScreenName ?? "Auto sconosciuta"), autoId: Number.isFinite(num(io.CarID)) ? num(io.CarID) : null,
+    tipo: String(sess.SessionType ?? w.EventType ?? ""),
+    gommatura: gommatura(String(sess.SessionTrackRubberState ?? "")), gommaturaOriginale: String(sess.SessionTrackRubberState ?? ""),
+  };
+}
+
 export function dividiGiri(f: Ibt): Sessione {
-  const w = f.info.WeekendInfo ?? {}, s = f.info.SessionInfo ?? {};
-  const sess = (s.Sessions ?? []).find((x: any) => String(x.SessionNum) === String(s.CurrentSessionNum)) ?? (s.Sessions ?? [])[0] ?? {};
-  const di = f.info.DriverInfo ?? {}, io = (di.Drivers ?? []).find((x: any) => String(x.CarIdx) === String(di.DriverCarIdx)) ?? {};
-  const lunghezzaM = Math.round(num(String(w.TrackLength ?? "").replace("km", "")) * 1000) || 0;
+  const meta = metaSessione(f.info), lunghezzaM = meta.lunghezzaM;
 
   const t = f.serie("SessionTime"), pct = f.serie("LapDistPct"), dist = f.serie("LapDist");
   if (!t || !pct || !dist) throw new Error("Nel file mancano i canali del tempo e della posizione in pista.");
@@ -134,15 +147,7 @@ export function dividiGiri(f: Ibt): Sessione {
       });
     }
   }
-  return {
-    pista: [w.TrackDisplayName, w.TrackConfigName].filter(Boolean).join(" · ") || "Pista sconosciuta",
-    pistaId: Number.isFinite(num(w.TrackID)) ? num(w.TrackID) : null, lunghezzaM,
-    auto: String(io.CarScreenName ?? "Auto sconosciuta"), autoId: Number.isFinite(num(io.CarID)) ? num(io.CarID) : null,
-    tipo: String(sess.SessionType ?? w.EventType ?? ""),
-    gommatura: gommatura(String(sess.SessionTrackRubberState ?? "")), gommaturaOriginale: String(sess.SessionTrackRubberState ?? ""),
-    inizio: f.inizio ? f.inizio.toISOString() : null,
-    giri,
-  };
+  return { ...meta, inizio: f.inizio ? f.inizio.toISOString() : null, giri };
 }
 
 /* Un giro ricampionato ogni `passo` metri: è il formato che si salva e che

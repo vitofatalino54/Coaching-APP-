@@ -1859,6 +1859,24 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 }
 .teleTot th,.teleTot td{font-weight:700}
 @media (max-width:520px){.teleTab th,.teleTab td{padding:7px 5px;font-size:12.5px}}
+.teleLivePt{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--distr);margin-right:8px;vertical-align:middle;box-shadow:0 0 0 0 rgba(239,90,82,.5);animation:telePulsa 1.6s infinite}
+.teleLivePt.ferma{background:var(--grigio2);animation:none}
+@keyframes telePulsa{0%{box-shadow:0 0 0 0 rgba(239,90,82,.5)}70%{box-shadow:0 0 0 8px rgba(239,90,82,0)}100%{box-shadow:0 0 0 0 rgba(239,90,82,0)}}
+.teleInDiretta{display:flex;align-items:center;gap:6px;width:100%;margin:0 0 14px;padding:14px 16px;background:var(--distrSoft);border:1px solid var(--distr);border-radius:4px;color:var(--bianco);font:inherit;text-align:left;cursor:pointer}
+.teleInDiretta > span:first-of-type{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.teleInDiretta small{color:var(--grigio);font-size:12.5px}
+.teleGuarda{font-weight:700;white-space:nowrap}
+.teleOra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--bordo);border:1px solid var(--bordo);margin:4px 0 12px}
+.teleOra div{background:var(--nero2);padding:10px 12px;min-width:0}
+.teleOra small{display:block;color:var(--grigio2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.teleOra b{display:block;font-size:26px;line-height:1.15}
+.telePedali{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--grigio2)}
+.telePedali i{display:block;height:8px;background:var(--nero);border:1px solid var(--bordoTenue);border-radius:2px;overflow:hidden}
+.telePedali b{display:block;height:100%;transition:width .3s}
+.telePedali b.g{background:var(--verde)}
+.telePedali b.f{background:var(--distr)}
+@media (max-width:520px){.teleOra{grid-template-columns:repeat(2,minmax(0,1fr))}.teleOra b{font-size:22px}}
+@media (prefers-reduced-motion:reduce){.teleLivePt{animation:none}.telePedali b{transition:none}}
 @media (max-width:520px){.teleGiro{grid-template-columns:minmax(0,1fr) auto auto}.teleGiro span:nth-child(4){display:none}}
 
 @media (prefers-reduced-motion:reduce){.crd *{transition:none!important}}
@@ -7405,10 +7423,12 @@ function Tracce({ sel, rif, da, a, cursore, setCursore, curve, base }) {
 function MappaGiro({ sel, rif, curve, base, cursore, curva }) {
   const [ref, W] = useLarghezza();
   const g = sel;
-  const ok = g.lat.some((v) => v !== 0);
+  // la cornice viene dal giro di confronto, se c'è: in diretta il giro è ancora a metà
+  const fr = rif && rif.lat.some((v) => v !== 0) ? rif : g;
+  const ok = fr.lat.some((v) => v !== 0) && g.lat.some((v) => v !== 0);
   if (!ok) return null;
-  const lat0 = g.lat.reduce((s, v) => s + v, 0) / g.lat.length, k = Math.cos(lat0 * Math.PI / 180);
-  const px = g.lon.map((v) => v * k), py = g.lat;
+  const lat0 = fr.lat.reduce((s, v) => s + v, 0) / fr.lat.length, k = Math.cos(lat0 * Math.PI / 180);
+  const px = fr.lon.map((v) => v * k), py = fr.lat;
   const x0 = Math.min(...px), x1 = Math.max(...px), yA = Math.min(...py), yB = Math.max(...py);
   const Hm = Math.min(320, Math.max(180, W * .62)), M = 22;
   const sc = Math.min((W - 2 * M) / (x1 - x0 || 1), (Hm - 2 * M) / (yB - yA || 1));
@@ -7656,18 +7676,185 @@ function DettaglioSessione({ id, indietro }) {
   );
 }
 
+/* ── Telemetria in diretta ─────────────────────────────────────────────
+   Il sito chiede al server ogni secondo i campioni nuovi del giro in corso
+   (solo quelli che mancano) e li ridisegna. Il confronto è con il giro del
+   coach sulla stessa pista e auto, se c'è, o con il migliore della diretta. */
+// campioni grezzi (un punto ogni ~3 m a 20 Hz) sulla griglia della dashboard: un punto ogni 2 m
+function griglia(c, passo = 2) {
+  const n = c?.m?.length || 0; if (n < 2) return null;
+  const o = { passo, m: anyOf([]), t: anyOf([]), v: anyOf([]), gas: anyOf([]), freno: anyOf([]), marcia: anyOf([]), sterzo: anyOf([]), lat: anyOf([]), lon: anyOf([]) };
+  const fine = c.m[n - 1];
+  let j = 0;
+  for (let m = Math.max(0, Math.ceil(c.m[0] / passo) * passo); m <= fine; m += passo) {
+    while (j < n - 2 && c.m[j + 1] < m) j++;
+    const m0 = c.m[j], m1 = c.m[j + 1], q = m1 > m0 ? Math.max(0, Math.min(1, (m - m0) / (m1 - m0))) : 0;
+    const li = (k) => c[k][j] + (c[k][j + 1] - c[k][j]) * q;
+    o.m.push(m); o.t.push(li("t")); o.v.push(li("v")); o.gas.push(li("gas")); o.freno.push(li("freno"));
+    o.marcia.push(c.marcia[q < .5 ? j : j + 1]); o.sterzo.push(li("sterzo")); o.lat.push(li("lat")); o.lon.push(li("lon"));
+  }
+  return o.m.length >= 2 ? o : null;
+}
+
+function TelemetriaLive({ utente, nome, indietro }) {
+  const [v, setV] = useState(anyOf(null));
+  const [errore, setErrore] = useState(anyOf(null));
+  const [corrente, setCorrente] = useState(anyOf(null));  // { numero, c: campioni grezzi }
+  const [migliore, setMigliore] = useState(anyOf(null));  // { numero, tempo, g }
+  const [riferimenti, setRiferimenti] = useState(anyOf([]));
+  const [rifK, setRifK] = useState(anyOf(undefined));
+  const [rifCoach, setRifCoach] = useState(anyOf(null));
+  const stato = useRef({ numero: anyOf(null), c: anyOf(null) });
+  useEffect(() => {
+    let vivo = true, timer: any = 0;
+    const giro = async () => {
+      try {
+        const s = stato.current;
+        const q = s.numero != null ? `?giro=${s.numero}&da=${s.c?.m.length || 0}` : "";
+        const r = await api("GET", `/api/tele/live/${utente}${q}`);
+        if (!vivo) return;
+        setErrore(null);
+        const c = r.corrente;
+        if (!c) { s.numero = null; s.c = null; }
+        else if (c.numero !== s.numero || c.da === 0) { s.numero = c.numero; s.c = c.campioni; }
+        else for (const k of Object.keys(c.campioni)) s.c[k] = s.c[k].concat(c.campioni[k]);
+        setCorrente(s.c ? { numero: s.numero, c: s.c, n: s.c.m.length } : null);
+        setV(r);
+      } catch (e) { if (vivo) setErrore(e); }
+      if (vivo) timer = setTimeout(giro, document.hidden ? 5000 : 1000);
+    };
+    giro();
+    return () => { vivo = false; clearTimeout(timer); };
+  }, [utente]);
+  // il migliore della diretta, quando cambia
+  const numMigliore = v?.migliore?.numero;
+  useEffect(() => {
+    if (numMigliore == null) return;
+    api("GET", `/api/tele/live/${utente}/migliore`).then((r) => setMigliore({ numero: r.numero, tempo: r.tempo, g: griglia(r.campioni) })).catch(() => {});
+  }, [numMigliore]);
+  // giri dei coach sulla stessa pista e auto
+  const pista = v?.info?.pistaId, auto = v?.info?.autoId;
+  useEffect(() => {
+    if (pista == null || auto == null) return;
+    api("GET", `/api/tele/riferimenti?pista_id=${pista}&auto_id=${auto}`).then((r) => setRiferimenti(r.riferimenti || [])).catch(() => {});
+  }, [pista, auto]);
+  const opzioni = [
+    ...riferimenti.map((r) => ({ k: `${r.sessione_id}:${r.numero}`, sessione: r.sessione_id, numero: r.numero, et: r.coach_id === utente ? t("Il tuo riferimento") : r.nome, tempo: r.tempo, coach: true })),
+    ...(migliore ? [{ k: "live", et: t("Migliore di oggi"), tempo: migliore.tempo, numero: migliore.numero, coach: false }] : []),
+  ];
+  const scelta = rifK === undefined ? opzioni[0] || null : opzioni.find((o) => o.k === rifK) || null;
+  useEffect(() => {
+    setRifCoach(null);
+    if (!scelta?.coach) return;
+    let vivo = true; caricaGiro(scelta.sessione, scelta.numero).then((g) => vivo && setRifCoach(g)).catch(() => {});
+    return () => { vivo = false; };
+  }, [scelta?.k]);
+  const rif = !scelta ? null : scelta.coach ? rifCoach : migliore?.g || null;
+  const sel = corrente ? griglia(corrente.c) : null;
+  const info = v?.info, u = v?.ultimo;
+  const lung = info?.lunghezzaM || rif?.m[rif.m.length - 1] || sel?.m[sel.m.length - 1] || 1000;
+  const posM = sel ? sel.m[sel.m.length - 1] : null;
+  const deltaOra = sel && rif && posM != null && posM <= rif.m[rif.m.length - 1] ? tempoA(sel, posM) - tempoA(rif, posM) : null;
+  const curve = rif ? trovaCurve(rif).map((c) => zonaCurva(rif, c)) : [];
+  const ultimiGiri = [...(v?.giri || [])].reverse().slice(0, 12);
+  const giroIn = sel ? sel.t[sel.t.length - 1] : null;
+  return (
+    <>
+      <button className="b b-ghost" style={{ padding: "6px 12px", fontSize: 13, marginBottom: 12 }} onClick={indietro}>← {t("Tutte le sessioni")}</button>
+      <div className="stit"><span><i className={"teleLivePt" + (v?.attiva ? "" : " ferma")} />{v?.attiva ? t("In diretta") : t("Diretta ferma")}{nome ? ` · ${nome}` : ""}</span><span>{info ? info.auto : ""}</span></div>
+      {errore && !v && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+      {!v && !errore && <Caricamento />}
+      {v && !v.attiva && (
+        <p className="nota">{v.aggiornato ? t("Nessun dato dalle {0}. Quando si torna in pista la diretta riparte da sola; i giri completi arrivano a fine sessione nell'elenco delle sessioni.", new Date(v.aggiornato).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })) : t("In questo momento non c'è nessuna diretta.")}</p>
+      )}
+      {v && v.info && (
+        <div className="blocco teleAnalisi">
+          <p className="nota" style={{ marginTop: 0 }}>
+            {[info.pista, info.tipo, info.condizioni && `${t("aria")} ${num1(info.condizioni.aria)} °C`, info.condizioni && `${t("pista")} ${num1(info.condizioni.pista)} °C`].filter(Boolean).join(" · ")}
+          </p>
+          <div className="teleOra">
+            <div><small>{t("Giro")}</small><b className="mn">{corrente ? corrente.numero : "—"}</b><small className="mn">{giroIn != null ? fmtGiro(giroIn) : u?.box ? t("ai box") : ""}</small></div>
+            <div><small>{t("Velocità")}</small><b className="mn">{u ? Math.round(u.v) : "—"}</b><small>km/h</small></div>
+            <div><small>{t("Marcia")}</small><b className="mn">{u ? (u.marcia === 0 ? "N" : u.marcia < 0 ? "R" : u.marcia) : "—"}</b><small>&nbsp;</small></div>
+            <div><small>{t("Delta")}</small><b className="mn" data-delta={deltaOra == null ? "pari" : deltaOra > .005 ? "perde" : deltaOra < -.005 ? "guadagna" : "pari"}>{deltaOra == null ? "—" : segno(deltaOra, 2)}</b><small>{scelta ? scelta.et : t("nessun confronto")}</small></div>
+          </div>
+          {u && (
+            <div className="telePedali">
+              <span>{t("Gas")}</span><i><b style={{ width: `${Math.max(0, Math.min(100, u.gas))}%` }} className="g" /></i>
+              <span>{t("Freno")}</span><i><b style={{ width: `${Math.max(0, Math.min(100, u.freno))}%` }} className="f" /></i>
+            </div>
+          )}
+          {opzioni.length > 0 && (
+            <div className="teleScelta" style={{ marginTop: 12 }}>
+              <span className="nn">{t("Confronta con")}</span>
+              <div className="filtriNote">
+                <button data-on={!scelta ? "1" : "0"} onClick={() => setRifK("")}>{t("Nessuno")}</button>
+                {opzioni.map((o) => <button key={o.k} data-on={scelta?.k === o.k ? "1" : "0"} onClick={() => setRifK(o.k)}>{o.et} · {fmtGiro(o.tempo)}</button>)}
+              </div>
+            </div>
+          )}
+          {curve.length > 0 && sel && (
+            <div className="teleScelta">
+              <span className="nn">{t("Curve di questo giro")}</span>
+              <div className="filtriNote teleCurve">
+                {curve.map((c) => {
+                  const fine = rif.m[c.a], passata = posM != null && posM >= fine;
+                  const d = passata && sel.m[0] <= rif.m[c.da] ? (tempoA(sel, fine) - tempoA(sel, rif.m[c.da])) - (tempoA(rif, fine) - tempoA(rif, rif.m[c.da])) : null;
+                  return <button key={c.numero} data-on="0" disabled={!passata} style={{ cursor: "default" }}>{`C${c.numero}`}<small data-delta={d == null ? "pari" : d > .005 ? "perde" : d < -.005 ? "guadagna" : "pari"}>{d == null ? "·" : segno(d, 2)}</small></button>;
+                })}
+              </div>
+            </div>
+          )}
+          {sel ? (
+            <>
+              <Tracce sel={sel} rif={rif} da={Math.min(sel.m[0], 0)} a={lung} cursore={posM} setCursore={() => {}} curve={curve} base={rif || sel} />
+              <MappaGiro sel={sel} rif={rif} curve={curve} base={rif || sel} cursore={posM} curva={null} />
+            </>
+          ) : <p className="nota">{u?.inPista === false || u?.box ? t("L'auto è ai box: le tracce partono appena esci in pista.") : t("In attesa dei primi metri del giro…")}</p>}
+        </div>
+      )}
+      {v && ultimiGiri.length > 0 && (
+        <>
+          <div className="stit"><span>{t("Giri di questa diretta")}</span><span>{tr(v.giri.length)}</span></div>
+          <div className="blocco">
+            {ultimiGiri.map((g) => (
+              <div className="riga teleGiro" key={g.numero}>
+                <span><b>{t("Giro {0}", g.numero)}</b> <span className={g.numero === numMigliore ? "teleBest" : g.tipo === "nonvalido" ? "teleNo" : "nn"}>
+                  {g.numero === numMigliore ? t("migliore") : tr(TIPI_GIRO[g.tipo] || g.tipo)}</span></span>
+                <span className="mn">{fmtGiro(g.tempo)}</span>
+                <span className="mn nn">{g.tipo === "valido" && migliore && g.tempo != null && g.numero !== numMigliore ? `+${num1(g.tempo - migliore.tempo)}` : ""}</span>
+                <span className="nn">{g.incidenti ? `${g.incidenti}x` : ""}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <div style={{ height: 40 }} />
+    </>
+  );
+}
+
 function Telemetria({ perCoach = false, allievi = anyOf([]) }) {
   const [chi, setChi] = useState(""); // "" = io
   const [sessioni, setSessioni] = useState(anyOf(null));
   const [aperta, setAperta] = useState("");
   const [errore, setErrore] = useState(anyOf(null));
+  const [dirette, setDirette] = useState(anyOf([]));
+  const [live, setLive] = useState(anyOf(null)); // { utente_id, nome }
+  useEffect(() => {
+    let vivo = true, timer: any = 0;
+    const giro = () => api("GET", "/api/tele/live").then((r) => vivo && setDirette(r.dirette || [])).catch(() => {})
+      .finally(() => { if (vivo) timer = setTimeout(giro, 10000); });
+    giro();
+    return () => { vivo = false; clearTimeout(timer); };
+  }, []);
   const carica = () => { setSessioni(null); api("GET", `/api/tele/sessioni${chi ? `?utente=${chi}` : ""}`).then((r) => setSessioni(r.sessioni)).catch((e) => { setErrore(e); setSessioni([]); }); };
   useEffect(() => { setAperta(""); carica(); }, [chi]);
   const nomeChi = allievi.find((a) => a.id === chi)?.nome;
   return (
     <div className="w colonna">
       <div className="paginaTesta"><h1 className="paginaTitolo">{t("Telemetria")}</h1><span className="paginaConta">{perCoach ? t("Le sessioni dei tuoi allievi, giro per giro") : t("Le tue sessioni di iRacing, giro per giro")}</span></div>
-      {aperta ? <DettaglioSessione id={aperta} indietro={(ricarica) => { setAperta(""); if (ricarica) carica(); }} /> : (
+      {live ? <TelemetriaLive utente={live.utente_id} nome={live.mia ? "" : live.nome} indietro={() => setLive(null)} /> : aperta ? <DettaglioSessione id={aperta} indietro={(ricarica) => { setAperta(""); if (ricarica) carica(); }} /> : (
         <>
           {perCoach && allievi.length > 0 && (
             <div className="filtriNote" style={{ marginBottom: 14 }}>
@@ -7675,6 +7862,13 @@ function Telemetria({ perCoach = false, allievi = anyOf([]) }) {
               {allievi.map((a) => <button key={a.id} data-on={chi === a.id ? "1" : "0"} onClick={() => setChi(a.id)}>{a.nome}</button>)}
             </div>
           )}
+          {dirette.map((x) => (
+            <button key={x.utente_id} className="teleInDiretta" onClick={() => setLive(x)}>
+              <i className="teleLivePt" />
+              <span><b>{x.mia ? t("Sei in diretta") : t("{0} è in diretta", x.nome)}</b><small>{[x.pista, x.auto].filter(Boolean).join(" · ")}</small></span>
+              <span className="teleGuarda">{t("Guarda")} →</span>
+            </button>
+          ))}
           {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
           <div className="stit"><span>{chi ? t("Sessioni di {0}", nomeChi || "") : t("Le tue sessioni")}</span><span>{sessioni ? tr(sessioni.length) : ""}</span></div>
           <div className="blocco">

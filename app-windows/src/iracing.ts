@@ -17,6 +17,9 @@ type Win = {
   chiudi: (h: unknown) => boolean;
   registraMsg: (nome: string) => number;
   inviaNotifica: (hwnd: number, msg: number, w: number, l: number) => boolean;
+  mappa: (h: unknown, accesso: number, alto: number, basso: number, quanti: number) => number | bigint;
+  smappa: (base: number | bigint) => boolean;
+  copia: (dest: Uint8Array, sorgente: number, quanti: number) => void;
 };
 let win: Win | null | undefined;
 
@@ -32,6 +35,10 @@ function carica(): Win | null {
       chiudi: k32.func("bool __stdcall CloseHandle(void* hObject)"),
       registraMsg: u32.func("uint32 __stdcall RegisterWindowMessageW(str16 lpString)"),
       inviaNotifica: u32.func("bool __stdcall SendNotifyMessageW(uintptr hWnd, uint32 Msg, uintptr wParam, intptr lParam)"),
+      // per la diretta: la memoria si legge copiandola in un Buffer (Electron non permette viste dirette)
+      mappa: k32.func("uintptr __stdcall MapViewOfFile(void* hFileMappingObject, uint32 dwDesiredAccess, uint32 dwFileOffsetHigh, uint32 dwFileOffsetLow, uintptr dwNumberOfBytesToMap)"),
+      smappa: k32.func("bool __stdcall UnmapViewOfFile(uintptr lpBaseAddress)"),
+      copia: k32.func("void __stdcall RtlMoveMemory(_Out_ void *Destination, uintptr Source, uintptr Length)"),
     };
   } catch {
     win = null;
@@ -55,4 +62,24 @@ export function accendiRegistrazione(): boolean {
   const msg = w.registraMsg("IRSDK_BROADCASTMSG");
   if (!msg) return false;
   return w.inviaNotifica(HWND_BROADCAST, msg, BROADCAST_TELEM | (TELEM_START << 16), 0);
+}
+
+/* La memoria condivisa di iRacing in sola lettura, per la diretta.
+   null se iRacing non è aperto. */
+export function apriMemoria(): import("./live.js").Sorgente | null {
+  const w = carica(); if (!w) return null;
+  const h = w.apri(FILE_MAP_READ, false, MEMORIA);
+  if (!h) return null;
+  const base = w.mappa(h, FILE_MAP_READ, 0, 0, 0);
+  if (!base) { w.chiudi(h); return null; }
+  const b = Number(base);
+  return {
+    leggi(pos, lung) {
+      if (pos < 0 || lung <= 0 || lung > 8 << 20) return null;
+      const out = new Uint8Array(lung);
+      w.copia(out, b + pos, lung);
+      return out;
+    },
+    chiudi() { w.smappa(base); w.chiudi(h); },
+  };
 }

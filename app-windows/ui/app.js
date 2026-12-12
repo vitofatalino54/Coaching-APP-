@@ -11,8 +11,9 @@ function mostra(v) {
   if (!v.collegata) { setTimeout(() => $("codice").focus(), 50); return; }
   $("chi").textContent = `Collegata all'account di ${v.nome}`;
   const attesa = v.file.filter((f) => f.esito === "in_attesa").length;
-  $("pt").className = "pt" + (attesa ? " att" : v.iracing ? "" : " no");
-  $("cosa").textContent = attesa ? `${attesa === 1 ? "Una sessione" : attesa + " sessioni"} da inviare: l'app riprova da sola.`
+  $("pt").className = "pt" + (v.diretta ? " live" : attesa ? " att" : v.iracing ? "" : " no");
+  $("cosa").textContent = v.diretta ? "In diretta: i tuoi dati arrivano sul sito ogni secondo. Aprilo dall'iPad o dal telefono per guardarli mentre guidi."
+    : attesa ? `${attesa === 1 ? "Una sessione" : attesa + " sessioni"} da inviare: l'app riprova da sola.`
     : v.iracing ? "iRacing è aperto: la registrazione dei giri è accesa. A fine sessione la invio da sola."
     : "In attesa di iRacing. Quando guidi, registro i giri e li invio da sola a fine sessione.";
   $("avvisoCartella").hidden = !v.cartellaMancante;

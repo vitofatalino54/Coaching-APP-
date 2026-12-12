@@ -7,7 +7,8 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { API_PREDEFINITA, creaApi, ErroreApi } from "./api.js";
-import { accendiRegistrazione, iracingAttivo } from "./iracing.js";
+import { accendiRegistrazione, apriMemoria, iracingAttivo } from "./iracing.js";
+import { creaLive, OGNI_INVIO_MS, OGNI_LETTURA_MS } from "./live.js";
 import { creaMotore, statoVuoto, type Ambiente, type Stato } from "./motore.js";
 
 const SITO = "https://cordaracingacademy.com";
@@ -41,12 +42,16 @@ const ambienteApp: Ambiente = {
   cambiato: () => aggiorna(),
 };
 const motore = creaMotore(ambienteApp);
+const live = creaLive({
+  apri: apriMemoria, invia: (p) => api.live(p), collegata: () => !!stato.token,
+  log: (s: string) => console.log(s), cambiato: () => aggiorna(),
+});
 
 function vista() {
   const file = Object.values(stato.file).sort((a, b) => b.modificato - a.modificato).slice(0, 20);
   return {
     collegata: !!stato.token, nome: stato.nome, versione: app.getVersion(), cartella: cartella(),
-    cartellaMancante: motore.cartellaMancante(), iracing: iracingAttivo(),
+    cartellaMancante: motore.cartellaMancante(), iracing: iracingAttivo(), diretta: live.attiva(),
     file: file.map((f) => ({ nome: f.nome, esito: f.esito, pista: f.pista, auto: f.auto, giri: f.giri, errore: f.errore, quando: f.inviatoIl ?? f.modificato })),
   };
 }
@@ -105,4 +110,7 @@ app.whenReady().then(async () => {
   const ciclo = async () => { await motore.giro().catch((e) => console.error(e)); aggiorna(); };
   void ciclo();
   setInterval(ciclo, OGNI_MS);
+  // diretta: lettura 20 volte al secondo, invio ogni secondo
+  setInterval(() => { try { live.passo(); } catch (e) { console.error(e); } }, OGNI_LETTURA_MS);
+  setInterval(() => { void live.invia(); }, OGNI_INVIO_MS);
 });

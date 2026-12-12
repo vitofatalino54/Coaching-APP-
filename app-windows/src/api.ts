@@ -36,11 +36,18 @@ export function creaApi(base: string, token: () => string | null, attesaMs = 90_
       clearTimeout(t);
     }
   }
+  const chiamaBreve = async (metodo: string, percorso: string, corpo: unknown) => {
+    const breve = creaApi(base, token, 8000);
+    return breve.chiama<{ ok: boolean }>(metodo, percorso, corpo);
+  };
   return {
+    chiama,
     collega: (codice: string, nome: string, versione: string) =>
       chiama<{ token: string; nome: string }>("POST", "/api/tele/app/collega", { codice, nome, versione }),
     io: () => chiama<{ nome: string }>("GET", "/api/tele/app/io"),
     inviaSessione: (s: unknown) => chiama<{ id: string; stato: string; caricamenti: Caricamento[]; tipo: string }>("POST", "/api/tele/app/sessioni", s),
+    /* diretta: un pacchetto al secondo, attesa breve */
+    live: (p: unknown) => chiamaBreve("POST", "/api/tele/app/live", p),
     fatto: (id: string) => chiama<{ pronta: boolean; mancanti: number[] }>("POST", `/api/tele/app/sessioni/${id}/fatto`),
     /* caricamento diretto sull'archivio, con l'indirizzo firmato dal server */
     async carica(url: string, dati: Uint8Array, tipo: string) {
