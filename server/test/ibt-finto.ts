@@ -82,8 +82,9 @@ export function file(st = simula()) {
     { nome: "SessionTime", tipo: 5, f: (r) => 100 + r / HZ },
     { nome: "IsOnTrack", tipo: 1, f: () => 1 },
     { nome: "OnPitRoad", tipo: 1, f: (r) => +st[r]!.box },
-    { nome: "PlayerTrackSurface", tipo: 2, f: (r) => st[r]!.box ? 1 : st[r]!.giro === 3 && st[r]!.d > 1490 && st[r]!.d < 1500 ? 0 : 3 },
-    { nome: "PlayerCarMyIncidentCount", tipo: 2, f: () => 0 },
+    // giro 2: ruote sul cordolo esterno senza incidente (resta valido); giro 3: fuori pista con 1x
+    { nome: "PlayerTrackSurface", tipo: 2, f: (r) => st[r]!.box ? 1 : (st[r]!.giro === 3 || st[r]!.giro === 2) && st[r]!.d > 1490 && st[r]!.d < 1500 ? 0 : 3 },
+    { nome: "PlayerCarMyIncidentCount", tipo: 2, f: (r) => st[r]!.giro > 3 || (st[r]!.giro === 3 && st[r]!.d >= 1500) ? 1 : 0 },
     { nome: "LapDist", tipo: 4, f: (r) => st[r]!.d },
     { nome: "LapDistPct", tipo: 4, f: (r) => st[r]!.d / L },
     { nome: "Speed", tipo: 4, f: (r) => st[r]!.v },

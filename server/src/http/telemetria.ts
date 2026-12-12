@@ -202,9 +202,9 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
       if (usato.rows[0].b + nuovo > SPAZIO_UTENTE)
         throw err.regola("spazio_telemetria_esaurito", "Lo spazio per la telemetria è pieno.", "Sul sito elimina le sessioni vecchie che non ti servono più.");
       const r = await tx.query(
-        `insert into tele_sessione (utente_id, dispositivo_id, impronta, pista, pista_id, lunghezza_m, auto, auto_id, tipo, gommatura, iniziata_il)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id`,
-        [d.utente_id, d.id, s.impronta, s.pista, s.pistaId, s.lunghezzaM, s.auto, s.autoId, s.tipo, s.gommatura, s.inizio]);
+        `insert into tele_sessione (utente_id, dispositivo_id, impronta, pista, pista_id, lunghezza_m, auto, auto_id, tipo, gommatura, iniziata_il, creata_il)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning id`,
+        [d.utente_id, d.id, s.impronta, s.pista, s.pistaId, s.lunghezzaM, s.auto, s.autoId, s.tipo, s.gommatura, s.inizio, a.adesso()]);
       const id = r.rows[0].id as string;
       const giri = [];
       for (const g of s.giri) {

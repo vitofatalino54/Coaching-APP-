@@ -120,7 +120,9 @@ export function dividiGiri(f: Ibt): Sessione {
       const aiBox = (i: number) => !!box?.[i] || (!!sup && (sup[i] === 1 || sup[i] === 2));
       let partitoBox = false; if (!x.traguardo) for (let i = x.r; i < Math.min(fino, x.r + 5 * f.frequenza); i++) if (aiBox(i)) { partitoBox = true; break; }
       const finitoBox = !!box?.[fino - 1] && !y.traguardo;
-      let tipo: TipoGiro = completo ? (fuori > 0 || incidenti > 0 ? "nonvalido" : "valido") : "incompleto";
+      // non valido solo con un incidente, come fa iRacing in qualifica: le ruote
+      // sull'erba sintetica in uscita di curva (per esempio alle Lesmo) non contano
+      let tipo: TipoGiro = completo ? (incidenti > 0 ? "nonvalido" : "valido") : "incompleto";
       if (partitoBox && y.traguardo) tipo = "uscita";
       else if (x.traguardo && finitoBox) tipo = "rientro";
       else if (completo && box) { for (let i = x.r; i < fino; i++) if (box[i]) { tipo = "rientro"; break; } }

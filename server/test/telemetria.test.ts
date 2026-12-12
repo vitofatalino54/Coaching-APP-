@@ -54,6 +54,9 @@ describe("sessione e giri", () => {
     expect(t).toBeGreaterThan(53.3); expect(t).toBeLessThan(53.7); // 50 s a 60 m/s più circa 3,5 s persi in curva
     expect(s.giri[2]!.tempo).toBeCloseTo(t, 1);
     expect(s.giri[3]!.fuoriPista).toBeGreaterThan(0);
+    expect(s.giri[3]!.incidenti).toBe(1);
+    expect(s.giri[2]!.fuoriPista).toBeGreaterThan(0); // fuori senza incidente: resta valido
+    expect(s.giri[2]!.incidenti).toBe(0);
     expect(s.giri[0]!.daM).toBe(300);
   });
 
