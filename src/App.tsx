@@ -1860,7 +1860,10 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .teleValRif{fill:var(--grigio)}
 .teleValPtSel{fill:var(--cSel,var(--viola))}
 .teleValPtRif{fill:var(--cRif,var(--grigio))}
-.teleAsse{stroke:var(--bordoTenue);stroke-width:1}
+.teleAsse{stroke:var(--bordoForte);stroke-width:1}
+.teleFondo{fill:rgba(233,235,238,.025)}
+.teleGriglia{stroke:rgba(233,235,238,.09);stroke-width:1}
+.teleScala{fill:var(--grigio2);font-size:11px;font-variant-numeric:tabular-nums}
 .teleZero{stroke:var(--bordoForte);stroke-width:1;stroke-dasharray:3 3}
 .teleSel{fill:none;stroke:var(--cSel,var(--viola));stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .teleRif{fill:none;stroke:var(--cRif,var(--grigio));stroke-width:1.5;stroke-linejoin:round;opacity:.85}
@@ -7479,13 +7482,24 @@ function useLarghezza() {
 }
 
 const TRACCE = [
-  { k: "delta", nome: "Delta (s)", h: 80, solo: "confronto" },
-  { k: "v", nome: "Velocità (km/h)", h: 150 },
-  { k: "gas", nome: "Gas (%)", h: 70, min: 0, max: 100 },
-  { k: "freno", nome: "Freno (%)", h: 70, min: 0, max: 100 },
-  { k: "marcia", nome: "Marcia", h: 56 },
-  { k: "sterzo", nome: "Sterzo (°)", h: 80 },
+  { k: "delta", nome: "Delta (s)", h: 120, solo: "confronto" },
+  { k: "v", nome: "Velocità (km/h)", h: 210 },
+  { k: "gas", nome: "Gas (%)", h: 110, min: 0, max: 100 },
+  { k: "freno", nome: "Freno (%)", h: 110, min: 0, max: 100 },
+  { k: "marcia", nome: "Marcia", h: 90 },
+  { k: "sterzo", nome: "Sterzo (°)", h: 120 },
 ];
+// passo "tondo" della scala (1, 2, 2,5, 5 × 10ⁿ) per avere circa n righe
+const passoTondo = (ampiezza, n) => {
+  const grezzo = ampiezza / Math.max(1, n), mag = Math.pow(10, Math.floor(Math.log10(grezzo || 1)));
+  const f = grezzo / mag;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+};
+const fmtScala = (k, v, passo) => {
+  const n = k === "delta" ? (passo < .01 ? 3 : passo < .1 ? 2 : 1) : passo < 1 ? 1 : 0;
+  const s = Math.abs(v) < 1e-9 ? "0" : Math.abs(v).toLocaleString(locale(), { minimumFractionDigits: n, maximumFractionDigits: n });
+  return (v < -1e-9 ? "−" : v > 1e-9 && k === "delta" ? "+" : "") + s;
+};
 const fmtV = (k, v) => k === "delta" ? `${segno(v)} s` : k === "marcia" ? (v === 0 ? "N" : v < 0 ? "R" : String(v))
   : k === "v" ? `${Math.round(v)} km/h` : k === "sterzo" ? `${Math.round(v) < 0 ? "−" : ""}${Math.abs(Math.round(v))}°` : `${Math.round(v)}%`;
 
@@ -7508,7 +7522,7 @@ function Tracce({ sel, rif, da, a, cursore, setCursore, curve, base, onZoom = an
     misura(); window.addEventListener("resize", misura);
     return () => window.removeEventListener("resize", misura);
   }, [riempi, !!rif]);
-  const SX = 8, DX = 8, L = Math.max(10, W - SX - DX), TESTA = 24, GAP = 10, PIEDE = 22;
+  const SX = 48, DX = 8, L = Math.max(10, W - SX - DX), TESTA = 32, GAP = 12, PIEDE = 22;
   const x = (m) => SX + ((m - da) / (a - da || 1)) * L;
   const traccie = TRACCE.filter((tc) => tc.solo !== "confronto" || rif);
   const hBase = traccie.reduce((s, tc) => s + tc.h, 0), fisso = traccie.length * (TESTA + GAP) + PIEDE;
@@ -7526,14 +7540,27 @@ function Tracce({ sel, rif, da, a, cursore, setCursore, curve, base, onZoom = an
     const s1 = serie(sel, tc.k), s2 = rif && tc.k !== "delta" ? serie(rif, tc.k) : null;
     const tutti = [...s1, ...(s2 || [])].map((p) => p[1]);
     let mn = tc.min ?? Math.min(...tutti), mx = tc.max ?? Math.max(...tutti);
-    if (tc.k === "delta") { const e = Math.max(.05, Math.abs(mn), Math.abs(mx)); mn = -e; mx = e; }
-    if (tc.k === "sterzo") { const e = Math.max(10, Math.abs(mn), Math.abs(mx)); mn = -e; mx = e; }
-    if (tc.k === "v" || tc.k === "marcia") { const r = (mx - mn) * .06; mn -= r; mx += r; }
+    const h = Math.round(tc.h * scala);
+    // righe della scala: circa una ogni 28 px, con valori tondi
+    const nRighe = Math.max(2, Math.min(10, Math.floor(h / 28)));
+    let passo;
+    if (tc.k === "delta" || tc.k === "sterzo") {
+      const e0 = Math.max(tc.k === "delta" ? .05 : 10, Math.abs(mn), Math.abs(mx));
+      passo = passoTondo(2 * e0, nRighe); const e = Math.ceil(e0 / passo - 1e-9) * passo; mn = -e; mx = e;
+    } else if (tc.k === "marcia") {
+      mn = Math.min(0, mn); mx = Math.max(mn + 1, mx); passo = Math.max(1, Math.ceil((mx - mn) / nRighe));
+      mn -= .3; mx += .3;
+    } else if (tc.k === "v") {
+      passo = passoTondo(Math.max(10, mx - mn), nRighe);
+      mn = Math.max(0, Math.floor(mn / passo) * passo); mx = Math.ceil(mx / passo) * passo;
+    } else passo = passoTondo(mx - mn, nRighe);
     if (mx - mn < 1e-6) mx = mn + 1;
-    const top = y0 + TESTA, h = Math.round(tc.h * scala);
+    const scalaV = anyOf([]);
+    for (let v = Math.ceil(mn / passo - 1e-9) * passo; v <= mx + 1e-9; v += passo) scalaV.push(Math.abs(v) < 1e-9 ? 0 : v);
+    const top = y0 + TESTA;
     const y = (v) => top + h - ((v - mn) / (mx - mn)) * h;
     const path = (s) => s.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join("");
-    const p = { tc, top, h, y, mn, mx, d1: path(s1), d2: s2 ? path(s2) : "" };
+    const p = { tc, top, h, y, mn, mx, passo, scalaV, d1: path(s1), d2: s2 ? path(s2) : "" };
     y0 = top + h + GAP;
     return p;
   });
@@ -7575,7 +7602,7 @@ function Tracce({ sel, rif, da, a, cursore, setCursore, curve, base, onZoom = an
           })}
           {pannelli.map((p) => (
             <g key={p.tc.k}>
-              <text x={SX} y={p.top - 7} className="teleEt">{tr(p.tc.nome)}</text>
+              <text x={2} y={p.top - 8} className="teleEt">{tr(p.tc.nome)}</text>
               {cx != null && (
                 <text x={W - DX} y={p.top - 7} textAnchor="end" className="teleVal">
                   {p.tc.k === "delta" ? fmtV("delta", tempoA(sel, cursore) - tempoA(rif, cursore)) : <>
@@ -7584,8 +7611,14 @@ function Tracce({ sel, rif, da, a, cursore, setCursore, curve, base, onZoom = an
                   </>}
                 </text>
               )}
-              <line x1={SX} x2={W - DX} y1={p.top + p.h} y2={p.top + p.h} className="teleAsse" />
-              {(p.tc.k === "delta" || p.tc.k === "sterzo") && <line x1={SX} x2={W - DX} y1={p.y(0)} y2={p.y(0)} className="teleZero" />}
+              <rect x={SX} y={p.top} width={L} height={p.h} className="teleFondo" />
+              {p.scalaV.map((v) => (
+                <g key={v}>
+                  <line x1={SX} x2={W - DX} y1={p.y(v)} y2={p.y(v)} className={v === 0 && (p.tc.k === "delta" || p.tc.k === "sterzo") ? "teleZero" : "teleGriglia"} />
+                  <text x={SX - 6} y={p.y(v) + 4} textAnchor="end" className="teleScala">{p.tc.k === "marcia" && v === 0 ? "N" : fmtScala(p.tc.k, v, p.passo)}</text>
+                </g>
+              ))}
+              <line x1={SX} x2={SX} y1={p.top} y2={p.top + p.h} className="teleAsse" />
               {p.d2 && <path d={p.d2} className="teleRif" />}
               <path d={p.d1} className={p.tc.k === "delta" ? "teleDelta" : "teleSel"} />
             </g>
