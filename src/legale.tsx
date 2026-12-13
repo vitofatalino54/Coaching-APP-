@@ -12,14 +12,15 @@
 import React from "react";
 import { linguaCorrente } from "./i18n";
 
-export const VERSIONE = "2026-12-10";
+export const VERSIONE = "2026-12-13";
 
 export const TITOLARE = {
-  nome: "[Nome e cognome o ragione sociale del titolare]",
-  sede: "[Indirizzo completo]",
-  piva: "[Partita IVA]",
+  nome: "Vito Fatalino",
+  sede: "Via Vincenzo Guerra 5/F, 70015 Noci (BA), Italia",
+  cf: "FTLVTI99H25F915Z",
+  piva: "", // vuota finché si lavora in prestazione occasionale: si mostra il codice fiscale
   email: "info@cordaracingacademy.com",
-  pec: "[PEC, se presente]",
+  pec: "", // vuota: nessuna PEC
 };
 
 const incompleto = () => Object.values(TITOLARE).some((v) => v.startsWith("["));
@@ -32,8 +33,8 @@ export const DOCUMENTI: ChiaveDoc[] = ["termini", "privacy", "rimborsi", "cookie
 type Doc = { titolo: string; breve: string; sezioni: Array<{ h: string; p: string[] }> };
 
 const T = TITOLARE;
-const chi = () => `${T.nome}, ${T.sede}, P.IVA ${T.piva}`;
-const who = () => `${T.nome}, ${T.sede}, VAT no. ${T.piva}`;
+const chi = () => `${T.nome}, ${T.sede}, ${T.piva ? `P.IVA ${T.piva}` : `codice fiscale ${T.cf}`}`;
+const who = () => `${T.nome}, ${T.sede}, ${T.piva ? `VAT no. ${T.piva}` : `Italian tax code ${T.cf}`}`;
 
 const IT = (): Record<ChiaveDoc, Doc> => ({
   termini: {
@@ -99,7 +100,7 @@ const IT = (): Record<ChiaveDoc, Doc> => ({
     breve: "Privacy",
     sezioni: [
       { h: "Titolare del trattamento", p: [
-        `Il titolare del trattamento è ${chi()}. Contatto: ${T.email}` + (T.pec.startsWith("[") ? "." : ` — PEC: ${T.pec}.`),
+        `Il titolare del trattamento è ${chi()}. Contatto: ${T.email}` + (!T.pec ? "." : ` — PEC: ${T.pec}.`),
         "Questa informativa spiega quali dati personali trattiamo quando usi CORDA Racing Academy, perché, e quali sono i tuoi diritti, ai sensi del Regolamento (UE) 2016/679 (GDPR).",
       ] },
       { h: "Quali dati trattiamo", p: [

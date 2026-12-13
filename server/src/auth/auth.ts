@@ -81,7 +81,7 @@ async function creaSessione(q: Q, utenteId: string) {
 
 /* Versione corrente dei documenti legali (data di pubblicazione). Va
    aggiornata insieme a src/legale.tsx quando i testi cambiano davvero. */
-export const TERMINI_VERSIONE = "2026-12-10";
+export const TERMINI_VERSIONE = "2026-12-13";
 
 export async function registra(db: Db, input: z.infer<typeof Registrazione>) {
   const password_hash = await hash(input.password, ARGON);

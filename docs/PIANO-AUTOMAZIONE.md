@@ -45,3 +45,4 @@ Ultimo aggiornamento: 9 dicembre 2026
 - Le contestazioni in cui il coach risponde: serve un giudizio.
 - Il passaggio di Stripe ai pagamenti veri: una volta sola, con calma.
 - La revisione legale dei testi: una volta sola, da un avvocato.
+- Dati del titolare nelle pagine legali: inseriti il 13/12/2026 (prestazione occasionale, quindi codice fiscale al posto della P.IVA). Quando si apre la partita IVA basta riempire `piva` in `TITOLARE` (`src/legale.tsx`) e aggiornare la versione dei Termini: una volta sola.
