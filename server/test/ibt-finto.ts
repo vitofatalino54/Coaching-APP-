@@ -108,6 +108,14 @@ export function file(st = simula()) {
     { nome: "Skies", tipo: 2, f: () => 1 },
     { nome: "TrackWetness", tipo: 2, f: () => 1 },
     { nome: "Precipitation", tipo: 4, f: () => 0 },
+    // gomme che si scaldano nel tempo (l'esterno più dell'interno) e altezza da terra fissa a 50 mm
+    ...["LF", "RF", "LR", "RR"].flatMap((w): Ch[] => [
+      { nome: `${w}tempL`, tipo: 4, f: (r: number) => 30 + 50 * r / n },
+      { nome: `${w}tempM`, tipo: 4, f: (r: number) => 31 + 50 * r / n },
+      { nome: `${w}tempR`, tipo: 4, f: (r: number) => 32 + 50 * r / n },
+      { nome: `${w}pressure`, tipo: 4, f: (r: number) => 160 + 20 * r / n },
+      { nome: `${w}rideHeight`, tipo: 4, f: () => .05 },
+    ]),
   ];
   return creaIbt(n, ch, YAML);
 }

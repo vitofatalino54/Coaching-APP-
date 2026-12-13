@@ -83,5 +83,12 @@ describe("sessione e giri", () => {
     expect(m(p.ingresso)).toBeGreaterThanOrEqual(1478); expect(m(p.ingresso)).toBeLessThanOrEqual(1482);
     expect(c.v[p.minima]).toBeCloseTo(90, 0);
     expect(m(p.uscita)).toBeGreaterThanOrEqual(1558); expect(m(p.uscita)).toBeLessThanOrEqual(1562);
+    // altezza da terra in mm e gomme a fine giro: più calde a fine giro che all'inizio, la massima è quella finale
+    expect(c.altezza![0]!.every((x) => x === 50)).toBe(true);
+    const r0 = c.gomme!.ruote[0]!;
+    expect(c.gomme!.ruote).toHaveLength(4);
+    expect(r0.t[2]).toBeGreaterThan(r0.t[0]);
+    expect(r0.tMax).toEqual(r0.t);
+    expect(r0.p).toBeGreaterThan(160); expect(r0.p).toBeLessThan(180);
   });
 });

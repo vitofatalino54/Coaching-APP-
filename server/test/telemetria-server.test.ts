@@ -191,7 +191,22 @@ describe("chi vede la telemetria", () => {
     expect(r.status).toBe(200);
     expect(r.body.v).toEqual(giro.v);
     expect(r.body.freno).toEqual(giro.freno);
-    expect(r.body.rpm).toBeUndefined(); // solo i canali che il sito disegna
+    expect(r.body.rpm).toEqual(giro.rpm);
+    expect(r.body.gLon).toEqual(new Array(n).fill(0)); // canale che manca: zeri
+    expect(r.body.s0).toEqual(new Array(n).fill(0));
+    expect(r.body.h0).toBeUndefined(); // altezza da terra solo dai file dell'app 0.4.0
+    expect(r.body.gomme).toBeUndefined();
+    // file nuovo: sospensioni, altezza e gomme
+    const ruota = { t: [80, 85, 82], tMax: [90, 95, 92], p: 170, pMax: 175 };
+    arch.oggetti.set(chiave, { tipo: "application/gzip", dati: gzipSync(JSON.stringify({ ...giro,
+      sosp: [0, 1, 2, 3].map((k) => new Array(n).fill(40 + k)), altezza: [0, 1, 2, 3].map(() => new Array(n).fill(55)),
+      gomme: { ruote: [ruota, ruota, ruota, { ...ruota, p: "x" }] } })) });
+    const r2 = await s.P("GET", `/api/tele/sessioni/${id}/giri/2`);
+    expect(r2.body.s3).toEqual(new Array(n).fill(43));
+    expect(r2.body.h1).toEqual(new Array(n).fill(55));
+    expect(r2.body.gomme).toBeUndefined(); // una ruota con un valore non valido: niente gomme
+    arch.oggetti.set(chiave, { tipo: "application/gzip", dati: gzipSync(JSON.stringify({ ...giro, gomme: { ruote: [ruota, ruota, ruota, ruota] } })) });
+    expect((await s.P("GET", `/api/tele/sessioni/${id}/giri/2`)).body.gomme.ruote[3]).toEqual(ruota);
     expect((await altro.P("GET", `/api/tele/sessioni/${id}/giri/2`)).status).toBe(404);
     expect((await s.P("GET", `/api/tele/sessioni/${id}/giri/9`)).status).toBe(404);
     // un file rovinato dà un messaggio che dice cosa fare

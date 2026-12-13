@@ -172,15 +172,25 @@ export type Campioni = {
   lat: number[]; lon: number[]; rotta: number[];
   gLat: number[]; gLon: number[]; imbardata: number[];
   sosp: [number[], number[], number[], number[]]; // mm: ant. sx, ant. dx, post. sx, post. dx
+  altezza?: [number[], number[], number[], number[]]; // altezza da terra in mm, stesso ordine (app 0.4.0)
+  gomme?: Gomme;                                       // riassunto delle gomme nel giro (app 0.4.0)
   abs: number[]; fuori: number[];
 };
+
+/* Gomme nel giro, ruota per ruota (ant. sx, ant. dx, post. sx, post. dx):
+   temperatura della superficie interno/centro/esterno a fine giro e la
+   massima nel giro (°C), pressione a fine giro e massima (kPa). Nel file
+   .ibt iRacing le scrive in continuo; nella diretta non ci sono. */
+export type Gomme = { ruote: { t: [number, number, number]; tMax: [number, number, number]; p: number; pMax: number }[] };
+const RUOTE = ["LF", "RF", "LR", "RR"] as const;
 
 export function campiona(f: Ibt, g: Giro, passo = 2): Campioni {
   const dist = f.serie("LapDist")!, t = f.serie("SessionTime")!;
   const c = (n: string) => f.serie(n);
   const S = { v: c("Speed"), gas: c("Throttle"), freno: c("Brake"), marcia: c("Gear"), rpm: c("RPM"), sterzo: c("SteeringWheelAngle"),
     lat: c("Lat"), lon: c("Lon"), rotta: c("YawNorth"), gLat: c("LatAccel"), gLon: c("LongAccel"), imb: c("YawRate"),
-    s0: c("LFshockDefl"), s1: c("RFshockDefl"), s2: c("LRshockDefl"), s3: c("RRshockDefl"), abs: c("BrakeABSactive"), sup: c("PlayerTrackSurface") };
+    s0: c("LFshockDefl"), s1: c("RFshockDefl"), s2: c("LRshockDefl"), s3: c("RRshockDefl"), abs: c("BrakeABSactive"), sup: c("PlayerTrackSurface"),
+    h: RUOTE.map((r) => c(`${r}rideHeight`)) };
   // distanza progressiva nel giro: LapDist riparte da 0 al traguardo e può oscillare di poco
   const righe: number[] = [], metri: number[] = [];
   let ult = -Infinity;
@@ -197,6 +207,10 @@ export function campiona(f: Ibt, g: Giro, passo = 2): Campioni {
   const o: Campioni = { passo, m: [], t: [], v: [], gas: [], freno: [], marcia: [], rpm: [], sterzo: [], lat: [], lon: [], rotta: [],
     gLat: [], gLon: [], imbardata: [], sosp: [[], [], [], []], abs: [], fuori: [] };
   if (righe.length < 2) return o;
+  const conAltezza = S.h.every(Boolean);
+  if (conAltezza) o.altezza = [[], [], [], []];
+  const gm = gommeNelGiro(f, g);
+  if (gm) o.gomme = gm;
   let t0 = t[g.da]!;
   if (metri[0]! < 0) { const q = -metri[0]! / (metri[1]! - metri[0]!); t0 = t[righe[0]!]! + q * (t[righe[1]!]! - t[righe[0]!]!); }
   let j = 0;
@@ -214,9 +228,26 @@ export function campiona(f: Ibt, g: Giro, passo = 2): Campioni {
     o.lat.push(arr(li(S.lat), 7)); o.lon.push(arr(li(S.lon), 7)); o.rotta.push(arr(gradi(ang(S.rotta)), 1));
     o.gLat.push(arr(li(S.gLat) / 9.81, 2)); o.gLon.push(arr(li(S.gLon) / 9.81, 2)); o.imbardata.push(arr(li(S.imb) * 180 / Math.PI, 1));
     [S.s0, S.s1, S.s2, S.s3].forEach((s, k) => o.sosp[k as 0]!.push(arr(li(s) * 1000, 1)));
+    if (o.altezza) S.h.forEach((s, k) => o.altezza![k as 0]!.push(arr(li(s) * 1000, 1)));
     o.abs.push(vi(S.abs) ? 1 : 0); o.fuori.push(vi(S.sup) === SUPERFICIE_FUORI ? 1 : 0);
   }
   return o;
+}
+
+/* Gomme: valori a fine giro e massimi nel giro. null se il file non le ha. */
+export function gommeNelGiro(f: Ibt, g: Giro): Gomme | null {
+  const ruote: Gomme["ruote"] = [];
+  for (const r of RUOTE) {
+    const tl = f.serie(`${r}tempL`), tm = f.serie(`${r}tempM`), tr = f.serie(`${r}tempR`), p = f.serie(`${r}pressure`);
+    if (!tl || !tm || !tr || !p) return null;
+    const tMax: [number, number, number] = [-Infinity, -Infinity, -Infinity]; let pMax = -Infinity;
+    for (let i = g.da; i <= g.a; i++) {
+      tMax[0] = Math.max(tMax[0], tl[i]!); tMax[1] = Math.max(tMax[1], tm[i]!); tMax[2] = Math.max(tMax[2], tr[i]!); pMax = Math.max(pMax, p[i]!);
+    }
+    const u = g.a;
+    ruote.push({ t: [arr(tl[u]!, 1), arr(tm[u]!, 1), arr(tr[u]!, 1)], tMax: [arr(tMax[0], 1), arr(tMax[1], 1), arr(tMax[2], 1)], p: arr(p[u]!, 1), pMax: arr(pMax, 1) });
+  }
+  return ruote.every((x) => [...x.t, ...x.tMax, x.p, x.pMax].every(Number.isFinite)) ? { ruote } : null;
 }
 
 /* Vento nel tratto: positivo = contro, negativo = a favore (km/h). */

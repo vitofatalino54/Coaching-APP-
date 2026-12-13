@@ -104,19 +104,25 @@ const giroPubblico = (g: any, url?: string) => ({
   pronto: g.pronto, ...(url ? { url } : {}),
 });
 
-/* Canali che il sito disegna; il file del giro ne contiene di più. */
-const CANALI = ["m", "t", "v", "gas", "freno", "marcia", "sterzo", "lat", "lon", "abs", "fuori"] as const;
-export type CampioniSito = { passo: number } & Record<(typeof CANALI)[number], number[]>;
+/* Canali che il sito disegna. Sospensioni e altezza da terra arrivano come
+   s0…s3 e h0…h3 (ant. sx, ant. dx, post. sx, post. dx). Un canale che manca
+   (file di un'app vecchia) torna pieno di zeri; h0…h3 e gomme mancano del tutto. */
+const CANALI = ["m", "t", "v", "gas", "freno", "marcia", "rpm", "sterzo", "lat", "lon", "gLat", "gLon", "imbardata", "abs", "fuori"] as const;
+export type CampioniSito = { passo: number; gomme?: unknown } & Record<string, number[]>;
+const numeri = (a: unknown, n: number): a is number[] => Array.isArray(a) && a.length === n && a.every((v) => typeof v === "number" && Number.isFinite(v));
 export function campioniDa(z0: Uint8Array): CampioniSito | null {
   try {
     const j = JSON.parse(gunzipSync(z0, { maxOutputLength: 40 * MB }).toString("utf8"));
     const n = Array.isArray(j?.m) ? j.m.length : 0;
     if (n < 2 || n > 100000 || !(j.passo > 0)) return null;
     const o: any = { passo: Number(j.passo) };
-    for (const k of CANALI) {
-      const a = j[k];
-      o[k] = Array.isArray(a) && a.length === n && a.every((v: unknown) => typeof v === "number" && Number.isFinite(v)) ? a : new Array(n).fill(0);
-    }
+    for (const k of CANALI) o[k] = numeri(j[k], n) ? j[k] : new Array(n).fill(0);
+    for (let k = 0; k < 4; k++) o[`s${k}`] = numeri(j.sosp?.[k], n) ? j.sosp[k] : new Array(n).fill(0);
+    if (Array.isArray(j.altezza) && [0, 1, 2, 3].every((k) => numeri(j.altezza[k], n))) for (let k = 0; k < 4; k++) o[`h${k}`] = j.altezza[k];
+    const r = j.gomme?.ruote;
+    const tre = (x: unknown) => Array.isArray(x) && x.length === 3 && x.every((v) => typeof v === "number" && Number.isFinite(v));
+    if (Array.isArray(r) && r.length === 4 && r.every((x: any) => tre(x?.t) && tre(x?.tMax) && Number.isFinite(x?.p) && Number.isFinite(x?.pMax)))
+      o.gomme = { ruote: r.map((x: any) => ({ t: x.t, tMax: x.tMax, p: x.p, pMax: x.pMax })) };
     if (o.m.some((v: number, i: number) => i > 0 && v <= o.m[i - 1])) return null;
     return o;
   } catch { return null; }

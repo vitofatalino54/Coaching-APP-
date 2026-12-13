@@ -1916,6 +1916,49 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .teleMicroTab tbody tr{cursor:pointer}
 .teleMicroTab tbody tr:hover,.teleMicroTab tr[data-su="1"]{background:rgba(233,235,238,.05)}
 .teleMicroTab td[data-best="1"]{color:var(--viola);font-weight:700}
+.teleSchede{display:flex;gap:0;margin:14px 0 4px;border-bottom:1px solid var(--bordo)}
+.teleSchede button{flex:0 0 auto;padding:10px 18px;min-height:44px;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--grigio);font:inherit;font-weight:600;cursor:pointer}
+.teleSchede button[data-on="1"]{color:var(--bianco);border-bottom-color:var(--cSel,var(--viola))}
+@media (max-width:520px){.teleSchede button{flex:1 1 0;padding:10px 6px}}
+.teleGuidaBox{margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--bordoTenue)}
+.teleGuidaBox h3{margin:0 0 4px;font-size:16px}
+.teleGuidaBox > .nota{margin-top:0}
+.teleCerchio{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.teleGrigliaForte{stroke:rgba(233,235,238,.2)}
+.telePuntoSel{fill:var(--cSel,var(--viola));opacity:.45}
+.telePuntoRif{fill:var(--cRif,var(--grigio));opacity:.35}
+.telePiccoSel{fill:var(--cSel,var(--viola));stroke:var(--nero2);stroke-width:2}
+.telePiccoRif{fill:var(--cRif,var(--grigio));stroke:var(--nero2);stroke-width:2}
+.teleMini{border-collapse:collapse;font-size:14px;flex:1 1 220px;max-width:520px;min-width:0}
+@media (max-width:520px){.teleMini{font-size:13px}.teleMini th,.teleMini td{padding:7px 5px}.teleMini .teleTrSel,.teleMini .teleTrRif{width:10px;margin-right:4px}}
+.teleMini th,.teleMini td{padding:7px 10px;border-bottom:1px solid var(--bordoTenue);text-align:right;white-space:nowrap}
+.teleMini th:first-child{text-align:left;font-weight:500;color:var(--grigio)}
+.teleMini thead th{color:var(--grigio2);font-weight:500;font-size:12.5px}
+.teleFrenate{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.teleFrenata{background:var(--nero2);border:1px solid var(--bordoTenue);border-radius:4px;padding:8px 10px}
+.teleFrenataTesta{font-size:14px;margin-bottom:4px}
+.teleFrenataTesta .nn{color:var(--grigio2);font-size:12.5px}
+.teleFrenataDati{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--grigio)}
+.teleBarre{display:flex;flex-direction:column;gap:8px}
+.teleBarraRiga{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;font-size:13px}
+.teleBarraRiga > div{display:grid;grid-template-columns:1fr 34px;gap:2px 8px;align-items:center}
+.teleBarraRiga span{display:block;height:9px;border-radius:0 4px 4px 0;min-width:2px}
+.teleBarraRiga em{font-style:normal;color:var(--grigio);font-size:12px;text-align:right}
+.teleBarraSel{background:var(--cSel,var(--viola))}
+.teleBarraRif{background:var(--cRif,var(--grigio))}
+.teleLegenda{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--grigio)}
+.teleIdeale{stroke:var(--cSel,var(--viola));stroke-width:1;stroke-dasharray:5 4}
+.telePuntoGiro{fill:var(--grigio);stroke:var(--nero2);stroke-width:2}
+.telePuntoGiroNo{fill:var(--nero2);stroke:var(--grigio);stroke-width:1.5}
+.telePuntoGiro[data-mig="1"]{fill:var(--verde)}
+.teleGomme{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:620px}
+.teleGomma{background:var(--nero2);border:1px solid var(--bordoTenue);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.teleGomma > b{font-size:13.5px}
+.teleGomma small{color:var(--grigio2);font-size:12px}
+.teleGommaRiga{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.teleGommaT{display:flex;gap:2px}
+.teleGommaT span{width:38px;padding:6px 0;text-align:center;color:#fff;font-weight:700;font-size:13px;border-radius:3px;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+@media (max-width:520px){.teleGommaT span{width:30px;font-size:12px}.teleGomme{gap:8px}.teleGomma{padding:8px}}
 .teleCorto{display:none}
 @media (max-width:520px){
   .teleMicroTab th,.teleMicroTab td{padding:7px 4px;font-size:12.5px}
@@ -7530,6 +7573,7 @@ const TRACCE = [
   { k: "gas", nome: "Gas (%)", h: 110, min: 0, max: 100 },
   { k: "freno", nome: "Freno (%)", h: 110, min: 0, max: 100 },
   { k: "marcia", nome: "Marcia", h: 90 },
+  { k: "rpm", nome: "Giri motore (giri/min)", h: 90 },
   { k: "sterzo", nome: "Sterzo (°)", h: 120 },
 ];
 // passo "tondo" della scala (1, 2, 2,5, 5 × 10ⁿ) per avere circa n righe
@@ -7544,13 +7588,14 @@ const fmtScala = (k, v, passo) => {
   return (v < -1e-9 ? "−" : v > 1e-9 && k === "delta" ? "+" : "") + s;
 };
 const fmtV = (k, v) => k === "delta" ? `${segno(v)} s` : k === "marcia" ? (v === 0 ? "N" : v < 0 ? "R" : String(v))
-  : k === "v" ? `${Math.round(v)} km/h` : k === "sterzo" ? `${Math.round(v) < 0 ? "−" : ""}${Math.abs(Math.round(v))}°` : `${Math.round(v)}%`;
+  : k === "v" ? `${Math.round(v)} km/h` : k === "sterzo" ? `${Math.round(v) < 0 ? "−" : ""}${Math.abs(Math.round(v))}°`
+  : k === "rpm" ? Math.round(v).toLocaleString(locale()) : /^[sh][0-3]$/.test(k) ? `${num1(v)} mm` : `${Math.round(v)}%`;
 
 // Tracce del giro tra i metri da e a. Con il mouse: passare legge i valori,
 // trascinare seleziona un tratto da ingrandire. Col dito: toccare o trascinare
 // legge i valori; con «Seleziona tratto» attivo il trascinamento seleziona.
 // riempi: allunga le tracce in altezza fino al fondo della finestra (schermo intero).
-function Tracce({ sel, rif, da, a, cursore, setCursore, curve, base, onZoom = anyOf(null), seleziona = false, riempi = false }) {
+function Tracce({ sel, rif, da, a, cursore, setCursore, curve, base, onZoom = anyOf(null), seleziona = false, riempi = false, canali = TRACCE }) {
   const [ref, W] = useLarghezza();
   const [spazio, setSpazio] = useState(0);
   const [area, setArea] = useState(anyOf(null)); // [m0, m1] durante la selezione
@@ -7567,7 +7612,7 @@ function Tracce({ sel, rif, da, a, cursore, setCursore, curve, base, onZoom = an
   }, [riempi, !!rif]);
   const SX = 48, DX = 8, L = Math.max(10, W - SX - DX), TESTA = 32, GAP = 12, PIEDE = 22;
   const x = (m) => SX + ((m - da) / (a - da || 1)) * L;
-  const traccie = TRACCE.filter((tc) => tc.solo !== "confronto" || rif);
+  const traccie = canali.filter((tc) => (tc.solo !== "confronto" || rif) && (tc.k === "delta" || !Array.isArray(sel[tc.k]) || sel[tc.k].some((v) => v !== 0)));
   const hBase = traccie.reduce((s, tc) => s + tc.h, 0), fisso = traccie.length * (TESTA + GAP) + PIEDE;
   const scala = spazio > 0 ? Math.max(.7, Math.min(4, (spazio - fisso) / hBase)) : 1;
   // serie di un canale tra da e a, ridotta a circa un punto per pixel
@@ -7782,6 +7827,304 @@ function PuntiCurva({ c, sel, rif, base, etSel, etRif }) {
   );
 }
 
+/* ── Schede Guida e Assetto ─────────────────────────────────────────── */
+const SOSP = [
+  { k: "s0", nome: "Sospensione ant. sx (mm)", h: 90 }, { k: "s1", nome: "Sospensione ant. dx (mm)", h: 90 },
+  { k: "s2", nome: "Sospensione post. sx (mm)", h: 90 }, { k: "s3", nome: "Sospensione post. dx (mm)", h: 90 },
+];
+const ALTEZZA = [
+  { k: "h0", nome: "Altezza da terra ant. sx (mm)", h: 90 }, { k: "h1", nome: "Altezza da terra ant. dx (mm)", h: 90 },
+  { k: "h2", nome: "Altezza da terra post. sx (mm)", h: 90 }, { k: "h3", nome: "Altezza da terra post. dx (mm)", h: 90 },
+];
+const haDati = (g, k) => !!g && Array.isArray(g[k]) && g[k].some((v) => v !== 0);
+const gFmt = (x) => `${(Math.round(x * 100) / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} g`;
+const secFmt = (x) => `${x.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s`;
+
+// Cerchio dell'aderenza: ogni punto è un istante del tratto scelto.
+// In alto accelera, in basso frena, ai lati curva. Il bordo è il massimo raggiunto.
+function CerchioAderenza({ sel, rif, da, a, etSel, etRif }) {
+  const [ref, W] = useLarghezza();
+  const punti = (g) => {
+    if (!g) return [];
+    const i0 = idxA(g, da), i1 = idxA(g, a), salto = Math.max(1, Math.floor((i1 - i0) / 1500)), o = anyOf([]);
+    for (let i = i0; i <= i1; i += salto) o.push([g.gLat[i], g.gLon[i]]);
+    return o;
+  };
+  const ps = punti(sel), pr = punti(rif);
+  // valore "quasi massimo": scarta il 3% più alto (colpi dei cordoli, non aderenza vera)
+  const quasiMax = (v) => { if (!v.length) return 0; const o = [...v].sort((x, y) => x - y); return o[Math.floor((o.length - 1) * .97)]; };
+  // bordo: il raggio quasi massimo in 36 direzioni
+  const bordo = (p) => {
+    const r = Array.from({ length: 36 }, () => anyOf([0]).slice(1));
+    for (const [x, y] of p) { const k = Math.floor(((Math.atan2(y, x) + Math.PI) / (2 * Math.PI)) * 36) % 36; r[k].push(Math.hypot(x, y)); }
+    const q = r.map(quasiMax);
+    return q.map((v, k) => (q[(k + 35) % 36] + 2 * v + q[(k + 1) % 36]) / 4);
+  };
+  const bs = bordo(ps), br = rif ? bordo(pr) : null;
+  const gMax = Math.max(1, ...bs, ...(br || [0]));
+  const lim = Math.ceil(gMax * 2) / 2;
+  const S = Math.min(W, 460), c = S / 2, sc = (c - 26) / lim;
+  const P = (x, y) => [c + x * sc, c - y * sc];
+  const poli = (r) => r.map((v, k) => { const ang = (k + .5) / 36 * 2 * Math.PI - Math.PI; const [x, y] = P(Math.cos(ang) * v, Math.sin(ang) * v); return `${k ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`; }).join("") + "Z";
+  const stat = (p) => ({
+    lat: quasiMax(p.map((q) => Math.abs(q[0]))), fr: quasiMax(p.map((q) => -q[1])), acc: quasiMax(p.map((q) => q[1])),
+    curva: (() => { const x = p.filter((q) => Math.hypot(q[0], q[1]) > .5); return x.length ? x.reduce((s, q) => s + Math.hypot(q[0], q[1]), 0) / x.length : 0; })(),
+  });
+  const ss = stat(ps), sr = rif ? stat(pr) : null;
+  const righe = [["Massimo in curva", "lat"], ["Massimo in frenata", "fr"], ["Massimo in accelerazione", "acc"], ["Media quando lavora", "curva"]];
+  const cerchi = anyOf([0]).slice(1); for (let g = .5; g <= lim + 1e-9; g += .5) cerchi.push(g);
+  return (
+    <div className="teleGuidaBox">
+      <h3>{t("Cerchio dell'aderenza")}</h3>
+      <p className="nota">{t("Ogni punto è un istante del tratto scelto: in alto accelera, in basso frena, ai lati curva. La linea è il bordo: più è largo, più aderenza usa la guida. I colpi sui cordoli sono esclusi dai massimi.")}</p>
+      <div className="teleCerchio">
+        <div ref={ref} style={{ flex: "1 1 280px", minWidth: 0, maxWidth: 460 }}>
+          {W > 0 && (
+            <svg width={S} height={S} role="img" aria-label={t("Cerchio dell'aderenza")}>
+              {cerchi.map((g) => <circle key={g} cx={c} cy={c} r={g * sc} className={Math.abs(g % 1) < 1e-9 ? "teleGriglia teleGrigliaForte" : "teleGriglia"} fill="none" />)}
+              <line x1={c - lim * sc} x2={c + lim * sc} y1={c} y2={c} className="teleGriglia" />
+              <line x1={c} x2={c} y1={c - lim * sc} y2={c + lim * sc} className="teleGriglia" />
+              {cerchi.filter((g) => Math.abs(g % 1) < 1e-9).map((g) => <text key={g} x={c + g * sc * .71 + 4} y={c - g * sc * .71 - 4} className="teleScala">{`${g} g`}</text>)}
+              <text x={c} y={14} textAnchor="middle" className="teleEt">{t("Accelera")}</text>
+              <text x={c} y={S - 4} textAnchor="middle" className="teleEt">{t("Frena")}</text>
+              {pr.map((q, i) => { const [x, y] = P(q[0], q[1]); return <circle key={`r${i}`} cx={x} cy={y} r={1.4} className="telePuntoRif" />; })}
+              {ps.map((q, i) => { const [x, y] = P(q[0], q[1]); return <circle key={`s${i}`} cx={x} cy={y} r={1.4} className="telePuntoSel" />; })}
+              {br && <path d={poli(br)} className="teleRif" />}
+              <path d={poli(bs)} className="teleSel" />
+            </svg>
+          )}
+        </div>
+        <table className="teleMini">
+          <thead><tr><th /><th><i className="teleTrSel" />{etSel}</th>{sr && <th><i className="teleTrRif" />{etRif}</th>}</tr></thead>
+          <tbody>
+            {righe.map(([n, k]) => <tr key={k}><th>{t(n)}</th><td className="mn">{gFmt(ss[k])}</td>{sr && <td className="mn">{gFmt(sr[k])}</td>}</tr>)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// Forma della frenata in ogni curva: pressione sul pedale dal primo tocco del freno
+function FormaFrenata({ sel, rif, base, curve }) {
+  const forma = (g, c) => {
+    const cc = curvaSu(c, base, g), p = punti(g, cc);
+    if (p.frenata == null) return null;
+    const t0 = g.t[p.frenata], o = anyOf([]);
+    let picco = [0, 0];
+    for (let i = p.frenata; i <= cc.a && g.t[i] - t0 <= 4; i++) {
+      const x = g.t[i] - t0; o.push([x, g.freno[i]]);
+      if (g.freno[i] > picco[1]) picco = [x, g.freno[i]];
+      if (i > p.frenata + 5 && g.freno[i] < 1 && g.freno[i - 1] < 1) break;
+    }
+    return { o, picco, durata: o.length ? o[o.length - 1][0] : 0 };
+  };
+  const carte = curve.map((c) => ({ c, s: forma(sel, c), r: rif ? forma(rif, c) : null })).filter((x) => x.s || x.r);
+  if (!carte.length) return null;
+  const Wc = 240, Hc = 110, M = 6;
+  return (
+    <div className="teleGuidaBox">
+      <h3>{t("Forma della frenata")}</h3>
+      <p className="nota">{t("Pressione sul pedale dal momento in cui si comincia a frenare, curva per curva. Il pallino è il picco.")}</p>
+      <div className="teleFrenate">
+        {carte.map(({ c, s, r }) => {
+          const tMax = Math.max(1, s?.durata || 0, r?.durata || 0);
+          const X = (x) => M + (x / tMax) * (Wc - 2 * M), Y = (y) => Hc - M - (y / 100) * (Hc - 2 * M);
+          const path = (f) => f.o.map((q, i) => `${i ? "L" : "M"}${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join("");
+          return (
+            <div key={c.numero} className="teleFrenata">
+              <div className="teleFrenataTesta"><b>{etCurva(c)}</b>{c.nome ? <span className="nn"> {c.nome}</span> : null}</div>
+              <svg viewBox={`0 0 ${Wc} ${Hc}`} width="100%" role="img" aria-label={t("Forma della frenata")}>
+                {[0, 50, 100].map((y) => <line key={y} x1={M} x2={Wc - M} y1={Y(y)} y2={Y(y)} className="teleGriglia" />)}
+                {r && <path d={path(r)} className="teleRif" />}
+                {s && <path d={path(s)} className="teleSel" />}
+                {r && <circle cx={X(r.picco[0])} cy={Y(r.picco[1])} r={3.5} className="telePiccoRif" />}
+                {s && <circle cx={X(s.picco[0])} cy={Y(s.picco[1])} r={3.5} className="telePiccoSel" />}
+              </svg>
+              <div className="teleFrenataDati mn">
+                <span><i className="teleTrSel" />{s ? `${Math.round(s.picco[1])}% · ${secFmt(s.durata)}` : t("solo alzata")}</span>
+                {rif && <span><i className="teleTrRif" />{r ? `${Math.round(r.picco[1])}% · ${secFmt(r.durata)}` : t("solo alzata")}</span>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="nota">{t("Sotto ogni curva: picco di pressione e durata della frenata.")}</p>
+    </div>
+  );
+}
+
+// Sforzo gomme stimato: forza totale (laterale e di frenata/trazione) per il tempo passato in curva
+function SforzoGomme({ sel, rif, base, curve, etSel, etRif }) {
+  const sforzo = (g, c) => {
+    if (!g) return null;
+    const cc = curvaSu(c, base, g); let s = 0;
+    for (let i = cc.da + 1; i <= cc.a; i++) s += Math.hypot(g.gLat[i], g.gLon[i]) * Math.max(0, g.t[i] - g.t[i - 1]);
+    return s;
+  };
+  const righe = curve.map((c) => ({ c, s: sforzo(sel, c), r: sforzo(rif, c) }));
+  const max = Math.max(1e-6, ...righe.flatMap((x) => [x.s || 0, x.r || 0]));
+  if (!righe.length || !haDati(sel, "gLat")) return null;
+  return (
+    <div className="teleGuidaBox">
+      <h3>{t("Sforzo gomme stimato")}</h3>
+      <p className="nota">{t("Quanta forza le gomme reggono in ogni curva (in curva, in frenata e in accelerazione) e per quanto tempo. Non è l'usura vera: 100 = la curva più dura.")}</p>
+      <div className="teleBarre">
+        {righe.map(({ c, s, r }) => (
+          <div key={c.numero} className="teleBarraRiga">
+            <b>{etCurva(c)}</b>
+            <div>
+              <span className="teleBarraSel" style={{ width: `${(s || 0) / max * 100}%` }} /><em className="mn">{Math.round((s || 0) / max * 100)}</em>
+              {rif && <><span className="teleBarraRif" style={{ width: `${(r || 0) / max * 100}%` }} /><em className="mn">{Math.round((r || 0) / max * 100)}</em></>}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="teleLegenda"><span><i className="teleTrSel" />{etSel}</span>{rif && <span><i className="teleTrRif" />{etRif}</span>}</div>
+    </div>
+  );
+}
+
+// Costanza: tutti i giri della sessione e, curva per curva, migliore, media e scarto
+function Costanza({ s, giri, base, curve, selN }) {
+  const completi = giri.filter((g) => g.tempo != null && g.pronto);
+  const [tutti, setTutti] = useState(anyOf({}));
+  const chiavi = completi.map((g) => g.numero).join(",");
+  useEffect(() => {
+    let vivo = true;
+    Promise.all(completi.map((g) => caricaGiro(s.id, g.numero).then((x) => [g.numero, x]).catch(() => null)))
+      .then((r) => { if (vivo) setTutti(Object.fromEntries(r.filter(Boolean))); });
+    return () => { vivo = false; };
+  }, [s.id, chiavi]);
+  const [ref, W] = useLarghezza();
+  if (completi.length < 2) return null;
+  const validi = completi.filter((g) => g.tipo === "valido");
+  const migliore = [...(validi.length ? validi : completi)].sort((a, b) => a.tempo - b.tempo)[0];
+  const tempoCurva = (g, c) => { const cc = curvaSu(c, base, g); return tempoA(g, g.m[cc.a]) - tempoA(g, g.m[cc.da]); };
+  const perCurva = curve.map((c) => {
+    const v = (validi.length ? validi : completi).map((g) => tutti[g.numero] ? [g.numero, tempoCurva(tutti[g.numero], c)] : null).filter(Boolean);
+    if (!v.length) return null;
+    const tt = v.map((x) => x[1]), best = v.reduce((a, b) => b[1] < a[1] ? b : a);
+    return { c, best, media: tt.reduce((a, b) => a + b, 0) / tt.length, scarto: Math.max(...tt) - Math.min(...tt), n: v.length };
+  }).filter(Boolean);
+  const giroMig = tutti[migliore.numero];
+  const ideale = giroMig && perCurva.length === curve.length ? migliore.tempo - perCurva.reduce((s0, x) => s0 + (tempoCurva(giroMig, x.c) - x.best[1]), 0) : null;
+  const peggiore = perCurva.length ? perCurva.reduce((a, b) => b.scarto > a.scarto ? b : a) : null;
+  // grafico dei tempi
+  const H = 170, M = { s: 56, d: 10, su: 12, giu: 26 };
+  const tt = completi.map((g) => g.tempo), tMin = Math.min(...tt, ideale ?? Infinity), tMax = Math.max(...tt);
+  const passo = passoTondo(Math.max(.5, tMax - tMin), 4), y0 = Math.floor(tMin / passo) * passo, y1 = Math.ceil(tMax / passo) * passo;
+  const X = (i) => M.s + (completi.length === 1 ? 0 : (i / (completi.length - 1)) * (W - M.s - M.d)), Y = (v) => M.su + (1 - (v - y0) / (y1 - y0 || 1)) * (H - M.su - M.giu);
+  const scala = anyOf([0]).slice(1); for (let v = y0; v <= y1 + 1e-9; v += passo) scala.push(v);
+  return (
+    <div className="teleGuidaBox">
+      <h3>{t("Costanza")}</h3>
+      <p className="nota">{t("Tutti i giri completi di questa sessione. Il giro ideale somma le tue curve migliori tra i giri validi.")}</p>
+      <div ref={ref}>
+        {W > 0 && (
+          <svg width={W} height={H} role="img" aria-label={t("Costanza")}>
+            {scala.map((v) => <g key={v}><line x1={M.s} x2={W - M.d} y1={Y(v)} y2={Y(v)} className="teleGriglia" /><text x={M.s - 6} y={Y(v) + 4} textAnchor="end" className="teleScala">{fmtGiro(v)}</text></g>)}
+            {ideale != null && <><line x1={M.s} x2={W - M.d} y1={Y(ideale)} y2={Y(ideale)} className="teleIdeale" /><text x={W - M.d} y={Y(ideale) - 5} textAnchor="end" className="teleScala">{t("ideale {0}", fmtGiro(ideale))}</text></>}
+            <path d={completi.map((g, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(g.tempo).toFixed(1)}`).join("")} className="teleTenue" />
+            {completi.map((g, i) => (
+              <g key={g.numero}>
+                <circle cx={X(i)} cy={Y(g.tempo)} r={g.numero === selN ? 6 : 4.5} className={g.tipo === "valido" ? "telePuntoGiro" : "telePuntoGiroNo"} data-mig={g.numero === migliore.numero ? "1" : "0"} />
+                <text x={X(i)} y={H - 8} textAnchor="middle" className="teleScala">{`G${g.numero}`}</text>
+              </g>
+            ))}
+          </svg>
+        )}
+      </div>
+      <p className="nota" style={{ marginTop: 0 }}>{t("Pallino pieno: giro valido; vuoto: non valido. Verde: il migliore.")}</p>
+      {perCurva.length > 0 && (
+        <div className="teleMicroTab" style={{ maxHeight: "none" }}>
+          <table>
+            <thead><tr><th>{t("Curva")}</th><th>{t("Migliore")}</th><th>{t("Tempo medio")}</th><th>{t("Scarto")}</th></tr></thead>
+            <tbody>
+              {perCurva.map((x) => (
+                <tr key={x.c.numero} data-su={x === peggiore ? "1" : "0"} style={{ cursor: "default" }}>
+                  <th>{etCurva(x.c)}{x.c.nome ? <small>{x.c.nome}</small> : null}</th>
+                  <td className="mn">{secFmt(x.best[1])}<small>{t("Giro {0}", x.best[0])}</small></td>
+                  <td className="mn">{secFmt(x.media)}</td>
+                  <td className="mn" data-delta={x === peggiore ? "perde" : "pari"}>{secFmt(x.scarto)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {peggiore && <p className="nota">{t("Scarto: differenza tra il giro più veloce e il più lento in quella curva. La curva in rosso è la meno costante: è lì che conviene lavorare.")}</p>}
+    </div>
+  );
+}
+
+// Gomme: temperature della superficie (interno, centro, esterno come si vedono dall'alto) e pressioni
+const coloreGomma = (c) => {
+  const q = Math.max(0, Math.min(1, (c - 40) / 70)); // 40 °C blu … 110 °C rosso
+  const h = 220 - 220 * q;
+  return `hsl(${h.toFixed(0)} 70% ${(38 + 6 * Math.sin(q * Math.PI)).toFixed(0)}%)`;
+};
+function GommeGiro({ sel, rif, etSel, etRif }) {
+  const RUOTE = ["Anteriore sinistra", "Anteriore destra", "Posteriore sinistra", "Posteriore destra"];
+  if (!sel?.gomme) return (
+    <div className="teleGuidaBox">
+      <h3>{t("Gomme")}</h3>
+      <p className="nota">{t("Temperature e pressioni delle gomme arrivano dai giri registrati con l'app 0.4.0 o successiva. Aggiorna l'app sul PC e i prossimi giri le avranno.")}</p>
+    </div>
+  );
+  const ruota = (g, k) => g?.gomme?.ruote?.[k];
+  const celle = (r) => (
+    <div className="teleGommaT">
+      {r.tMax.map((c, i) => <span key={i} style={{ background: coloreGomma(c) }} className="mn">{Math.round(c)}°</span>)}
+    </div>
+  );
+  return (
+    <div className="teleGuidaBox">
+      <h3>{t("Gomme")}</h3>
+      <p className="nota">{t("Temperatura massima nel giro della superficie del battistrada, da sinistra a destra come la vedi dall'alto, e pressione a fine giro. In piccolo i valori a fine giro.")}</p>
+      <div className="teleGomme">
+        {RUOTE.map((n, k) => {
+          const a = ruota(sel, k), b = ruota(rif, k);
+          return (
+            <div key={k} className="teleGomma">
+              <b>{t(n)}</b>
+              <div className="teleGommaRiga"><i className="teleTrSel" />{celle(a)}<span className="mn">{Math.round(a.p)} kPa</span></div>
+              <small className="nn mn">{t("fine giro")} {a.t.map((c) => Math.round(c)).join(" · ")} °C</small>
+              {b && <div className="teleGommaRiga"><i className="teleTrRif" />{celle(b)}<span className="mn">{Math.round(b.p)} kPa</span></div>}
+            </div>
+          );
+        })}
+      </div>
+      <div className="teleLegenda"><span><i className="teleTrSel" />{etSel}</span>{rif?.gomme && <span><i className="teleTrRif" />{etRif}</span>}</div>
+    </div>
+  );
+}
+
+// Sospensioni: compressione massima e minima nel tratto, ruota per ruota
+function RiassuntoSosp({ sel, rif, da, a, etSel, etRif }) {
+  const ruote = ["Ant. sx", "Ant. dx", "Post. sx", "Post. dx"];
+  const mm = (g, k) => {
+    if (!haDati(g, k)) return null;
+    const i0 = idxA(g, da), i1 = idxA(g, a); let mn = Infinity, mx = -Infinity;
+    for (let i = i0; i <= i1; i++) { mn = Math.min(mn, g[k][i]); mx = Math.max(mx, g[k][i]); }
+    return [mn, mx];
+  };
+  const f = (x) => x == null ? "—" : `${num1(x[1])} / ${num1(x[0])}`;
+  return (
+    <div className="teleMicroTab" style={{ maxHeight: "none", marginTop: 8 }}>
+      <table>
+        <thead><tr><th>{t("Sospensione")}</th><th><i className="teleTrSel" />{etSel}</th>{rif && <th><i className="teleTrRif" />{etRif}</th>}</tr></thead>
+        <tbody>
+          {ruote.map((n, k) => <tr key={k} style={{ cursor: "default" }}><th>{t(n)}</th><td className="mn">{f(mm(sel, `s${k}`))}</td>{rif && <td className="mn">{f(mm(rif, `s${k}`))}</td>}</tr>)}
+          {haDati(sel, "h0") && <tr><th colSpan={rif ? 3 : 2} style={{ color: "var(--grigio2)", fontWeight: 500, fontSize: 12.5, paddingTop: 14 }}>{t("Altezza da terra minima")}</th></tr>}
+          {haDati(sel, "h0") && ruote.map((n, k) => { const x = mm(sel, `h${k}`), y = mm(rif, `h${k}`); return <tr key={`h${k}`} style={{ cursor: "default" }}><th>{t(n)}</th><td className="mn">{x ? `${num1(x[0])} mm` : "—"}</td>{rif && <td className="mn">{y ? `${num1(y[0])} mm` : "—"}</td>}</tr>; })}
+        </tbody>
+      </table>
+      <p className="nota">{t("Sospensione: compressione massima / minima in mm nel tratto scelto. Se una ruota arriva sempre allo stesso massimo, probabilmente tocca il fine corsa: lì l'auto perde aderenza. Un'altezza da terra vicina a zero vuol dire che il fondo tocca l'asfalto.")}</p>
+    </div>
+  );
+}
+
 // Microsettori: il giro diviso in tratti uguali (in metri). Per ogni tratto:
 // tempo del giro scelto, del confronto, differenza e il migliore della sessione.
 // La somma dei migliori dà il giro ideale. Tocca un tratto per ingrandirlo nelle tracce.
@@ -7925,6 +8268,7 @@ function AnalisiGiri({ s, giri }) {
   const [zoom, setZoom] = useState(anyOf(null)); // [da, a] in metri, scelto trascinando
   const [seleziona, setSeleziona] = useState(false);
   const [perTratto, setPerTratto] = useState(() => localStorage.getItem("corda-tele-analisi") || "curve");
+  const [scheda, setScheda] = useState("principale");
   const [colori, scegli] = useColoriTele();
   const { ref, pieno, apri, chiudi } = usePieno();
   useEffect(() => {
@@ -8013,6 +8357,11 @@ function AnalisiGiri({ s, giri }) {
             </div>
           )}
         </div>
+        <div className="teleSchede" role="tablist" aria-label={t("Sezioni della telemetria")}>
+          {[["principale", "Principale"], ["guida", "Stile di guida"], ["assetto", "Assetto"]].map(([k, n]) => (
+            <button key={k} role="tab" aria-selected={scheda === k} data-on={scheda === k ? "1" : "0"} onClick={() => setScheda(k)}>{t(n)}</button>
+          ))}
+        </div>
         {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
         {!sel && !errore && <Caricamento />}
         {sel && (
@@ -8053,7 +8402,26 @@ function AnalisiGiri({ s, giri }) {
                 </div>
             ) : <span className="teleBarraSpazio" />}
             </BarraTracce>
-            {scelta && !rifPronto ? <Caricamento /> : (
+            {scelta && !rifPronto ? <Caricamento /> : scheda === "guida" ? (
+              <>
+                <CerchioAderenza sel={sel} rif={rifPronto} da={da} a={a} etSel={etSel} etRif={etRif} />
+                <FormaFrenata sel={sel} rif={rifPronto} base={base} curve={curva ? [curva] : curve} />
+                <SforzoGomme sel={sel} rif={rifPronto} base={base} curve={curve} etSel={etSel} etRif={etRif} />
+                <Costanza s={s} giri={giri} base={base} curve={curve} selN={selN} />
+              </>
+            ) : scheda === "assetto" ? (
+              <>
+                {haDati(sel, "s0") || haDati(sel, "h0") ? (
+                  <>
+                    <Tracce sel={sel} rif={rifPronto} da={da} a={a} cursore={cursore} setCursore={setCursore} curve={curve} base={base}
+                      onZoom={vaiZoom} seleziona={seleziona} riempi={pieno} canali={[...TRACCE.filter((tc) => tc.k === "delta" || tc.k === "v"), ...SOSP, ...ALTEZZA]} />
+                    <RiassuntoSosp sel={sel} rif={rifPronto} da={da} a={a} etSel={etSel} etRif={etRif} />
+                  </>
+                ) : <p className="nota">{t("Questo giro non ha i dati delle sospensioni.")}</p>}
+                {!haDati(sel, "h0") && haDati(sel, "s0") && <p className="nota">{t("L'altezza da terra arriva dai giri registrati con l'app 0.4.0 o successiva.")}</p>}
+                <GommeGiro sel={sel} rif={rifPronto} etSel={etSel} etRif={etRif} />
+              </>
+            ) : (
               <>
                 <Tracce sel={sel} rif={rifPronto} da={da} a={a} cursore={cursore} setCursore={setCursore} curve={curve} base={base}
                   onZoom={vaiZoom} seleziona={seleziona} riempi={pieno} />
@@ -8070,7 +8438,7 @@ function AnalisiGiri({ s, giri }) {
           </>
         )}
       </div>
-      {sel && (!scelta || rifPronto) && (
+      {sel && scheda === "principale" && (!scelta || rifPronto) && (
         <Microsettori sel={sel} rif={rifPronto} settori={s.settori || SETTORI_PISTE[s.pista_id] || null} tSel={giroSel?.tempo ?? null} tRif={scelta?.tempo ?? null} sessioneId={s.id} giriMigliore={validi.length ? validi : completi} lung={lungPista}
           etSel={etSel} etRif={etRif} zoom={zoom} onScegli={(z) => {
             vaiZoom(z);
