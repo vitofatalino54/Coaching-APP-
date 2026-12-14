@@ -23,7 +23,7 @@ const MEDIA = {
   V02: "media/v02.mp4", // come funziona, passo 1 — ricerca coach (registrata dal sito, stagione 2027 S1)
   V03: null, // come funziona, passo 2 — sessione live vista dal coach
   V04: null, // come funziona, passo 3 — curva iRating che sale
-  V05: "media/v05-corda.jpg", // chiusura — logo CORDA (il vecchio video mostrava marchi di auto reali)
+  V05: "media/v05.mp4", // chiusura — montaggio gare, loop (720p, senza audio)
 };
 
 // badge "Funziona su iRacing": MODALITA_BADGE vive più sotto, subito sopra
