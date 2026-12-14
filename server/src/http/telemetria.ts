@@ -50,6 +50,7 @@ type Aiuti = {
   sitoUrl: string;
   prezzoCents: number;
   recessoGiorni: number;
+  accessoAnticipato?: boolean;
   chiave: (req: FastifyRequest) => string;
 };
 
@@ -185,6 +186,8 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
   app.post("/api/tele/abbonamento", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
     const u = a.io(req);
     if (gratis(u)) throw err.regola("telemetria_gratis", "Per il tuo account la telemetria è già inclusa.", "Non serve abbonarsi.");
+    // in accesso anticipato i pagamenti non sono ancora aperti: si abbona al lancio
+    if (a.accessoAnticipato) throw err.regola("accesso_anticipato", "L'abbonamento alla telemetria si apre al lancio di CORDA.", "Ti avvisiamo noi via email il giorno dell'apertura.");
     return avviaAbbonamento(db, a.gw, { utenteId: u.id, email: u.email, prezzoCents: a.prezzoCents, appUrl: a.sitoUrl, ora: a.adesso() });
   });
   for (const azione of ["disdici", "riattiva"] as const)

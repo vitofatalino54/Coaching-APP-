@@ -1963,6 +1963,16 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .teleGommaT span{width:38px;padding:6px 0;text-align:center;color:#fff;font-weight:700;font-size:13px;border-radius:3px;text-shadow:0 1px 1px rgba(0,0,0,.35)}
 @media (max-width:520px){.teleGommaT span{width:30px;font-size:12px}.teleGomme{gap:8px}.teleGomma{padding:8px}}
 .teleCorto{display:none}
+.benvenuto{padding-bottom:40px}
+.benvenutoLead{font-size:16px;line-height:1.6;color:var(--grigio);margin:0 0 18px;max-width:640px}
+.benvenutoGriglia{display:grid;gap:12px;margin-top:8px}
+@media(min-width:760px){.benvenutoGriglia{grid-template-columns:1fr 1fr}}
+.benvenutoGriglia .h3{font-size:17px;margin:0 0 10px}
+.benvenutoVoci{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.benvenutoVoci li{position:relative;padding-left:22px;font-size:14.5px;line-height:1.5;color:var(--grigio)}
+.benvenutoVoci li::before{content:"";position:absolute;left:2px;top:.5em;width:8px;height:8px;border-radius:2px;background:var(--bordoForte)}
+.benvenutoVoci.si li{color:var(--bianco)}
+.benvenutoVoci.si li::before{background:var(--verde)}
 .teleAbb{max-width:620px}
 .teleAbbPrezzo{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
 .teleAbbPrezzo b{font-size:40px;line-height:1;color:var(--bianco)}
@@ -7381,6 +7391,47 @@ const daDove = (g) => PUNTI_VENTO[Math.round((((g % 360) + 360) % 360) / 45) % 8
 const dataOra = (iso) => iso ? new Date(iso).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 const num1 = (x) => (Math.round(x * 10) / 10).toLocaleString(locale());
 
+/* ── Benvenuto in accesso anticipato ───────────────────────────────
+   Una volta sola per account e area (ricordato nel browser): spiega cosa si
+   può fare subito e cosa arriva al lancio. Sparisce da sé quando su Render
+   ACCESSO_ANTICIPATO torna false. */
+const chiaveBenvenuto = (id, ruolo) => `corda-benvenuto:${id}:${ruolo}`;
+const benvenutoVisto = (id, ruolo) => { try { return localStorage.getItem(chiaveBenvenuto(id, ruolo)) === "1"; } catch { return true; } };
+
+function BenvenutoAnticipato({ ruolo, nome, email, vai, chiudi }) {
+  const coach = ruolo === "coach";
+  const ora = coach
+    ? [t("Scrivi la presentazione e scegli vetture e lingue."), t("Apri l'agenda con i tuoi orari."), t("Crea i pacchetti di ore con i tuoi prezzi.")]
+    : [t("Guarda i coach: iRating, vetture, lingua e prezzi."), t("Completa la tua Scheda Pilota, così il coach ti conosce già."), t("Scrivi a un coach in chat per farti consigliare.")];
+  const lancio = coach
+    ? [t("I piloti comprano le ore e prenotano dal tuo calendario."), t("Inserisci i dati fiscali e fai la verifica dei pagamenti con Stripe: bastano pochi minuti."), t("Ricevi il compenso dopo ogni sessione.")]
+    : [t("Acquisto dei pacchetti di ore."), t("Prenotazione delle sessioni dal calendario del coach."), t("Abbonamento alla telemetria.")];
+  const fatto = (dove) => { chiudi(); if (dove) vai(dove); window.scrollTo(0, 0); };
+  return (
+    <div className="w benvenuto">
+      <div className="paginaTesta">
+        <h1 className="paginaTitolo">{t("Benvenuto in CORDA, {0}", nome || "")}</h1>
+      </div>
+      <p className="benvenutoLead">{coach
+          ? t("Siamo in accesso anticipato: prepara il profilo adesso, così al lancio sei tra i primi coach che i piloti vedono.")
+          : t("Siamo in accesso anticipato: i coach stanno preparando profili e agende, le prenotazioni apriranno a breve.")}</p>
+      <div className="benvenutoGriglia">
+        <div className="blocco"><h2 className="h3">{t("Cosa puoi fare adesso")}</h2>
+          <ul className="benvenutoVoci si">{ora.map((x) => <li key={x}>{x}</li>)}</ul></div>
+        <div className="blocco"><h2 className="h3">{t("Cosa arriva al lancio")}</h2>
+          <ul className="benvenutoVoci">{lancio.map((x) => <li key={x}>{x}</li>)}</ul></div>
+      </div>
+      <p className="nota">{coach
+        ? t("Compari nell'elenco dei coach quando hai presentazione, lingue e almeno un pacchetto di ore. Il giorno dell'apertura ti scriviamo a {0}.", email)
+        : t("Il giorno dell'apertura ti scriviamo a {0}: non devi fare altro.", email)}</p>
+      <div className="ctas" style={{ marginTop: 18 }}>
+        <button className="b b-blu b-lg" onClick={() => fatto(coach ? "profilo" : "scheda")}>{coach ? t("Completa il profilo") : t("Completa la Scheda Pilota")}</button>
+        <button className="b b-ghost b-lg" onClick={() => fatto(coach ? "" : "cerca")}>{coach ? t("Vai alla tua area") : t("Guarda i coach")}</button>
+      </div>
+    </div>
+  );
+}
+
 /* ── Abbonamento alla telemetria (pilota) ───────────────────────────
    Prezzo, stato e regole arrivano dal server; il pagamento è su Stripe. */
 const prezzoMese = (c) => `${eur2((c ?? 0) / 100)} €`;
@@ -7413,8 +7464,12 @@ function AbbonatiTelemetria({ acc, ritorno }) {
           {voci.map(([h, p]) => <li key={h}><b>{h}</b><span>{p}</span></li>)}
         </ul>
         {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+        {ACCESSO_ANTICIPATO ? (<>
+          <button className="b b-blu b-lg" style={{ width: "100%" }} disabled>{t("Disponibile al lancio")}</button>
+          <p className="nota">{t("Siamo in accesso anticipato: l'abbonamento si apre insieme alle prenotazioni. Ti avvisiamo noi via email il giorno dell'apertura.")}</p>
+        </>) : (
         <button className="b b-blu b-lg" style={{ width: "100%" }} disabled={invio} onClick={abbonati}>
-          {invio ? t("Apro il pagamento…") : t("Abbonati a {0} al mese", prezzoMese(acc?.prezzo_cents))}</button>
+          {invio ? t("Apro il pagamento…") : t("Abbonati a {0} al mese", prezzoMese(acc?.prezzo_cents))}</button>)}
         <p className="nota">{t("Paghi con Stripe, in modo sicuro. Disdici quando vuoi con un clic: resta attivo fino alla fine del mese pagato. Entro {0} giorni dal primo abbonamento puoi chiedere il rimborso completo.", acc?.recesso_giorni ?? 14)}</p>
         <p className="nota">{t("Il tuo coach su CORDA vede la tua telemetria senza costi in più.")}</p>
       </div>
@@ -11626,6 +11681,9 @@ export default function App() {
     : undefined;
   const chiudiBanner = (coachId) => setBannerChiuso((prev) => ({ ...prev, [coachId]: nonLettiPer(coachId) }));
 
+  const [benvenutoChiuso, setBenvenutoChiuso] = useState(0);
+  const mostraBenvenuto = modoLive && !!utente && ACCESSO_ANTICIPATO && pagina === "app" && (ruolo === "pilota" || ruolo === "coach")
+    && benvenutoChiuso >= 0 && !benvenutoVisto(utente.id, ruolo);
   const guida = useGuida(modoLive && !!utente && pagina === "app" && ruolo !== "admin");
   const sezioneGuida = ruolo === "pilota" ? (tab !== "home" && !coach ? `p_${tab}` : "") : ruolo === "coach" && !stanzaCoach && tabCoach !== "oggi" ? `c_${tabCoach}` : "";
   return (
@@ -11706,7 +11764,12 @@ export default function App() {
       {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "candidatura" && <Candidatura chiudi={esci} vaiLoginCoach={() => (modoLive && utente ? avviaSessione(utente, "coach") : vaiLogin("coach"))} registraCoach={registraCoach} />}
 
       {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "app" && caricando && <Caricamento />}
-      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "app" && !caricando && (
+      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "app" && !caricando && mostraBenvenuto && (
+        <BenvenutoAnticipato ruolo={ruolo} nome={utente.nome} email={utente.email}
+          vai={(dove) => { if (ruolo === "coach") setTabCoach(dove); else { setTab(dove); setCoach(null); } }}
+          chiudi={() => { try { localStorage.setItem(chiaveBenvenuto(utente.id, ruolo), "1"); } catch {} setBenvenutoChiuso((n) => n + 1); }} />
+      )}
+      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "app" && !caricando && !mostraBenvenuto && (
         <>
           <div className="appbar">
             <div className="w appbarin">

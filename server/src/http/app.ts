@@ -782,7 +782,8 @@ export async function creaApp(d: Dipendenze) {
   registraMateriali(app, { db: d.db, archivio: d.archivio ?? null, adesso, io, conRuolo });
   registraGuida(app, { db: d.db, io, accessoAnticipato: d.cfg.ACCESSO_ANTICIPATO });
   registraTelemetria(app, { db: d.db, telemetriaEmails: d.cfg.TELEMETRIA_EMAILS, appUrl: d.cfg.TELEMETRIA_APP_URL, archivio: d.archivio ?? null, adesso, io, conRuolo,
-    gw: d.gw, sitoUrl: d.cfg.APP_URL, prezzoCents: d.cfg.TELEMETRIA_PREZZO_CENTS, recessoGiorni: d.regole.recessoGiorni, chiave });
+    gw: d.gw, sitoUrl: d.cfg.APP_URL, prezzoCents: d.cfg.TELEMETRIA_PREZZO_CENTS, recessoGiorni: d.regole.recessoGiorni, chiave,
+    accessoAnticipato: d.cfg.ACCESSO_ANTICIPATO });
 
   /* ── Cancellazione dell'account ─────────────────────────────────── */
   /* Dopo la cancellazione: file tolti dall'archivio ed email di conferma

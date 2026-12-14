@@ -43,6 +43,18 @@ describe("accesso anticipato", () => {
     expect(acq.body.errore.codice).toBe("accesso_anticipato");
   });
 
+  it("l'abbonamento alla telemetria si apre solo al lancio", async () => {
+    const gw = new StripeFinto();
+    const a = await ambiente(db, gw, orologio("2026-12-07T10:00:00Z").adesso, null, { ACCESSO_ANTICIPATO: "true", TELEMETRIA_EMAILS: "" }).app;
+    const s = await scenario(a, db);
+    const r = await s.P("POST", "/api/tele/abbonamento", {});
+    expect(r.status).toBe(422);
+    expect(r.body.errore.codice).toBe("accesso_anticipato");
+    expect(gw.checkoutAbbonamento ?? []).toHaveLength(0);
+    // il coach resta gratis e vede la sua telemetria
+    expect((await s.C("GET", "/api/tele/accesso")).body).toMatchObject({ attiva: true, motivo: "coach" });
+  });
+
   it("lista d'attesa: stessa risposta se ripeti, una sola email al lancio", async () => {
     const a = await crea(true);
     const s = await scenario(a, db);

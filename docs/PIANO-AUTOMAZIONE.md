@@ -46,6 +46,13 @@ Ultimo aggiornamento: 9 dicembre 2026
 - **Trattenuta sui rimborsi in contanti scesa dal 6% al 3%** (`TRATTENUTA_CONTANTI_BP`).
 - Termini aggiornati alla versione 2026-12-14. Tutto automatico: 0 minuti a settimana.
 
+## Accesso anticipato (14/12/2026)
+
+- Chi entra la prima volta (pilota o coach) vede una pagina di benvenuto, una sola volta: cosa può fare subito e cosa arriva al lancio.
+- Finché `ACCESSO_ANTICIPATO` è `true` su Render: niente acquisto di ore, niente verifica Stripe dei coach, niente abbonamento alla telemetria (il server rifiuta, il sito mostra «Disponibile al lancio»).
+- La vetrina mostra solo coach con presentazione, lingue e almeno un pacchetto di ore.
+- Al lancio basta mettere `ACCESSO_ANTICIPATO` su `false`: tutto si sblocca da solo e parte l'email a chi era in lista d'attesa. 0 minuti a settimana.
+
 ## Restano manuali (per scelta)
 
 - Le contestazioni in cui il coach risponde: serve un giudizio.
