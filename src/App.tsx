@@ -883,6 +883,9 @@ html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%
      spingere il bordo della casella fuori dal viewport */
   .checkgrid{flex-direction:column}
   .checkgrid label{min-height:44px;padding:10px 14px;width:100%;white-space:normal;flex-shrink:1}
+  /* lingue del coach: nomi corti, due colonne bastano e la lista resta corta */
+  .checkgrid.checkDue{display:grid;grid-template-columns:1fr 1fr}
+  .checkgrid.checkDue label{width:auto;min-width:0}
   .b{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
   .emailBanner{position:static;top:auto}
 }
@@ -2777,7 +2780,8 @@ function Spark({ curva, start, w = 110, h = 36 }) {
    e' la targa col numero di gara (marchio anonimo); la foto e' una scelta
    personale e facoltativa, che si puo' sempre togliere per tornare alla
    targa. Nella demo la foto resta nel browser, non viene caricata. */
-function EditorIdentita({ numero, setNumero, foto, setFoto, cat = "coperte", nome = "", banda = "", setBanda = anyOf(null), accanto = anyOf(null) }) {
+// senzaFoto: solo numero e banda (il coach: la sua targa si salva sul server, la foto no)
+function EditorIdentita({ numero, setNumero, foto, setFoto, cat = "coperte", nome = "", banda = "", setBanda = anyOf(null), accanto = anyOf(null), senzaFoto = false }) {
   const scegliFoto = (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -2811,14 +2815,14 @@ function EditorIdentita({ numero, setNumero, foto, setFoto, cat = "coperte", nom
             </div>
           </fieldset>
         )}
-        <div className="editorIdAzioni">
+        {!senzaFoto && <div className="editorIdAzioni">
           <label className="b b-ghost fileBtn">
             {foto ? t("Cambia foto") : t("Usa una tua foto")}
             <input type="file" accept="image/*" onChange={scegliFoto} />
           </label>
           {foto && <button className="b b-ghost" onClick={() => setFoto(null)}>{t("Torna alla targa")}</button>}
-        </div>
-        <p className="nota" style={{ marginTop: 8 }}>{t("Su CORDA compari con il tuo numero di gara. La foto è facoltativa e prende il posto della targa.")}</p>
+        </div>}
+        <p className="nota" style={{ marginTop: 8 }}>{senzaFoto ? t("Su CORDA compari con il tuo numero di gara: i piloti vedono questa targa nell'elenco dei coach.") : t("Su CORDA compari con il tuo numero di gara. La foto è facoltativa e prende il posto della targa.")}</p>
       </div>
     </div>
   );
@@ -2855,7 +2859,7 @@ function TorreTempi({ coaches, titolo, sottotitolo = "", onApri = anyOf(null), e
           <Tag key={c.id} className="torreRiga" data-primo={i === 0 ? "1" : "0"}
                {...(onApri ? { onClick: () => onApri(c), type: "button" } : {})}>
             <span className="torrePos">{i + 1}</span>
-            <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} />
+            <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} banda={anyOf(c).banda || ""} />
             <span className="torreNome">{tr(c.nome)}<small>{c.spec.map(tr).join(", ")}</small></span>
             {misura === "ir"
               ? <span className="torreDelta">{tr(irTesto(c.ir))}</span>
@@ -2965,7 +2969,7 @@ function VetrinaCoach({ vaiRegistrazione, vaiCandidatura }) {
               return (
                 <article className="vetrinaCard" key={c.id}>
                   <div className="vetrinaTesta">
-                    <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} taglia="lg" />
+                    <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} banda={anyOf(c).banda || ""} taglia="lg" />
                     <div className="vetrinaNome">
                       <h2>{tr(c.nome)}</h2>
                       <LingueCoach c={c} />
@@ -4017,7 +4021,7 @@ function Cerca({ apri, mia, miaIr, iracingCollegato, setIracingCollegato }) {
                 <div key={c.id} className="classRiga">
                   <button className="cc" onClick={() => apri(c)} data-primo={i === 0 ? "1" : "0"}>
                     <span className="torrePos">{i + 1}</span>
-                    <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} taglia="lg" />
+                    <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} banda={anyOf(c).banda || ""} taglia="lg" />
                     <span className="ccCorpo">
                       <span className="ccnome">{tr(c.nome)}</span>
                       {STAT_ALLIEVI
@@ -4081,7 +4085,7 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
       <button className="indietro" onClick={chiudi}>{t("← Torna ai coach")}</button>
 
       <header className="schedaTesta">
-        <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} taglia="xl" />
+        <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} banda={anyOf(c).banda || ""} taglia="xl" />
         <div className="schedaNome">
           <h1 className="paginaTitolo">{tr(c.nome)}</h1>
           {STAT_ALLIEVI
@@ -4451,7 +4455,7 @@ function CalendarioAllocazione({ coach: c, walletOre, prenotazioni, fusoPilota, 
       <button className="indietro" onClick={chiudi}>{t("← Torna alla scheda")}</button>
       <Settori attivo={1} etichette={[t("Slot"), t("Riepilogo"), t("Confermato")]} />
       <div className="acqTesta">
-        <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} taglia="lg" />
+        <Identita numero={c.numero} foto={c.foto} cat={c.cat[0]} nome={c.nome} banda={anyOf(c).banda || ""} taglia="lg" />
         <h1 className="paginaTitolo">{t("Scegli gli slot con")}{" "}{tr(c.nome)}</h1>
       </div>
 
@@ -4709,7 +4713,7 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
       <button className="indietro" onClick={onChiudi}>{t("← Torna al profilo di")}{" "}{tr(coach.nome)}</button>
       <Settori attivo={1} etichette={[t("Pacchetto"), t("Pagamento"), t("Fatto")]} />
       <div className="acqTesta">
-        <Identita numero={coach.numero} foto={coach.foto} cat={coach.cat[0]} nome={coach.nome} taglia="lg" />
+        <Identita numero={coach.numero} foto={coach.foto} cat={coach.cat[0]} nome={coach.nome} banda={anyOf(coach).banda || ""} taglia="lg" />
         <div><h1 className="paginaTitolo">{tr(offerta.ore)}{" "}{t("ore con")}{" "}{tr(coach.nome)}</h1></div>
       </div>
 
@@ -8995,6 +8999,246 @@ function DatiFiscaliCoach({ fatto }) {
   );
 }
 
+/* ---------------------------- Profilo del coach -----------------------------
+   Stessa forma della Scheda Pilota: chi sei, cosa insegni e dove, divisi in
+   sezioni, con la barra di completezza che dice cosa manca (ogni voce è un
+   link alla sua sezione) e l'anteprima di come ti vedono i piloti. Le
+   modifiche si salvano da sole: niente pulsante da ricordarsi di toccare.
+   Un campo non valido (link sbagliato, iRating fuori scala, nessuna lingua)
+   non blocca il resto: si salva tutto il resto e il campo dice cosa fare. */
+const MAX_LINGUE_COACH = 10; // stesso limite del server (LingueCoaching)
+
+function ProfiloCoach({ dati, utente, vai, aggiornaProfilo }) {
+  const profilo = dati.profilo;
+  const nome = utente?.nome || "";
+  const [p, setP] = useState(() => ({
+    bio: profilo.bio || "", vetture: profilo.vetture || [], lingue: (profilo.lingue || []).filter((k) => LINGUE_COACH.includes(k)),
+    naz: profilo.nazionalita || "", ir: profilo.irating ? String(profilo.irating) : "", fascia: profilo.fascia_dichiarata || "",
+    link: profilo.link_sessione || "", numero: profilo.numero || "", banda: profilo.banda || "",
+  }));
+  const set = (k, v) => setP((x) => ({ ...x, [k]: v }));
+  const [anteprima, setAnteprima] = useState(false);
+  const [stato, setStato] = useState(""); // "" | "salvo" | "salvato"
+  const [errore, setErrore] = useState(anyOf(null));
+  const [irAgg, setIrAgg] = useState(profilo.irating_aggiornato_il || null);
+
+  // controlli dei singoli campi: un campo non valido resta fuori dal salvataggio
+  const irN = Number(p.ir);
+  const irValido = !p.ir || (irN >= 1 && irN <= 15000);
+  const link = p.link.trim();
+  const linkValido = link === "" || !!piattaformaDi(link);
+
+  const corpo = () => ({
+    bio: p.bio, vetture: p.vetture, fascia_dichiarata: p.fascia || null,
+    numero: p.numero || null, banda: p.banda || null,
+    ...(p.lingue.length ? { lingue: p.lingue } : {}),
+    ...(p.naz ? { nazionalita: p.naz } : {}),
+    ...(p.ir && irValido ? { irating: irN } : {}),
+    ...(linkValido ? { link_sessione: link || null } : {}),
+  });
+
+  // salvataggio automatico, 700 ms dopo l'ultima modifica; se esci dalla
+  // pagina prima, parte subito
+  const ultimo = useRef(JSON.stringify(corpo()));
+  const inAttesa = useRef(anyOf(null));
+  const invia = async (c) => {
+    const testo = JSON.stringify(c);
+    if (testo === ultimo.current) return;
+    setStato("salvo"); setErrore(null);
+    try {
+      await api("PUT", "/api/coach-area/profilo", { corpo: c });
+      if (c.irating && c.irating !== Number(JSON.parse(ultimo.current).irating)) setIrAgg(new Date().toISOString());
+      ultimo.current = testo;
+      setStato("salvato");
+      aggiornaProfilo?.();
+    } catch (e) { setStato(""); setErrore(e); }
+  };
+  useEffect(() => {
+    const c = corpo();
+    if (JSON.stringify(c) === ultimo.current) return;
+    inAttesa.current = c;
+    const h = setTimeout(() => { inAttesa.current = null; invia(c); }, 700);
+    return () => clearTimeout(h);
+  }, [p]);
+  useEffect(() => () => { if (inAttesa.current) invia(inAttesa.current); }, []);
+
+  const toggleLingua = (k) => set("lingue", p.lingue.includes(k) ? p.lingue.filter((x) => x !== k)
+    : p.lingue.length >= MAX_LINGUE_COACH ? p.lingue : [...p.lingue, k]);
+
+  // completezza: le voci che servono ai piloti per sceglierti. Le prime tre
+  // (presentazione, lingue, pacchetto) decidono se compari nell'elenco.
+  const voci = [
+    { id: "cp-livello", l: t("iRating"), ok: !!p.ir && irValido },
+    { id: "cp-vetture", l: t("Vetture"), ok: p.vetture.length > 0 },
+    { id: "cp-fascia", l: t("Fascia di allievi"), ok: !!p.fascia },
+    { id: "cp-lingue", l: t("Nazionalità e lingue"), ok: !!p.naz && p.lingue.length > 0 },
+    { id: "cp-link", l: t("Link delle sessioni"), ok: !!link && linkValido },
+    { id: "cp-bio", l: t("Presentazione"), ok: p.bio.trim().length >= 20 },
+    { id: "offerte", l: t("Pacchetto di ore"), ok: !!profilo.offerta_attiva, vai: () => vai("offerte") },
+  ];
+  const fatte = voci.filter((v) => v.ok).length;
+  const visibile = p.bio.trim().length >= 20 && p.lingue.length > 0 && !!profilo.offerta_attiva;
+  const etichettaIR = p.ir && irValido ? <EtichettaIR ir={p.ir} taglia="lg" /> : null;
+  const fasciaL = FASCE.find((f) => f.k === p.fascia)?.l;
+
+  if (anteprima)
+    return (
+      <div className="w colonna">
+        <div className="paginaTesta"><h1 className="paginaTitolo">{t("Anteprima del tuo profilo")}</h1></div>
+        <div style={{ margin: "16px 0" }}>
+          <button className="b b-ghost" onClick={() => setAnteprima(false)}>{t("← Torna a modificare")}</button>
+        </div>
+        <div className="blocco" style={{ marginBottom: 40 }}>
+          <div className="acqTesta" style={{ marginBottom: 0 }}>
+            <Identita numero={p.numero} nome={nome} taglia="lg" banda={p.banda} />
+            <div>
+              <b style={{ fontSize: 18 }}>{nome}</b>{p.naz && <span>{" "}{bandiera(p.naz)}</span>}
+              <div style={{ marginTop: 4 }}>{etichettaIR || <span className="nn">{t("iRating non indicato")}</span>}</div>
+            </div>
+          </div>
+          <div className="stit" style={{ marginTop: 18 }}><span>{t("Vetture")}</span></div>
+          <div className="chips">
+            {p.vetture.length > 0 ? p.vetture.map((v) => <span className="chip" key={v}>{tr(v)}</span>)
+              : <span className="nn">{t("Nessuna vettura indicata")}</span>}
+          </div>
+          <div className="stit" style={{ marginTop: 18 }}><span>{t("Allievi a cui si rivolge")}</span></div>
+          <p className="nn">{fasciaL ? tr(fasciaL) : t("Nessuna fascia indicata")}</p>
+          <div className="stit" style={{ marginTop: 18 }}><span>{t("Lingue")}</span></div>
+          <div className="chips">
+            {p.lingue.length > 0 ? p.lingue.map((k) => <span className="chip" key={k}>{nomeLingua(k)}</span>)
+              : <span className="nn">{t("Nessuna lingua indicata")}</span>}
+          </div>
+          <div className="stit" style={{ marginTop: 18 }}><span>{t("Presentazione")}</span></div>
+          {p.bio.trim() ? <p style={{ fontSize: 14.5, lineHeight: 1.65, whiteSpace: "pre-line" }}>{p.bio}</p>
+            : <p className="nn">{t("Nessuna presentazione")}</p>}
+          <p className="nota" style={{ marginTop: 20 }}>{t("Il link delle sessioni lo vedono solo i piloti che hanno prenotato con te. Email, dati fiscali e pagamenti restano privati.")}</p>
+        </div>
+      </div>
+    );
+
+  return (
+    <div className="w colonna">
+      <div className="paginaTesta">
+        <h1 className="paginaTitolo">{t("Profilo")}</h1>
+        <span className="paginaConta">{nome}</span>
+      </div>
+      <p className="nota" style={{ marginTop: 0 }}>
+        {t("Chi sei, cosa insegni e dove: è quello che i piloti vedono quando scelgono il coach. Le modifiche si salvano da sole.")}
+        {stato && <>{" "}<b role="status" style={{ color: stato === "salvato" ? "var(--verde)" : undefined }}>{stato === "salvo" ? t("Salvataggio…") : `✓ ${t("Salvato")}`}</b></>}
+      </p>
+      {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+
+      <div className="completa" data-piena={fatte === voci.length ? "1" : "0"}>
+        <div className="completaTesta">
+          <b>{fatte === voci.length ? t("Profilo completo") : t("Profilo completo al {0}%", Math.round((fatte / voci.length) * 100))}</b>
+          <button className="b b-ghost" onClick={() => { setAnteprima(true); window.scrollTo(0, 0); }}>{t("Vedi come ti vedono i piloti")}</button>
+        </div>
+        <div className="completaBarra" aria-hidden="true"><span style={{ width: `${(fatte / voci.length) * 100}%` }} /></div>
+        {fatte < voci.length && (
+          <p className="nn completaManca">{t("Manca:")}{" "}{voci.filter((v) => !v.ok).map((v, i) => (
+              <React.Fragment key={v.id}>{i > 0 && " · "}
+                {v.vai ? <a href="#" onClick={(e) => { e.preventDefault(); v.vai(); }}>{v.l}</a> : <a href={`#${v.id}`}>{v.l}</a>}
+              </React.Fragment>
+            ))}
+          </p>
+        )}
+        {!visibile && <p className="nn" style={{ marginTop: 6 }}>{t("Compari nell'elenco dei coach quando hai una presentazione di almeno 20 caratteri, almeno una lingua e un pacchetto di ore attivo.")}</p>}
+      </div>
+
+      <div className="stit"><span>{t("Come compari")}</span></div>
+      <EditorIdentita numero={p.numero} setNumero={(v) => set("numero", v)} foto={null} setFoto={anyOf(null)} nome={nome}
+                      banda={p.banda} setBanda={(v) => set("banda", v)} accanto={etichettaIR} senzaFoto />
+
+      <div className="stit" id="cp-livello"><span>{t("Il tuo livello")}</span></div>
+      <div className="blocco">
+        <p className="nota" style={{ marginTop: 0 }}>{t("I piloti scelgono il coach anche dal suo iRating: lo vedono accanto alla tua targa come «dichiarato». Tienilo aggiornato.")}</p>
+        <div className="irDichiarato">
+          <div className="campo">
+            <label htmlFor="cpIr">{t("Il tuo iRating")}</label>
+            <input id="cpIr" className="mn" inputMode="numeric" maxLength={5} placeholder="3500" value={p.ir}
+                   onChange={(e) => set("ir", e.target.value.replace(/[^0-9]/g, "").slice(0, 5))} />
+          </div>
+        </div>
+        {!irValido ? <p className="nota" style={{ color: "var(--ambra)" }}>{t("Scrivi un numero da 1 a 15.000, quello che vedi su iRacing.")}</p>
+          : irAgg && <p className="nn">{t("Ultimo aggiornamento:")}{" "}{tr(new Date(irAgg).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }))}</p>}
+      </div>
+
+      <div className="stit" id="cp-vetture"><span>{t("Cosa insegni")}</span></div>
+      <div className="campo">
+        <label htmlFor="cpVet">{t("Vetture con cui fai coaching")}</label>
+        <ScegliVetture id="cpVet" value={p.vetture} onChange={(v) => set("vetture", v)} />
+      </div>
+      <p className="aiuto">{t("I piloti ti trovano filtrando per vettura: scegli tutte quelle che conosci bene.")}</p>
+
+      <div className="stit" id="cp-fascia"><span>{t("A chi ti rivolgi")}</span></div>
+      <div className="campo">
+        <label>{t("Fascia di iRating dei tuoi allievi")}</label>
+        <div className="checkgrid">
+          {FASCE.map((f) => (
+            <OpzioneCheck key={f.k} checked={p.fascia === f.k} onChange={() => set("fascia", p.fascia === f.k ? "" : f.k)}>{tr(f.l)}</OpzioneCheck>
+          ))}
+        </div>
+      </div>
+
+      <div className="stit" id="cp-lingue"><span>{t("Nazionalità e lingue")}</span></div>
+      <div className="campo">
+        <label htmlFor="cpNaz">{t("Nazionalità")}</label>
+        <ScegliPaese id="cpNaz" value={p.naz} onChange={(v) => set("naz", v)} />
+      </div>
+      <div className="campo">
+        <label>{t("Lingue in cui fai coaching · fino a")}{" "}{tr(MAX_LINGUE_COACH)}</label>
+        <div className="checkgrid checkDue" role="group">
+          {ordinaLingue().map((k) => {
+            const on = p.lingue.includes(k);
+            return <OpzioneCheck key={k} checked={on} disabled={!on && p.lingue.length >= MAX_LINGUE_COACH} onChange={() => toggleLingua(k)}>{nomeLingua(k)}</OpzioneCheck>;
+          })}
+        </div>
+        <p className="nn" style={{ marginTop: 8, color: p.lingue.length ? undefined : "var(--ambra)" }}>
+          {p.lingue.length === 0 ? t("Scegli almeno una lingua: senza, i piloti non ti trovano.") : t("{0}/{1} selezionate", p.lingue.length, MAX_LINGUE_COACH)}
+        </p>
+      </div>
+
+      <div className="stit" id="cp-link"><span>{t("Dove fai le sessioni")}</span></div>
+      <div className="campo">
+        <label htmlFor="cpLink">{t("Link di Discord, Zoom o Google Meet")}</label>
+        <input id="cpLink" type="url" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={p.link}
+               placeholder="https://discord.gg/…" onChange={(e) => set("link", e.target.value)} />
+        <p className="nota" style={{ marginTop: 6 }}>
+          {link === "" ? t("Incolla il link fisso del tuo canale Discord, della tua stanza Zoom o di Google Meet. Lo vedono solo i piloti che hanno prenotato con te.")
+            : linkValido ? <span style={{ color: "var(--verde)" }}>✓ {piattaformaDi(link)}</span>
+            : <span style={{ color: "var(--ambra)" }}>{t("Serve un link https:// di Discord, Zoom o Google Meet.")}</span>}
+        </p>
+      </div>
+
+      <div className="stit" id="cp-bio"><span>{t("Presentazione")}</span></div>
+      <div className="campo">
+        <label htmlFor="cpBio">{t("Come lavori e cosa offri")}</label>
+        <textarea id="cpBio" value={p.bio} onChange={(e) => set("bio", e.target.value)} maxLength={4000}
+                  placeholder={t("Es. Coach GT3 da 6 anni: lavoro su frenata, gestione gomme e passo gara, con analisi della telemetria dopo ogni sessione.")} />
+        {p.bio.trim().length < 20 && <p className="nn" style={{ marginTop: 6 }}>{t("Almeno 20 caratteri: ne mancano {0}.", 20 - p.bio.trim().length)}</p>}
+      </div>
+
+      <div className="stit"><span>{t("La tua attività")}</span></div>
+      <div className="metric" style={{ marginBottom: 20 }}>
+        <div style={{ display: "flex", gap: 32, flexWrap: "wrap", alignItems: "baseline" }}>
+          <div>
+            <div className="kval" style={{ fontSize: 34 }}>{tr(dati.allievi.length)}</div>
+            <div className="ccsm">{t("allievi")}</div>
+          </div>
+          <div>
+            <div className="kval" style={{ fontSize: 20 }}>{profilo.offerta_attiva ? t("Attive") : t("Nessuna")}</div>
+            <div className="ccsm">{t("offerte")}</div>
+          </div>
+        </div>
+        <button className="b b-ghost" style={{ marginTop: 16 }} onClick={() => vai("offerte")}>{t("Vai alle tue offerte")}</button>
+      </div>
+
+      <p className="nota" style={{ marginBottom: 40 }}>{t("I piloti vedono targa, iRating, vetture, fascia, lingue, nazionalità e presentazione. Il link delle sessioni lo vedono solo i piloti che hanno prenotato con te. Email, dati fiscali e pagamenti restano privati.")}</p>
+      <EliminaAccount />
+    </div>
+  );
+}
+
 function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
   const [errore, setErrore] = useState(anyOf(null));
   const guidaCtx = React.useContext(GuidaCtx);
@@ -9012,7 +9256,6 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
   const [allievo, setAllievo] = useState(anyOf(null));
   const [bozzaNota, setBozzaNota] = useState("");
   const [bozzaCompito, setBozzaCompito] = useState("");
-  const [prof, setProf] = useState(anyOf(null));
   const [conv, setConv] = useState(anyOf(null));
   const [chatCon, setChatCon] = useState(anyOf(null)); // { id, nome } del pilota
   const caricaConv = () => prova(async () => setConv(await api("GET", "/api/coach-area/conversazioni")));
@@ -9030,7 +9273,6 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
       api("GET", "/api/coach-area/allievi"), api("GET", "/api/coach-area/stripe"),
     ]);
     setDati({ profilo, sessioni, allievi, stripe });
-    setProf({ bio: profilo.bio || "", vetture: profilo.vetture || [], lingue: (profilo.lingue || []).filter((k) => LINGUE_COACH.includes(k)), naz: profilo.nazionalita || "", ir: profilo.irating ? String(profilo.irating) : "", irAgg: profilo.irating_aggiornato_il || null, fascia: profilo.fascia_dichiarata || "", link: profilo.link_sessione || "" });
   });
   const caricaDisp = () => prova(async () => {
     const d = adattaDisponibilita(await api("GET", "/api/coach-area/disponibilita"));
@@ -9104,15 +9346,6 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
     const o = offerteDaServer(await api("GET", "/api/coach-area/offerte"));
     offerteOrig.current = o; setOfferte(o);
   }, t("Offerte salvate. Chi ha già comprato un pacchetto resta alle condizioni di allora."));
-
-  const salvaProfilo = () => prova(async () => {
-    if (prof.lingue.length === 0) throw { cosa: t("Scegli almeno una lingua in cui fai coaching."), azione: t("Tocca le lingue che parli durante le sessioni, poi salva.") };
-    const irN = Number(prof.ir);
-    if (prof.ir && !(irN >= 1 && irN <= 15000)) throw { cosa: t("L'iRating deve essere un numero da 1 a 15.000."), azione: t("Scrivi il numero che vedi su iRacing, poi salva.") };
-    await api("PUT", "/api/coach-area/profilo", { corpo: { bio: prof.bio, vetture: prof.vetture, lingue: prof.lingue, ...(prof.naz ? { nazionalita: prof.naz } : {}), ...(prof.ir ? { irating: irN } : {}), fascia_dichiarata: prof.fascia || null,
-      link_sessione: prof.link.trim() || null } });
-    await caricaBase();
-  }, t("Profilo salvato."));
 
   const avviaVerifica = () => prova(async () => {
     const r = await api("POST", "/api/coach-area/stripe/onboarding", { corpo: {} });
@@ -9312,44 +9545,15 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
     </>
   );
 
-  if (vista === "profilo") return (
-    <div className="w colonna">
-      {testa(t("Profilo"))}
-      {avvisi}
-      {prof && (
-        <div style={{ marginBottom: 40 }}>
-          <div className="campo"><label htmlFor="pbio">{t("Bio")}</label><textarea id="pbio" value={prof.bio} onChange={(e) => setProf({ ...prof, bio: e.target.value })} /></div>
-          <div className="campo"><label htmlFor="pvet">{t("Vetture con cui fai coaching")}</label><ScegliVetture id="pvet" value={prof.vetture} onChange={(v) => setProf({ ...prof, vetture: v })} />
-            <p className="nota" style={{ marginTop: 6 }}>{t("I piloti ti trovano filtrando per vettura: scegli tutte quelle che conosci bene.")}</p></div>
-          <div className="campo"><label htmlFor="pir">{t("Il tuo iRating attuale")}</label>
-            <input id="pir" className="mn" inputMode="numeric" maxLength={5} placeholder="3500" value={prof.ir}
-                   onChange={(e) => setProf({ ...prof, ir: e.target.value.replace(/[^0-9]/g, "").slice(0, 5) })} />
-            <p className="nota" style={{ marginTop: 6 }}>{t("I piloti scelgono il coach anche da questo numero: tienilo aggiornato.")}{prof.irAgg ? <>{" "}{t("Ultimo aggiornamento:")}{" "}{tr(new Date(prof.irAgg).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }))}.</> : null}</p></div>
-          <div className="campo"><label htmlFor="pnaz">{t("Nazionalità")}</label><ScegliPaese id="pnaz" value={prof.naz} onChange={(v) => setProf({ ...prof, naz: v })} /></div>
-          <div className="campo"><label htmlFor="plin">{t("Lingue in cui fai coaching")}</label><ScegliLingue id="plin" value={prof.lingue} onChange={(v) => setProf({ ...prof, lingue: v })} /></div>
-          <div className="campo"><label htmlFor="pfas">{t("Fascia di iRating a cui ti rivolgi")}</label>
-            <select id="pfas" value={prof.fascia} onChange={(e) => setProf({ ...prof, fascia: e.target.value })}>
-              <option value="">{t("Seleziona…")}</option><option value="b1">{t("Sotto 1.5k")}</option><option value="b2">1.5k – 2.5k</option>
-              <option value="b3">2.5k – 4k</option><option value="b4">{t("Sopra 4k")}</option>
-            </select>
-          </div>
-          <div className="campo">
-            <label htmlFor="plink">{t("Dove fai le sessioni")}</label>
-            <input id="plink" type="url" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={prof.link}
-                   placeholder="https://discord.gg/… · https://zoom.us/j/… · https://meet.google.com/…"
-                   onChange={(e) => setProf({ ...prof, link: e.target.value })} />
-            <p className="nota" style={{ marginTop: 6 }}>
-              {prof.link.trim() === "" ? t("Incolla il link fisso del tuo canale Discord, della tua stanza Zoom o di Google Meet. Lo vedono solo i piloti che hanno prenotato con te.")
-                : piattaformaDi(prof.link.trim()) ? <span style={{ color: "var(--verde)" }}>✓ {piattaformaDi(prof.link.trim())}</span>
-                : <span style={{ color: "var(--ambra)" }}>{t("Serve un link https:// di Discord, Zoom o Google Meet.")}</span>}
-            </p>
-          </div>
-          <button className="b b-rosso b-lg" style={{ width: "100%" }} disabled={invio || (prof.link.trim() !== "" && !piattaformaDi(prof.link.trim()))} onClick={salvaProfilo}>{t("Salva profilo")}</button>
-        </div>
-      )}
-      <EliminaAccount />
-    </div>
-  );
+  // il profilo si salva da solo: dopo ogni salvataggio si rilegge solo il
+  // profilo (avvisi in Home e stato dell'offerta), senza toccare i campi
+  const aggiornaProfilo = () => api("GET", "/api/coach-area/profilo").then((profilo) => setDati((x) => (x ? { ...x, profilo } : x))).catch(() => {});
+  if (vista === "profilo") return dati ? (
+    <>
+      {errore && <div className="w colonna">{avvisi}</div>}
+      <ProfiloCoach dati={dati} utente={utente} vai={(k) => { setVista(k); window.scrollTo(0, 0); }} aggiornaProfilo={aggiornaProfilo} />
+    </>
+  ) : <div className="w colonna">{testa(t("Profilo"))}{avvisi}<Caricamento /></div>;
 
   if (vista === "compensi") return (
     <div className="w colonna">

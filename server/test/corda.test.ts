@@ -414,6 +414,23 @@ describe("link della sessione (Discord, Zoom, Meet)", () => {
   });
 });
 
+describe("targa del coach", () => {
+  it("il coach sceglie numero e banda; i piloti li vedono nell'elenco; null torna ai predefiniti", async () => {
+    expect((await s.C("PUT", "/api/coach-area/profilo", { numero: "123" })).status).toBe(400);
+    expect((await s.C("PUT", "/api/coach-area/profilo", { banda: "rosso" })).status).toBe(400);
+    expect((await s.C("PUT", "/api/coach-area/profilo", { numero: "7", banda: "#EF5A52" })).status).toBe(200);
+    // salvare il resto del profilo non tocca la targa
+    await s.C("PUT", "/api/coach-area/profilo", { bio: "Ciao" });
+    const p = (await s.C("GET", "/api/coach-area/profilo")).body;
+    expect([p.numero, p.banda]).toEqual(["7", "#EF5A52"]);
+    const c = (await s.P("GET", `/api/coach/${s.coach.utente.id}`)).body;
+    expect([c.numero, c.banda]).toEqual(["7", "#EF5A52"]);
+    await s.C("PUT", "/api/coach-area/profilo", { numero: null, banda: null });
+    const q = (await s.C("GET", "/api/coach-area/profilo")).body;
+    expect([q.numero, q.banda]).toEqual([null, null]);
+  });
+});
+
 describe("commissione a scaglioni", () => {
   it("si legge dalla configurazione: 15% fino a 10 ore, 12% fino a 40, poi 8%", () => {
     const r = regoleDa(leggiConfig({ DATABASE_URL: "postgres://x", COMMISSIONE_SCAGLIONI: "0:1500,10:1200,40:800" } as any));

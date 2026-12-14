@@ -193,7 +193,7 @@ export async function creaApp(d: Dipendenze) {
      visita il sito a registrarsi. */
   app.get("/api/vetrina", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async () => {
     const r = await d.db.query(
-      `select u.id, u.nome, c.bio, c.vetture, c.lingue, c.nazionalita, c.fascia_dichiarata, c.irating, c.irating_aggiornato_il,
+      `select u.id, u.nome, c.bio, c.vetture, c.lingue, c.nazionalita, c.fascia_dichiarata, c.irating, c.irating_aggiornato_il, c.numero, c.banda,
               (select json_agg(json_build_object('id', o.id, 'nome', o.nome, 'ore', o.ore, 'prezzo_cents', o.prezzo_cents, 'valuta', o.valuta,
                  'servizio_cents', round(o.prezzo_cents * $1::numeric / 10000)::bigint, 'totale_cents', o.prezzo_cents + round(o.prezzo_cents * $1::numeric / 10000)::bigint) order by o.ore)
                  from offerta o where o.coach_id = u.id and o.attiva) as offerte
@@ -207,7 +207,7 @@ export async function creaApp(d: Dipendenze) {
     io(req);
     const f = leggi(z.object({ vettura: z.string().optional(), lingua: z.string().optional() }), req.query);
     const r = await d.db.query(
-      `select u.id, u.nome, c.bio, c.vetture, c.lingue, c.nazionalita, c.fascia_dichiarata, c.irating, c.irating_aggiornato_il,
+      `select u.id, u.nome, c.bio, c.vetture, c.lingue, c.nazionalita, c.fascia_dichiarata, c.irating, c.irating_aggiornato_il, c.numero, c.banda,
               (select json_agg(json_build_object('id', o.id, 'nome', o.nome, 'ore', o.ore, 'prezzo_cents', o.prezzo_cents, 'valuta', o.valuta,
                  'servizio_cents', round(o.prezzo_cents * $3::numeric / 10000)::bigint, 'totale_cents', o.prezzo_cents + round(o.prezzo_cents * $3::numeric / 10000)::bigint) order by o.ore)
                  from offerta o where o.coach_id = u.id and o.attiva) as offerte
@@ -221,7 +221,7 @@ export async function creaApp(d: Dipendenze) {
     io(req);
     const id = Uuid.parse((req.params as any).id);
     const r = await d.db.query(
-      `select u.id, u.nome, u.fuso, c.bio, c.vetture, c.lingue, c.nazionalita, c.fascia_dichiarata, c.irating, c.irating_aggiornato_il, c.candidatura
+      `select u.id, u.nome, u.fuso, c.bio, c.vetture, c.lingue, c.nazionalita, c.fascia_dichiarata, c.irating, c.irating_aggiornato_il, c.numero, c.banda, c.candidatura
          from profilo_coach c join utente u on u.id = c.utente_id where u.id = $1`, [id]);
     const c = r.rows[0];
     if (!c || (c.candidatura !== "approvata" && c.id !== req.utente!.id)) throw err.nonTrovato("Il coach");
@@ -397,7 +397,7 @@ export async function creaApp(d: Dipendenze) {
     const u = conRuolo(req, "coach");
     const r = await d.db.query(
       `select bio, vetture, lingue, nazionalita, fascia_dichiarata, irating, irating_aggiornato_il, candidatura, nome_fiscale, codice_fiscale, partita_iva, indirizzo, paese,
-              stripe_verifica, stripe_trasferimenti_attivi, link_sessione,
+              stripe_verifica, stripe_trasferimenti_attivi, link_sessione, numero, banda,
               length(trim(bio)) >= 20 as bio_pronta,
               exists (select 1 from offerta o where o.coach_id = utente_id and o.attiva) as offerta_attiva
          from profilo_coach where utente_id = $1`, [u.id]);
@@ -411,7 +411,10 @@ export async function creaApp(d: Dipendenze) {
       irating: auth.IRatingCoach.optional(),
       fascia_dichiarata: z.string().max(10).nullable().optional(),
       // stringa vuota o null = nessun link
-      link_sessione: z.string().trim().max(300).nullable().optional() }), req.body);
+      link_sessione: z.string().trim().max(300).nullable().optional(),
+      // targa: null = torna ai predefiniti; assente = invariata
+      numero: z.string().regex(/^[0-9]{1,2}$/).nullable().optional(),
+      banda: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable().optional() }), req.body);
     let link: string | null | undefined = undefined;
     if (b.link_sessione !== undefined) {
       link = b.link_sessione ? b.link_sessione : null;
@@ -424,9 +427,10 @@ export async function creaApp(d: Dipendenze) {
               fascia_dichiarata = coalesce($5, fascia_dichiarata),
               link_sessione = case when $6 then $7 else link_sessione end, nazionalita = coalesce($8, nazionalita),
               irating_aggiornato_il = case when $9::int is not null and $9 is distinct from irating then now() else irating_aggiornato_il end,
-              irating = coalesce($9, irating) where utente_id = $1`,
+              irating = coalesce($9, irating),
+              numero = case when $10 then $11 else numero end, banda = case when $12 then $13 else banda end where utente_id = $1`,
       [u.id, b.bio ?? null, b.vetture ?? null, b.lingue ?? null, b.fascia_dichiarata ?? null, link !== undefined, link ?? null, b.nazionalita ?? null,
-        b.irating ?? null]);
+        b.irating ?? null, b.numero !== undefined, b.numero ?? null, b.banda !== undefined, b.banda ?? null]);
     return { ok: true };
   });
 
