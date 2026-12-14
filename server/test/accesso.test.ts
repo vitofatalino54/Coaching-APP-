@@ -127,6 +127,22 @@ describe("avviso registrazioni", () => {
     expect(mie[0]!.testo).toMatch(/piloti: \d+\n• coach: \d+/);
     // nessun avviso al nuovo iscritto
     expect(posta.some((e) => e.a === "nuovo-coach@corda.test" && e.oggetto.includes("nuovo"))).toBe(false);
+
+    // ondata di iscrizioni: entro l'ora nessuna nuova email all'amministratore,
+    // poi una sola con l'elenco
+    for (const n of ["Uno", "Due", "Tre"])
+      await a.inject({ method: "POST", url: "/api/auth/registrazione",
+        payload: { email: `onda-${n.toLowerCase()}@corda.test`, password: "password-lunga-3", nome: `Pilota ${n}`, ruolo: "pilota", accetto_termini: true } });
+    const posta2: Email[] = [];
+    await inviaNotifiche(db, async (e) => { posta2.push(e); }, "https://corda.test", 500);
+    expect(posta2.filter((e) => e.a === "capo@corda.test")).toHaveLength(0);
+    await db.query("update notifica set inviata_il = inviata_il - interval '61 minutes' where tipo = 'nuova_registrazione' and inviata_il is not null");
+    const posta3: Email[] = [];
+    await inviaNotifiche(db, async (e) => { posta3.push(e); }, "https://corda.test", 500);
+    const riass = posta3.filter((e) => e.a === "capo@corda.test");
+    expect(riass).toHaveLength(1);
+    expect(riass[0]!.oggetto).toContain("3 nuove registrazioni (0 coach, 3 piloti)");
+    expect(riass[0]!.testo).toContain("Pilota Due (onda-due@corda.test) come pilota");
   });
 });
 

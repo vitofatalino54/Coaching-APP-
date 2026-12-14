@@ -84,11 +84,14 @@ export async function inviaNotifiche(db: Db, invia: Inviatore | null, appUrl: st
   const c = await db.connect();
   try {
     await c.query("begin");
+    inviate += await registrazioniRaggruppate(c, invia, appUrl);
+    // prima le email urgenti (password), poi le altre in ordine di arrivo
     const r = await c.query(
       `select n.id, n.tipo, n.dati, u.email, u.nome, u.lingua, u.fuso,
               (select cu.nome from sessione s join utente cu on cu.id = s.coach_id where s.id = (n.dati->>'sessione')::uuid) as coach
          from notifica n join utente u on u.id = n.utente_id
-        where n.inviata_il is null order by n.creata_il limit $1 for update of n skip locked`, [limite]);
+        where n.inviata_il is null and n.tipo <> 'nuova_registrazione'
+        order by (n.tipo = 'recupero_password') desc, n.creata_il limit $1 for update of n skip locked`, [limite]);
     for (const n of r.rows) {
       const m = componi(n, appUrl);
       if (!m) { await c.query("update notifica set inviata_il = now(), esito = 'tipo_sconosciuto' where id = $1", [n.id]); continue; }
@@ -107,4 +110,41 @@ export async function inviaNotifiche(db: Db, invia: Inviatore | null, appUrl: st
     await c.query("rollback"); throw e;
   } finally { c.release(); }
   return { inviate, fallite };
+}
+
+/* Avvisi di nuova registrazione agli amministratori: al massimo un'email
+   all'ora per amministratore, con l'elenco di tutti gli iscritti nel
+   frattempo. Così un'ondata di registrazioni non consuma il limite di invio
+   giornaliero (che serve anche alle email di recupero password). */
+const ORA_AVVISI_MIN = 60;
+async function registrazioniRaggruppate(c: any, invia: Inviatore, appUrl: string) {
+  const adm = await c.query(
+    `select n.utente_id, u.email, array_agg(n.id order by n.creata_il) as ids, json_agg(n.dati order by n.creata_il) as dati
+       from notifica n join utente u on u.id = n.utente_id
+      where n.inviata_il is null and n.tipo = 'nuova_registrazione'
+        and not exists (select 1 from notifica v where v.utente_id = n.utente_id and v.tipo = 'nuova_registrazione'
+                          and v.esito = 'inviata' and v.inviata_il > now() - make_interval(mins => $1))
+      group by n.utente_id, u.email`, [ORA_AVVISI_MIN]);
+  let inviate = 0;
+  for (const a of adm.rows) {
+    const m = componiRegistrazioni(a.dati, appUrl);
+    try {
+      await invia({ a: a.email, ...m });
+      await c.query("update notifica set inviata_il = now(), esito = 'inviata' where id = any($1)", [a.ids]);
+      inviate++;
+    } catch (e) {
+      console.error(`email nuova_registrazione non inviata: ${(e as Error).message}`);
+    }
+  }
+  return inviate;
+}
+
+export function componiRegistrazioni(dati: any[], appUrl: string) {
+  if (dati.length === 1) return componi({ tipo: "nuova_registrazione", dati: dati[0], nome: "", lingua: "it", fuso: "Europe/Rome" }, appUrl)!;
+  const ultimo = dati[dati.length - 1];
+  const righe = dati.slice(0, 50).map((d) => `• ${d.nome} (${d.email}) come ${d.ruolo === "coach" ? "coach" : "pilota"}`);
+  if (dati.length > 50) righe.push(`• … e altri ${dati.length - 50}`);
+  const coach = dati.filter((d) => d.ruolo === "coach").length;
+  return { oggetto: `CORDA: ${dati.length} nuove registrazioni (${coach} coach, ${dati.length - coach} piloti)`,
+    testo: `Ciao,\n\nnell'ultima ora si sono registrati:\n${righe.join("\n")}\n\nOra su CORDA ci sono:\n• piloti: ${ultimo.piloti}\n• coach: ${ultimo.coach}\n• persone in lista d'attesa: ${ultimo.attesa}\n\n${appUrl}\n\nQuando arrivano tante registrazioni ti mandiamo un'email all'ora con l'elenco, non una per persona.\nPer non ricevere più questi avvisi: su Render metti AVVISO_REGISTRAZIONI su false.\n\n— CORDA Racing Academy` };
 }
