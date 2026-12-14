@@ -1288,6 +1288,9 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
   font-variation-settings:"wdth" 125}
 .brand .targa{height:24px;min-width:0;font-size:14px;padding-right:7px}
 .brand .targa::before{background:var(--viola);width:4px;margin-right:6px}
+/* logo ufficiale (public/logo-corda.png, sfondo trasparente) */
+.brandLogo{display:block;height:40px;width:auto}
+@media (max-width:560px){.brandLogo{height:32px}}
 /* marchio: CORDA grande, "Racing Academy" sotto in piccolo, così sul telefono il nome lungo non allarga la barra */
 .brandTesto{display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1}
 .brandTesto small{font-size:8.5px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--viola);
@@ -3197,7 +3200,7 @@ function Home({ vaiLogin, vaiCandidatura, vaiVetrina }) {
       <footer className="w foot">
         <div className="footgrid">
           <div>
-            <div className="brand" style={{ cursor: "default", marginBottom: 10 }}><span className="targa" aria-hidden="true">C</span><span className="brandTesto">{t("CORDA")}<small>{t("Racing Academy")}</small></span></div>
+            <div className="brand" style={{ cursor: "default", marginBottom: 10 }}><img className="brandLogo" src="/logo-corda.png" alt="CORDA Racing Academy" width="549" height="120" /></div>
             <div>{t("Coaching per iRacing.")}{!modoLive && <><br />{t("Demo: dati inventati, nessun pagamento reale.")}</>}</div>
           </div>
           <div style={{ fontSize: 12.5, lineHeight: 1.9 }}>{t("CORDA non è affiliata né approvata da iRacing.com Motorsport Simulations.")}</div>
@@ -11627,7 +11630,7 @@ export default function App() {
 
       <header className="nav">
         <div className="w navin">
-          <button className="brand" onClick={() => (modoLive && utente ? (setTab("home"), setTabCoach("oggi"), setCoach(null)) : esci())}><span className="targa" aria-hidden="true">C</span><span className="brandTesto">{t("CORDA")}<small>{t("Racing Academy")}</small></span></button>
+          <button className="brand" onClick={() => (modoLive && utente ? (setTab("home"), setTabCoach("oggi"), setCoach(null)) : esci())}><img className="brandLogo" src="/logo-corda.png" alt="CORDA Racing Academy" width="549" height="120" /></button>
           {pagina === "app" && ruolo === "pilota" && (
             <button className="identita" onClick={() => { setTab("scheda"); setCoach(null); }}>
               <b>{modoLive ? utente?.nome : tr(PILOTA_DEMO.nome)}</b>{" "}
