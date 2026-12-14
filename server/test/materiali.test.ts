@@ -24,7 +24,7 @@ let n = 0;
 async function compra() {
   const r = await s.P("POST", "/api/pilota/acquisti", { offerta_id: s.offerte[0].id, usa_credito: true }, chiave());
   const payload = JSON.stringify({ id: `evt_m_${++n}_${Date.now()}`, object: "event", type: "checkout.session.completed", api_version: "2026-11-18", created: 1,
-    data: { object: { id: `cs_test_${r.body.acquisto}`, object: "checkout.session", payment_status: "paid", amount_total: 26500,
+    data: { object: { id: `cs_test_${r.body.acquisto}`, object: "checkout.session", payment_status: "paid", amount_total: 27295,
       currency: "eur", payment_intent: `pi_${r.body.acquisto.slice(0, 8)}`, metadata: { acquisto_id: r.body.acquisto } } } });
   const w = await app.inject({ method: "POST", url: "/api/webhooks/stripe", payload,
     headers: { "content-type": "application/json", "stripe-signature": Stripe.webhooks.generateTestHeaderString({ payload, secret: SEGRETO_WH }) } });

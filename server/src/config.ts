@@ -62,7 +62,12 @@ const Schema = z.object({
     }
     return out;
   }),
-  TRATTENUTA_CONTANTI_BP: z.coerce.number().int().min(0).max(10000).default(600),
+  TRATTENUTA_CONTANTI_BP: z.coerce.number().int().min(0).max(10000).default(300),
+  // costo di servizio a carico del pilota su ogni acquisto di ore (punti base,
+  // 300 = 3%), sopra il prezzo del coach: copre il costo del pagamento
+  COSTO_SERVIZIO_BP: z.coerce.number().int().min(0).max(2000).default(300),
+  // abbonamento mensile del pilota alla telemetria, in centesimi
+  TELEMETRIA_PREZZO_CENTS: z.coerce.number().int().min(100).max(100_000).default(690),
   TETTO_ORE: z.coerce.number().int().positive().default(100),
   FINESTRA_CANCELLAZIONE_ORE: z.coerce.number().int().positive().default(24),
   CONFERMA_AUTOMATICA_ORE: z.coerce.number().int().positive().default(72),
@@ -96,6 +101,7 @@ export type Regole = {
   commissioneBp: number;
   commissioneScaglioni: Scaglione[];
   trattenutaContantiBp: number;
+  costoServizioBp: number;
   tettoOre: number;
   finestraCancellazioneOre: number;
   confermaAutomaticaOre: number;
@@ -108,6 +114,7 @@ export const regoleDa = (c: Config): Regole => ({
   commissioneBp: c.COMMISSIONE_SCAGLIONI.length ? c.COMMISSIONE_SCAGLIONI[0]!.bp : c.COMMISSIONE_BP,
   commissioneScaglioni: c.COMMISSIONE_SCAGLIONI.length ? c.COMMISSIONE_SCAGLIONI : [{ daOre: 0, bp: c.COMMISSIONE_BP }],
   trattenutaContantiBp: c.TRATTENUTA_CONTANTI_BP,
+  costoServizioBp: c.COSTO_SERVIZIO_BP,
   tettoOre: c.TETTO_ORE,
   finestraCancellazioneOre: c.FINESTRA_CANCELLAZIONE_ORE,
   confermaAutomaticaOre: c.CONFERMA_AUTOMATICA_ORE,

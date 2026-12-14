@@ -63,7 +63,7 @@ describe("telemetria in prova", () => {
   it("solo per chi è nell'elenco: gli altri non vedono la pagina né chiedono il codice", async () => {
     const app2 = await ambiente(db, new StripeFinto(), ora.adesso, arch, { TELEMETRIA_EMAILS: "altro@corda.test, Coach@Prova.test" }).app;
     const r = await app2.inject({ method: "GET", url: "/api/tele/accesso", headers: { authorization: `Bearer ${s.pilota.token}` } });
-    expect(r.json()).toEqual({ attiva: false, app_url: null });
+    expect(r.json()).toMatchObject({ attiva: false, app_url: null, prezzo_cents: 690, abbonamento: null });
     const c = await app2.inject({ method: "POST", url: "/api/tele/codice", headers: { authorization: `Bearer ${s.pilota.token}` } });
     expect(c.statusCode).toBe(403);
     await db.query("update utente set email = 'coach@prova.test' where id = $1", [s.pilota.utente.id]);

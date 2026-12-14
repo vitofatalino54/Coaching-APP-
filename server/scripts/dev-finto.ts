@@ -14,6 +14,7 @@ import { creaApp } from "../src/http/app.js";
 import type { Gateway } from "../src/stripe/gateway.js";
 import { concediAdmin } from "../src/auth/auth.js";
 import { ArchivioFinto } from "../src/archivio/archivio.js";
+import type { StatoAbbonamento } from "../src/stripe/gateway.js";
 
 if (process.env.NODE_ENV === "production") throw new Error("dev-finto non va mai usato in produzione");
 const SEGRETO = "whsec_solo_sviluppo_locale";
@@ -25,7 +26,7 @@ const checkout = new Map<string, { importo: number; valuta: string; ok: string; 
 
 const gw: Gateway = {
   async creaCheckout(p) {
-    checkout.set(p.acquistoId, { importo: p.importoCents, valuta: p.valuta, ok: p.successUrl, no: p.cancelUrl });
+    checkout.set(p.acquistoId, { importo: p.importoCents + (p.servizioCents ?? 0), valuta: p.valuta, ok: p.successUrl, no: p.cancelUrl });
     return { id: `cs_finto_${p.acquistoId}`, url: `${base}/__checkout/${p.acquistoId}` };
   },
   async creaRimborso() { return { id: `re_finto_${randomUUID().slice(0, 8)}` }; },
@@ -34,7 +35,21 @@ const gw: Gateway = {
   async creaAccountCoach(p) { return { id: `acct_finto_${p.coachId.slice(0, 8)}` }; },
   async linkOnboarding(p) { return { url: `${base}/__onboarding?ritorno=${encodeURIComponent(p.returnUrl)}` }; },
   async statoAccount() { return { verifica: "completa" as const, trasferimentiAttivi: true, requisitiInSospeso: 0 }; },
+  // abbonamento alla telemetria finto: si attiva con /__abbonamento/:utente/paga
+  async creaCheckoutAbbonamento(p) {
+    abbCheckout.set(p.utenteId, { ok: p.successUrl, no: p.cancelUrl, prezzo: p.prezzoCents });
+    return { id: `cs_abb_${p.utenteId.slice(0, 8)}`, url: `${base}/__abbonamento/${p.utenteId}` };
+  },
+  async leggiAbbonamento(id) { return { ...abb.get(id)! }; },
+  async cambiaAbbonamento(id, azione) {
+    const x = abb.get(id)!;
+    if (azione === "chiudi") x.stato = "canceled"; else x.disdetto = azione === "disdici";
+    return { ...x };
+  },
+  async pagamentiAbbonamento(id) { const x = abb.get(id); return x ? [{ invoiceId: `in_${id}`, importoCents: x.prezzo, pagatoIl: x.iniziato!, paymentIntent: `pi_${id}` }] : []; },
 } as Gateway;
+const abbCheckout = new Map<string, { ok: string; no: string; prezzo: number }>();
+const abb = new Map<string, StatoAbbonamento & { prezzo: number }>();
 
 // email: in sviluppo non si spediscono, si scrivono nel log (link compresi)
 const posta: Array<{ a: string; oggetto: string; testo: string }> = [];
@@ -88,6 +103,27 @@ app.get("/__checkout/:id/annulla", async (req, rep) => {
   if (!c) return rep.status(404).send("checkout sconosciuto");
   await evento("checkout.session.expired", id);
   return rep.redirect(c.no);
+});
+app.get("/__abbonamento/:utente", async (req, rep) => {
+  const u = (req.params as any).utente, c = abbCheckout.get(u);
+  if (!c) return rep.status(404).send("checkout sconosciuto");
+  rep.type("text/html").send(`<!doctype html><meta charset=utf-8><title>Checkout finto</title>
+<body style="font:16px system-ui;max-width:420px;margin:60px auto"><h1>Abbonamento finto (sviluppo)</h1>
+<p>Ogni mese: <b>${(c.prezzo / 100).toFixed(2)} EUR</b></p>
+<p><a id=paga href="/__abbonamento/${u}/paga">Paga</a> · <a id=annulla href="${c.no}">Annulla</a></p>`);
+});
+app.get("/__abbonamento/:utente/paga", async (req, rep) => {
+  const u = (req.params as any).utente, c = abbCheckout.get(u);
+  if (!c) return rep.status(404).send("checkout sconosciuto");
+  const id = `sub_finto_${u.slice(0, 8)}`, ora = new Date();
+  abb.set(id, { id, customer: `cus_finto_${u.slice(0, 8)}`, utenteId: u, stato: "active", disdetto: false,
+    finePeriodo: new Date(ora.getTime() + 30 * 86_400_000), iniziato: ora, prezzo: c.prezzo });
+  const corpo = JSON.stringify({ id: `evt_${randomUUID()}`, object: "event", type: "checkout.session.completed", api_version: "2026-11-18", created: Math.floor(Date.now() / 1000),
+    data: { object: { id: `cs_abb_${u.slice(0, 8)}`, object: "checkout.session", mode: "subscription", metadata: { tipo: "abbonamento_tele", utente_id: u },
+      payment_status: "paid", subscription: id, customer: `cus_finto_${u.slice(0, 8)}`, amount_total: c.prezzo, currency: "eur" } } });
+  const r = await app.inject({ method: "POST", url: "/api/webhooks/stripe", payload: corpo, headers: { "content-type": "application/json", "stripe-signature": firma(corpo) } });
+  if (r.statusCode !== 200) return rep.status(500).send(r.body);
+  return rep.redirect(c.ok);
 });
 app.get("/__onboarding", async (req, rep) => rep.redirect(String((req.query as any).ritorno || "/")));
 

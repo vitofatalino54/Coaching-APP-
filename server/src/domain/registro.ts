@@ -52,7 +52,7 @@ export async function oreLotto(q: Q, acquistoId: string): Promise<number> {
    più vecchio: le ore si consumano in ordine di acquisto. */
 export async function lottiDisponibili(q: Q, pilotaId: string, coachId: string) {
   const r = await q.query(
-    `select a.id, a.ore as ore_comprate, a.prezzo_cents, a.credito_cents, a.valuta, a.listino, a.pagato_il,
+    `select a.id, a.ore as ore_comprate, a.prezzo_cents, a.credito_cents, a.servizio_cents, a.valuta, a.listino, a.pagato_il,
             a.stripe_payment_intent, coalesce(sum(m.ore),0)::int as disponibili
        from acquisto a left join movimento m on m.acquisto_id = a.id
       where a.pilota_id = $1 and a.coach_id = $2 and a.stato = 'pagato'
@@ -62,7 +62,7 @@ export async function lottiDisponibili(q: Q, pilotaId: string, coachId: string) 
     [pilotaId, coachId],
   );
   return r.rows as Array<{
-    id: string; ore_comprate: number; prezzo_cents: number; credito_cents: number; valuta: string;
+    id: string; ore_comprate: number; prezzo_cents: number; credito_cents: number; servizio_cents: number; valuta: string;
     listino: Array<{ ore: number; prezzo_cents: number }>; pagato_il: Date; stripe_payment_intent: string | null;
     disponibili: number;
   }>;

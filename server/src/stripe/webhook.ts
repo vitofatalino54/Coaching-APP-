@@ -8,6 +8,8 @@ import type { Db, Tx } from "../db.js";
 import { inTx } from "../db.js";
 import type { Regole } from "../config.js";
 import type { Gateway } from "./gateway.js";
+import { statoDaSubscription } from "./gateway.js";
+import { salvaPagamenti, salvaStato } from "../domain/abbonamento.js";
 import { annullaAcquistoTx, pagamentoRiuscito } from "../domain/acquisti.js";
 import { scriviMovimento } from "../domain/registro.js";
 
@@ -58,6 +60,17 @@ export async function trattaEvento(db: Db, gw: Gateway, ev: EventoVerificato, or
       case "checkout.session.completed":
       case "checkout.session.async_payment_succeeded": {
         const cs = e.data.object as Stripe.Checkout.Session;
+        if (cs.mode === "subscription") {
+          // abbonamento alla telemetria: si segna subito, il resto arriva con
+          // gli eventi dell'abbonamento (o con l'allineamento giornaliero)
+          const utenteId = cs.metadata?.utente_id;
+          if (cs.metadata?.tipo !== "abbonamento_tele" || !utenteId || !cs.subscription) return "ignorato";
+          if (cs.payment_status !== "paid" && cs.payment_status !== "no_payment_required") return "in_attesa_pagamento";
+          await salvaStato(tx, utenteId, { id: String(typeof cs.subscription === "string" ? cs.subscription : cs.subscription.id),
+            customer: typeof cs.customer === "string" ? cs.customer : cs.customer?.id ?? null, utenteId,
+            stato: "active", disdetto: false, finePeriodo: null, iniziato: ora }, ora);
+          return "abbonamento_attivato";
+        }
         const acquistoId = cs.metadata?.acquisto_id;
         if (!acquistoId) return "ignorato";
         // completed con pagamento differito (es. bonifico): si aspetta l'esito
@@ -74,6 +87,22 @@ export async function trattaEvento(db: Db, gw: Gateway, ev: EventoVerificato, or
         if (!acquistoId) return "ignorato";
         await annullaAcquistoTx(tx, acquistoId, e.type.endsWith("failed") ? "fallito" : "annullato", e.type);
         return "acquisto_chiuso";
+      }
+      case "customer.subscription.created":
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted": {
+        const st = statoDaSubscription(e.data.object);
+        if (!st.utenteId || (e.data.object as any).metadata?.tipo !== "abbonamento_tele") return "ignorato";
+        return `abbonamento_${await salvaStato(tx, st.utenteId, st, ora)}`;
+      }
+      case "invoice.paid": {
+        const i = e.data.object as any;
+        const det = i.parent?.subscription_details;
+        const utenteId = det?.metadata?.utente_id;
+        if (!utenteId || det?.metadata?.tipo !== "abbonamento_tele") return "ignorato";
+        await salvaPagamenti(tx, utenteId, [{ invoiceId: i.id, importoCents: i.amount_paid ?? 0,
+          pagatoIl: new Date(((i.status_transitions?.paid_at ?? i.created) as number) * 1000), paymentIntent: null }]);
+        return "pagamento_abbonamento_registrato";
       }
       case "charge.dispute.created": {
         // contestazione bancaria: fuori perimetro, ma resta traccia

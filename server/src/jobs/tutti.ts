@@ -5,6 +5,7 @@ import { inviaNotifiche, type Inviatore } from "../email/invio.js";
 import { avvisoLancio, riepilogoSettimanale } from "./comunicazioni.js";
 import type { Archivio } from "../archivio/archivio.js";
 import { puliziaTelemetria } from "../http/telemetria.js";
+import { allineaTutti } from "../domain/abbonamento.js";
 import { conTraccia, confermaAutomatica, liquidazione, promemoria, rimborsiInSospeso } from "./lavori.js";
 
 /* I lavori pianificati, in ordine. Ognuno ha il suo lucchetto: lanciarli
@@ -16,6 +17,7 @@ export async function eseguiLavori(db: Db, gw: Gateway, regole: Regole, quali: s
   if (vuoi("conferma")) console.log("conferma", await confermaAutomatica(db, ora, regole));
   if (vuoi("liquidazione")) console.log("liquidazione", JSON.stringify(await liquidazione(db, gw, ora, regole)));
   if (vuoi("rimborsi")) console.log("rimborsi", await rimborsiInSospeso(db, gw));
+  if (vuoi("abbonamenti")) console.log("abbonamenti", JSON.stringify(await conTraccia(db, "abbonamenti", () => allineaTutti(db, gw, ora))));
   if (vuoi("telemetria")) console.log("telemetria", JSON.stringify(await conTraccia(db, "pulizia_telemetria", () => puliziaTelemetria(db, archivio, ora))));
   if (email && vuoi("email")) console.log("email", await inviaNotifiche(db, email.invia, email.appUrl));
   if (email && vuoi("lancio")) console.log("lancio", JSON.stringify(await avvisoLancio(db, email.invia, email.appUrl, !!email.accessoAnticipato)));

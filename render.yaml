@@ -54,6 +54,16 @@ services:
       # quando una sessione viene confermata (e resta scritta su quella maturazione).
       - key: COMMISSIONE_SCAGLIONI
         value: "0:1500,10:1200,40:800"
+      # costo di servizio pagato dal pilota sopra il prezzo delle ore (300 = 3%).
+      # Si rimborsa solo nei 14 giorni di recesso. Se cambia: pagine legali e versione dei Termini.
+      - key: COSTO_SERVIZIO_BP
+        value: "300"
+      # trattenuta sui rimborsi in denaro dopo i 14 giorni (300 = 3%)
+      - key: TRATTENUTA_CONTANTI_BP
+        value: "300"
+      # abbonamento mensile del pilota alla telemetria, in centesimi (690 = 6,90 €)
+      - key: TELEMETRIA_PREZZO_CENTS
+        value: "690"
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
@@ -75,7 +85,8 @@ services:
       # la tua email: con quell'account vedi l'area Amministrazione
       - key: ADMIN_EMAILS
         sync: false
-      # telemetria in prova: email di chi la vede, separate da virgola ("*" = tutti)
+      # telemetria gratis per queste email (prova), separate da virgola; "*" = gratis per
+      # tutti. Coach e amministratori la usano sempre gratis; gli altri piloti con l'abbonamento.
       - key: TELEMETRIA_EMAILS
         sync: false
       - key: TELEMETRIA_APP_URL

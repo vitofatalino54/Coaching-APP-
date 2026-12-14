@@ -60,6 +60,13 @@ function verifica(o: Awaited<ReturnType<typeof ostacoli>>, rinunciaCredito: bool
       "Usalo per un pacchetto di ore, oppure conferma che ci rinunci e riprova.", { credito_cents: o.credito_cents });
 }
 
+/* Controllo preventivo (stesse regole): serve prima di chiudere l'abbonamento
+   alla telemetria, così non si chiude se poi l'eliminazione si blocca. */
+export async function controllaEliminabile(db: Db, utenteId: string, rinunciaCredito: boolean) {
+  const o = await inTx(db, (tx) => ostacoli(tx, utenteId));
+  if (!o.gia_eliminato) verifica(o, rinunciaCredito);
+}
+
 export type Esito = { eliminato: true; email: string | null; nome: string | null; lingua: string; file: string[] };
 
 /* Cancella l'account. Restituisce email e nome di prima (per l'email di

@@ -1960,6 +1960,14 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .teleGommaT span{width:38px;padding:6px 0;text-align:center;color:#fff;font-weight:700;font-size:13px;border-radius:3px;text-shadow:0 1px 1px rgba(0,0,0,.35)}
 @media (max-width:520px){.teleGommaT span{width:30px;font-size:12px}.teleGomme{gap:8px}.teleGomma{padding:8px}}
 .teleCorto{display:none}
+.teleAbb{max-width:620px}
+.teleAbbPrezzo{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.teleAbbPrezzo b{font-size:40px;line-height:1;color:var(--bianco)}
+.teleAbbPrezzo span{color:var(--grigio)}
+.teleAbbVoci{list-style:none;margin:8px 0 18px;padding:0;display:flex;flex-direction:column;gap:10px}
+.teleAbbVoci li{display:flex;flex-direction:column;gap:2px;padding-left:16px;border-left:2px solid var(--cSel,var(--viola))}
+.teleAbbVoci b{font-size:14.5px}
+.teleAbbVoci span{color:var(--grigio);font-size:13.5px;line-height:1.5}
 @media (max-width:520px){
   .teleMicroTab th,.teleMicroTab td{padding:7px 4px;font-size:12.5px}
   .teleMicroTab thead .teleTrSel,.teleMicroTab thead .teleTrRif{width:10px;margin-right:4px}
@@ -1998,6 +2006,8 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
    persona carica una sua foto (Profilo coach, Scheda Pilota) la foto
    prende il posto della targa, con la stessa sagoma e lo stesso ingombro. */
 const numeroDa = (nome = "") => String([...nome].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 89, 7) + 10);
+/* euro con due decimali nella lingua del sito (importo in euro, non in centesimi) */
+const eur2 = (n) => Number(n).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // colori della banda accanto al numero, scelti da pilota e coach nel profilo.
 // Tutti leggibili sul fondo scuro e distinti fra loro; senza una scelta la banda
 // resta quella della categoria (blu ruote coperte, arancio monoposto).
@@ -2962,7 +2972,7 @@ function VetrinaCoach({ vaiRegistrazione, vaiCandidatura }) {
                   {(c.offerte || []).length > 0 && (
                     <div className="vetrinaPacchetti">
                       {c.offerte.map((o, i) => (
-                        <span key={o.id || i}><b className="mn">{tr(o.ore)}{" "}{t("ore")}</b>{" · "}{tr(Math.round(o.prezzo))}{" €"}</span>
+                        <span key={o.id || i}><b className="mn">{tr(o.ore)}{" "}{t("ore")}</b>{" · "}{tr(eur2(o.totale ?? o.prezzo))}{" €"}</span>
                       ))}
                     </div>
                   )}
@@ -3483,7 +3493,9 @@ function GuadagniCorda({ g, eur }) {
   const righe = [
     { k: "incassato", et: t("Pagato dai piloti"), f: (x) => eur(x.incassato), tenue: true },
     { k: "commissioni", et: t("Commissioni sulle sessioni svolte ({0})", (g.commissione_scaglioni || [{ bp: g.commissione_bp }]).map((x) => pct(x.bp)).join(" → ")), f: (x) => eur(x.commissioni) },
+    { k: "servizio", et: t("Costi di servizio pagati dai piloti ({0})", pct(g.costo_servizio_bp ?? 0)), f: (x) => eur(x.servizio ?? 0) },
     { k: "trattenute", et: t("Trattenute sui rimborsi"), f: (x) => eur(x.trattenute) },
+    { k: "abbonamenti", et: t("Abbonamenti alla telemetria"), f: (x) => eur(x.abbonamenti ?? 0) },
     { k: "ricavi", et: t("Ricavi CORDA"), f: (x) => eur(x.ricavi), forte: true },
     { k: "costi", et: t("Costi Stripe sui pagamenti"), f: (x) => `− ${eur(x.costi_stripe)}` },
     { k: "netto", et: t("Guadagno netto"), f: (x) => eur(x.netto), forte: true, netto: true },
@@ -3506,12 +3518,13 @@ function GuadagniCorda({ g, eur }) {
             </div>
           ))}
         </div>
-        <p className="nota">{t("Prima di tasse, IVA e costi fissi (server, commercialista…). La commissione diventa guadagno quando la sessione è svolta; il costo Stripe si paga subito all'acquisto, per questo all'inizio il netto può essere negativo.")}</p>
+        <p className="nota">{t("Prima di tasse e costi fissi (server, commercialista…). La commissione diventa guadagno quando la sessione è svolta; costo di servizio e costo Stripe arrivano subito all'acquisto. Il costo di servizio torna al pilota solo se chiede il recesso entro 14 giorni.")}</p>
         {g.costi_stimati > 0 && (
           <p className="nota">{g.costi_stimati === 1
             ? t("1 costo Stripe è stimato (1,5% + 0,25 €): diventa esatto appena Stripe lo rende disponibile.")
             : t("{0} costi Stripe sono stimati (1,5% + 0,25 €): diventano esatti appena Stripe li rende disponibili.", g.costi_stimati)}</p>
         )}
+        {g.costi_stimati_abbonamenti > 0 && <p className="nota">{t("Il costo Stripe degli abbonamenti è stimato (1,5% + 0,25 € a pagamento).")}</p>}
       </div>
       <div className="blocco" style={{ marginTop: 10 }}>
         <div className="riga"><span>{t("Ore pagate non ancora svolte")}</span><b className="mn">{t("{0} ore", g.in_attesa.ore)} · {eur(g.in_attesa.valore)}</b></div>
@@ -4201,7 +4214,8 @@ function Scheda({ c, mia, miaIr, iracingCollegato, walletOre, apriAcquistoOre, a
           {c.offerte.map((o, i) => (
             <div className="offertaCard" key={i}>
               <div className="kval" style={{ fontSize: 26 }}>{tr(o.ore)}{" "}{t("ore")}</div>
-              <div className="ccsm">{tr(o.prezzo.toFixed(2))}{" "}{t("€ totali")}</div>
+              <div className="ccsm">{tr(eur2(o.totale ?? o.prezzo))}{" "}{t("€ totali")}</div>
+              {o.servizio > 0 && <div className="ccsm" style={{ fontSize: 11.5 }}>{t("costo di servizio incluso")}</div>}
               <button className="b b-blu" style={{ marginTop: 10, width: "100%" }}
                       onClick={() => apriAcquistoOre?.(c, o)}>{ACCESSO_ANTICIPATO ? t("Avvisami all'apertura") : t("Compra")}</button>
             </div>
@@ -4599,7 +4613,8 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
   const [step, setStep] = useState("riepilogo"); // riepilogo | pagamento | successo
   const [esitoUltimo, setEsitoUltimo] = useState(""); // "" | "errore" | "annullato"
 
-  const commissione = (offerta.prezzo * COMMISSIONE_CORDA_PCT).toFixed(2);
+  // totale e costo di servizio arrivano dal server (offerte della demo: solo il prezzo)
+  const totale = offerta.totale ?? offerta.prezzo, servizio = offerta.servizio ?? 0;
   // il tetto è per persona, sommato su tutti i coach — non sul singolo
   // portafoglio — quindi si verifica sul totale, anche se l'accredito finisce
   // solo nel portafoglio di questo coach
@@ -4642,7 +4657,7 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
         <div className="stit"><span>{t("Riepilogo acquisto")}</span></div>
         <div className="blocco" style={{ marginBottom: 40 }}>
           <div className="riga"><span>{t("Pacchetto")}</span><b className="mn">{tr(offerta.ore)}{" "}{t("ore")}</b></div>
-          <div className="riga"><span>{t("Pagato")}</span><b className="mn" style={{ color: "var(--bianco)" }}>{tr(offerta.prezzo.toFixed(2))} €</b></div>
+          <div className="riga"><span>{t("Pagato")}</span><b className="mn" style={{ color: "var(--bianco)" }}>{tr(eur2(totale))} €</b></div>
           {/* walletCoach qui è già il saldo aggiornato: onSuccesso ha scalato lo
               stato in App nello stesso giro di re-render che porta a "successo",
               quindi non va sommato di nuovo a offerta.ore (altrimenti si conta due volte) */}
@@ -4701,14 +4716,17 @@ function AcquistoOre({ coach, offerta, walletCoach, oreDisponibiliTotali, onSucc
           <span>{t("Ore che hai già con")}{" "}{tr(coach.nome)}</span><span className="mn">{tr(walletCoach)}</span>
         </div>
         <div className="riga"><span>{t("Pacchetto")}</span><b className="mn">{tr(offerta.ore)}{" "}{t("ore")}</b></div>
-        <div className="riga"><span>{t("Prezzo totale")}</span><b className="mn">{tr(offerta.prezzo.toFixed(2))} €</b></div>
-        <div className="riga" style={{ color: "var(--grigio2)" }}>
-          <span>{t("di cui commissione CORDA (")}{tr((COMMISSIONE_CORDA_PCT * 100).toFixed(0))}%)</span>
-          <span className="mn">{tr(commissione)} €</span>
-        </div>
-        <div className="riga"><b>{t("Paghi ora")}</b><b className="mn" style={{ color: "var(--bianco)" }}>{tr(offerta.prezzo.toFixed(2))} €</b></div>
+        <div className="riga"><span>{t("Ore con")}{" "}{tr(coach.nome)}</span><b className="mn">{tr(eur2(offerta.prezzo))} €</b></div>
+        {servizio > 0 && (
+          <div className="riga" style={{ color: "var(--grigio2)" }}>
+            <span>{t("Costo di servizio CORDA")}</span>
+            <span className="mn">{tr(eur2(servizio))} €</span>
+          </div>
+        )}
+        <div className="riga"><b>{t("Paghi ora")}</b><b className="mn" style={{ color: "var(--bianco)" }}>{tr(eur2(totale))} €</b></div>
       </div>
-      {coach.live && <p className="liveNota">{t("Se hai credito CORDA viene usato per primo: il totale esatto lo vedi nella pagina di pagamento sicura di Stripe.")}</p>}
+      {servizio > 0 && <p className="liveNota">{t("Il costo di servizio copre il pagamento sicuro e la piattaforma; il coach riceve il prezzo delle sue ore. Te lo restituiamo se chiedi il recesso entro 14 giorni.")}</p>}
+      {coach.live && <p className="liveNota">{t("Se hai credito CORDA viene usato per primo (e su quella parte non paghi il costo di servizio): il totale esatto lo vedi nella pagina di pagamento sicura di Stripe.")}</p>}
       {erroreAcq && <ErroreBox e={erroreAcq} onChiudi={() => setErroreAcq(null)} />}
 
       {superaTetto ? (
@@ -6117,7 +6135,8 @@ function Percorso({
                         <p>{t("Le ore già usate vengono ricalcolate al prezzo del pacchetto che avresti comprato per quelle ore; ti restituiamo la differenza.")}</p>
                         <div className="riga"><span>{t("Come credito CORDA (senza trattenute)")}</span><b className="mn">{tr((anteprima.credito.credito_cents / 100).toFixed(2))} €</b></div>
                         <div className="riga"><span>{t("Sulla carta")}{anteprima.contanti.trattenuta_cents > 0 && <> ({t("trattenuta del {0}%", anteprima.contanti.regole.trattenuta_contanti_bp / 100)}: {tr((anteprima.contanti.trattenuta_cents / 100).toFixed(2))} €)</>}</span><b className="mn">{tr((anteprima.contanti.contanti_cents / 100).toFixed(2))} €</b></div>
-                        {anteprima.contanti.righe.some((r) => r.recesso) && <p className="liveNota">{t("Sei entro {0} giorni dall'acquisto (recesso): sulla carta nessuna trattenuta.", anteprima.contanti.regole.recesso_giorni)}</p>}
+                        {anteprima.contanti.righe.some((r) => r.recesso) && <p className="liveNota">{t("Sei entro {0} giorni dall'acquisto (recesso): sulla carta nessuna trattenuta, e ti restituiamo anche il costo di servizio delle ore non usate.", anteprima.contanti.regole.recesso_giorni)}</p>}
+                        {anteprima.contanti.righe.some((r) => !r.recesso && r.servizio_cents > 0) && <p className="liveNota">{t("Il costo di servizio pagato all'acquisto non si rimborsa dopo i {0} giorni di recesso.", anteprima.contanti.regole.recesso_giorni)}</p>}
                         {anteprima.contanti.credito_cents > 0 && <p className="liveNota">{t("La parte pagata con credito CORDA ({0} €) torna comunque come credito.", (anteprima.contanti.credito_cents / 100).toFixed(2))}</p>}
                         {anteprima.ore === 0 && <p className="liveNota">{t("Le ore già allocate su sessioni prenotate non si rimborsano: cancella prima le sessioni.")}</p>}
                         <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
@@ -6133,7 +6152,8 @@ function Percorso({
                     {c.offerte.map((o, i) => (
                       <div className="offertaCard" key={i}>
                         <div className="kval" style={{ fontSize: 22 }}>{tr(o.ore)}{" "}{t("ore")}</div>
-                        <div className="ccsm">{tr(o.prezzo.toFixed(2))}{" "}{t("€ totali")}</div>
+                        <div className="ccsm">{tr(eur2(o.totale ?? o.prezzo))}{" "}{t("€ totali")}</div>
+                        {o.servizio > 0 && <div className="ccsm" style={{ fontSize: 11.5 }}>{t("costo di servizio incluso")}</div>}
                         <button className="b b-blu" style={{ marginTop: 10, width: "100%" }}
                                 onClick={() => apriAcquistoOre(c, o)}>{ACCESSO_ANTICIPATO ? t("Avvisami all'apertura") : t("Compra")}</button>
                       </div>
@@ -7357,6 +7377,97 @@ const condBreve = (c) => !c ? [] : [`${t("Aria")} ${num1(c.aria)} °C`, `${t("Pi
 const daDove = (g) => PUNTI_VENTO[Math.round((((g % 360) + 360) % 360) / 45) % 8];
 const dataOra = (iso) => iso ? new Date(iso).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 const num1 = (x) => (Math.round(x * 10) / 10).toLocaleString(locale());
+
+/* ── Abbonamento alla telemetria (pilota) ───────────────────────────
+   Prezzo, stato e regole arrivano dal server; il pagamento è su Stripe. */
+const prezzoMese = (c) => `${eur2((c ?? 0) / 100)} €`;
+const dataLunga = (iso) => iso ? new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }) : "";
+
+function AbbonatiTelemetria({ acc, ritorno }) {
+  const [invio, setInvio] = useState(false);
+  const [errore, setErrore] = useState(anyOf(null));
+  const abbonati = async () => {
+    setInvio(true); setErrore(null);
+    try { const r = await api("POST", "/api/tele/abbonamento", { corpo: {} }); window.location.assign(r.checkout_url); }
+    catch (e) { setErrore(e); setInvio(false); }
+  };
+  const voci = [
+    [t("Analisi di ogni giro"), t("Velocità, pedali, sterzo e marce metro per metro, con il delta sul tuo giro migliore o su quello del tuo coach.")],
+    [t("Curve e settori di iRacing"), t("Dove guadagni e dove perdi, curva per curva e microsettore per microsettore, con il giro ideale.")],
+    [t("Stile di guida e assetto"), t("Cerchio dell'aderenza, forma della frenata, costanza, sospensioni, gomme.")],
+    [t("Diretta"), t("Mentre guidi, il tuo coach vede la telemetria in tempo reale.")],
+    [t("App per Windows"), t("Si accende da sola con iRacing e manda i giri a fine sessione. Tu guidi e basta.")],
+  ];
+  return (
+    <div className="w">
+      <div className="paginaTesta"><h1 className="paginaTitolo">{t("Telemetria")}</h1></div>
+      {ritorno === "annullato" && <div className="notaBox"><p>{t("Hai annullato il pagamento: nessun addebito. Puoi abbonarti quando vuoi.")}</p></div>}
+      {ritorno === "ok" && <div className="notaBox ambra"><p>{t("Pagamento ricevuto: stiamo attivando l'abbonamento. Ricarica la pagina tra qualche secondo.")}</p></div>}
+      {acc?.abbonamento && !acc.abbonamento.attivo && acc.abbonamento.stato === "canceled" && <div className="notaBox"><p>{t("Il tuo abbonamento è chiuso. Le sessioni che avevi caricato restano qui: abbonati di nuovo per rivederle e caricarne altre.")}</p></div>}
+      <div className="blocco teleAbb">
+        <div className="teleAbbPrezzo"><b className="mn">{prezzoMese(acc?.prezzo_cents)}</b><span>{t("al mese")}</span></div>
+        <ul className="teleAbbVoci">
+          {voci.map(([h, p]) => <li key={h}><b>{h}</b><span>{p}</span></li>)}
+        </ul>
+        {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+        <button className="b b-blu b-lg" style={{ width: "100%" }} disabled={invio} onClick={abbonati}>
+          {invio ? t("Apro il pagamento…") : t("Abbonati a {0} al mese", prezzoMese(acc?.prezzo_cents))}</button>
+        <p className="nota">{t("Paghi con Stripe, in modo sicuro. Disdici quando vuoi con un clic: resta attivo fino alla fine del mese pagato. Entro {0} giorni dal primo abbonamento puoi chiedere il rimborso completo.", acc?.recesso_giorni ?? 14)}</p>
+        <p className="nota">{t("Il tuo coach su CORDA vede la tua telemetria senza costi in più.")}</p>
+      </div>
+    </div>
+  );
+}
+
+function GestioneAbbonamento({ acc, ricarica }) {
+  const [invio, setInvio] = useState(false);
+  const [errore, setErrore] = useState(anyOf(null));
+  const [esito, setEsito] = useState("");
+  const a = acc?.abbonamento;
+  if (acc?.motivo !== "abbonamento" || !a) return null;
+  const fai = async (azione, conferma) => {
+    if (conferma && !window.confirm(conferma)) return;
+    setInvio(true); setErrore(null); setEsito("");
+    try {
+      const r = await api("POST", `/api/tele/abbonamento/${azione}`, { corpo: {} });
+      if (azione === "recesso") setEsito(t("Abbonamento chiuso: ti rimborsiamo {0} sulla carta (arrivano in 5–10 giorni).", `${eur2(r.rimborsato_cents / 100)} €`));
+      await ricarica();
+    } catch (e) { setErrore(e); } finally { setInvio(false); }
+  };
+  return (
+    <div className="w" style={{ paddingTop: 0 }}>
+      <div className="stit"><span>{t("Il tuo abbonamento")}</span><span>{prezzoMese(acc.prezzo_cents)}{" "}{t("al mese")}</span></div>
+      <div className="blocco" style={{ marginBottom: 40 }}>
+        {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+        {esito && <div className="notaBox"><p>{esito}</p></div>}
+        <div className="riga"><span>{t("Stato")}</span><b>{a.stato === "past_due" ? t("Pagamento in ritardo") : a.disdetto ? t("Disdetto") : t("Attivo")}</b></div>
+        {a.fine_periodo && <div className="riga"><span>{a.disdetto ? t("Attivo fino al") : t("Prossimo rinnovo")}</span><b className="mn">{dataLunga(a.fine_periodo)}</b></div>}
+        {a.stato === "past_due" && <p className="nota">{t("L'ultimo addebito non è riuscito: Stripe riprova da solo nei prossimi giorni. Se la carta è scaduta, disdici e abbonati di nuovo con una carta valida.")}</p>}
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
+          {a.disdetto
+            ? <button className="b b-blu" disabled={invio} onClick={() => fai("riattiva", "")}>{t("Riattiva il rinnovo")}</button>
+            : <button className="b b-ghost" disabled={invio} onClick={() => fai("disdici", t("Disdire? La telemetria resta attiva fino al {0}, poi non si rinnova più.", dataLunga(a.fine_periodo)))}>{t("Disdici")}</button>}
+          {a.recesso_possibile && (
+            <button className="b b-ghost" disabled={invio} onClick={() => fai("recesso", t("Chiudere subito l'abbonamento e ricevere il rimborso completo? La telemetria si spegne adesso."))}>{t("Recedi e rimborsa")}</button>
+          )}
+        </div>
+        {a.recesso_possibile && <p className="nota">{t("Recesso: fino al {0} puoi chiudere subito e riavere tutto quello che hai pagato.", dataLunga(a.recesso_fino))}</p>}
+      </div>
+    </div>
+  );
+}
+
+function TelemetriaPilota({ acc, ricarica, ritorno }) {
+  if (!acc) return <Caricamento />;
+  if (!acc.attiva) return <AbbonatiTelemetria acc={acc} ritorno={ritorno} />;
+  return (
+    <>
+      {ritorno === "ok" && acc.motivo === "abbonamento" && <div className="w" style={{ paddingBottom: 0 }}><div className="notaBox"><p><b>{t("Abbonamento attivo.")}</b>{" "}{t("Collega l'app sul tuo PC e i prossimi giri arriveranno qui.")}</p></div></div>}
+      <Telemetria />
+      <GestioneAbbonamento acc={acc} ricarica={ricarica} />
+    </>
+  );
+}
 
 function CollegaApp({ perCoach }) {
   const [acc, setAcc] = useState(anyOf(null));
@@ -11292,12 +11403,16 @@ export default function App() {
      Il browser chiede e mostra: saldi, sessioni e regole arrivano dal
      server dopo ogni operazione, niente viene ricalcolato qui. */
   const [utente, setUtente] = useState(anyOf(null));
-  // telemetria: in prova solo per alcuni account (lo decide il server)
-  const [teleAttiva, setTeleAttiva] = useState(false);
+  // telemetria: chi la usa lo decide il server (coach gratis, piloti con l'abbonamento)
+  const [teleAcc, setTeleAcc] = useState(anyOf(null));
+  const ritornoAbb = useRef("");
+  const caricaTeleAcc = () => api("GET", `/api/tele/accesso${ritornoAbb.current === "ok" ? "?allinea=1" : ""}`)
+    .then(setTeleAcc).catch(() => setTeleAcc({ attiva: false }));
   useEffect(() => {
-    if (!modoLive || !utente) { setTeleAttiva(false); return; }
-    api("GET", "/api/tele/accesso").then((r) => setTeleAttiva(!!r.attiva)).catch(() => setTeleAttiva(false));
+    if (!modoLive || !utente) { setTeleAcc(null); return; }
+    caricaTeleAcc();
   }, [utente?.id]);
+  const teleAttiva = !!teleAcc?.attiva;
   const [accountEliminato, setAccountEliminato] = useState(false);
   const [avvio, setAvvio] = useState(modoLive); // true finché non sappiamo se c'è una sessione
   const [beta, setBeta] = useState(false); // accesso anticipato, dal server
@@ -11383,6 +11498,8 @@ export default function App() {
         setEsitoAcquisto({ id: acq, esito: q.get("esito") });
         window.history.replaceState(null, "", window.location.pathname);
       }
+      const abb = q.get("abbonamento");
+      if (abb) { ritornoAbb.current = abb; window.history.replaceState(null, "", window.location.pathname); }
       const reimp = q.get("reimposta");
       if (reimp) { setTokenReimposta(reimp); window.history.replaceState(null, "", window.location.pathname); setAvvio(false); return; }
       const ritornoStripe = q.get("stripe");
@@ -11395,7 +11512,10 @@ export default function App() {
             if (ritornoStripe === "ritorno") await api("POST", "/api/coach-area/stripe/aggiorna", { corpo: {} }).catch(() => {});
             await avviaSessione(u, "coach");
             setTabCoach("compensi");
-          } else await avviaSessione(u);
+          } else {
+            await avviaSessione(u);
+            if (abb && u.ruoli.includes("pilota")) setTab("telemetria");
+          }
         } catch { /* token scaduto: si resta fuori */ }
       }
       setAvvio(false);
@@ -11590,7 +11710,7 @@ export default function App() {
                   <button data-on={tab === "cerca" ? "1" : "0"} onClick={() => { setTab("cerca"); setCoach(null); }}>{t("Cerca coach")}</button>
                   <button data-on={tab === "percorso" ? "1" : "0"} onClick={() => { setTab("percorso"); setCoach(null); }}>{t("Il mio percorso")}</button>
                   {modoLive && <button data-on={tab === "materiali" ? "1" : "0"} onClick={() => { setTab("materiali"); setCoach(null); }}>{t("Materiali")}</button>}
-                  {modoLive && teleAttiva && <button data-on={tab === "telemetria" ? "1" : "0"} onClick={() => { setTab("telemetria"); setCoach(null); }}>{t("Telemetria")}</button>}
+                  {modoLive && <button data-on={tab === "telemetria" ? "1" : "0"} onClick={() => { setTab("telemetria"); setCoach(null); }}>{t("Telemetria")}</button>}
                   {STAT_ALLIEVI && <button data-on={tab === "risultati" ? "1" : "0"} onClick={() => { setTab("risultati"); setCoach(null); }}>{t("I miei risultati")}</button>}
                   <button className="schedaTab" data-on={tab === "scheda" ? "1" : "0"}
                           onClick={() => { setTab("scheda"); setCoach(null); }}>{t("Scheda Pilota")}</button>
@@ -11683,7 +11803,7 @@ export default function App() {
                       apriAcquistoOre={apriAcquistoOre} apriCalendario={apriCalendarioAllocazione} />
           )}
           {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "materiali" && modoLive && <MaterialiPilota />}
-          {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "telemetria" && modoLive && teleAttiva && <Telemetria />}
+          {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "telemetria" && modoLive && <TelemetriaPilota acc={teleAcc} ricarica={caricaTeleAcc} ritorno={ritornoAbb.current} />}
           {ruolo === "pilota" && !chatCoachId && !acquisto && !calendarioCoach && tab === "risultati" && (
             <Risultati iracingCollegato={iracingCollegato} setIracingCollegato={setIracingCollegato}
                        colore={coloreLinea(identitaPilota)} />

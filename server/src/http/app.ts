@@ -22,8 +22,9 @@ import type { Archivio } from "../archivio/archivio.js";
 import { registraMateriali } from "./materiali.js";
 import { registraGuida } from "./guida.js";
 import { registraTelemetria } from "./telemetria.js";
+import { chiudiPerEliminazione } from "../domain/abbonamento.js";
 import { avvisaAdminRegistrazione } from "../jobs/comunicazioni.js";
-import { eliminaAccount, ostacoli, type Esito } from "../domain/eliminazione.js";
+import { controllaEliminabile, eliminaAccount, ostacoli, type Esito } from "../domain/eliminazione.js";
 
 declare module "fastify" {
   interface FastifyRequest { utente?: Utente; token?: string }
@@ -181,12 +182,13 @@ export async function creaApp(d: Dipendenze) {
   app.get("/api/vetrina", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async () => {
     const r = await d.db.query(
       `select u.id, u.nome, c.bio, c.vetture, c.lingue, c.nazionalita, c.fascia_dichiarata, c.irating, c.irating_aggiornato_il,
-              (select json_agg(json_build_object('id', o.id, 'nome', o.nome, 'ore', o.ore, 'prezzo_cents', o.prezzo_cents, 'valuta', o.valuta) order by o.ore)
+              (select json_agg(json_build_object('id', o.id, 'nome', o.nome, 'ore', o.ore, 'prezzo_cents', o.prezzo_cents, 'valuta', o.valuta,
+                 'servizio_cents', round(o.prezzo_cents * $1::numeric / 10000)::bigint, 'totale_cents', o.prezzo_cents + round(o.prezzo_cents * $1::numeric / 10000)::bigint) order by o.ore)
                  from offerta o where o.coach_id = u.id and o.attiva) as offerte
          from profilo_coach c join utente u on u.id = c.utente_id
         where c.candidatura = 'approvata'
         order by c.irating desc nulls last, u.nome
-        limit 200`);
+        limit 200`, [d.regole.costoServizioBp]);
     return r.rows;
   });
   app.get("/api/coach", async (req) => {
@@ -194,12 +196,13 @@ export async function creaApp(d: Dipendenze) {
     const f = leggi(z.object({ vettura: z.string().optional(), lingua: z.string().optional() }), req.query);
     const r = await d.db.query(
       `select u.id, u.nome, c.bio, c.vetture, c.lingue, c.nazionalita, c.fascia_dichiarata, c.irating, c.irating_aggiornato_il,
-              (select json_agg(json_build_object('id', o.id, 'nome', o.nome, 'ore', o.ore, 'prezzo_cents', o.prezzo_cents, 'valuta', o.valuta) order by o.ore)
+              (select json_agg(json_build_object('id', o.id, 'nome', o.nome, 'ore', o.ore, 'prezzo_cents', o.prezzo_cents, 'valuta', o.valuta,
+                 'servizio_cents', round(o.prezzo_cents * $3::numeric / 10000)::bigint, 'totale_cents', o.prezzo_cents + round(o.prezzo_cents * $3::numeric / 10000)::bigint) order by o.ore)
                  from offerta o where o.coach_id = u.id and o.attiva) as offerte
          from profilo_coach c join utente u on u.id = c.utente_id
         where c.candidatura = 'approvata'
           and ($1::text is null or $1 = any(c.vetture)) and ($2::text is null or $2 = any(c.lingue))
-        order by c.irating desc nulls last, u.nome`, [f.vettura ?? null, f.lingua ?? null]);
+        order by c.irating desc nulls last, u.nome`, [f.vettura ?? null, f.lingua ?? null, d.regole.costoServizioBp]);
     return r.rows;
   });
   app.get("/api/coach/:id", async (req) => {
@@ -210,7 +213,10 @@ export async function creaApp(d: Dipendenze) {
          from profilo_coach c join utente u on u.id = c.utente_id where u.id = $1`, [id]);
     const c = r.rows[0];
     if (!c || (c.candidatura !== "approvata" && c.id !== req.utente!.id)) throw err.nonTrovato("Il coach");
-    const o = await d.db.query("select id, nome, ore, prezzo_cents, valuta from offerta where coach_id = $1 and attiva order by ore", [id]);
+    const o = await d.db.query(
+      `select id, nome, ore, prezzo_cents, valuta, round(prezzo_cents * $2::numeric / 10000)::bigint as servizio_cents,
+              prezzo_cents + round(prezzo_cents * $2::numeric / 10000)::bigint as totale_cents
+         from offerta where coach_id = $1 and attiva order by ore`, [id, d.regole.costoServizioBp]);
     return { ...c, offerte: o.rows };
   });
   app.get("/api/coach/:id/calendario", async (req) => {
@@ -248,7 +254,7 @@ export async function creaApp(d: Dipendenze) {
   });
   app.get("/api/pilota/acquisti/:id", async (req) => {
     const u = conRuolo(req, "pilota");
-    const r = await d.db.query("select id, coach_id, ore, prezzo_cents, credito_cents, valuta, stato, creato_il, pagato_il from acquisto where id = $1 and pilota_id = $2",
+    const r = await d.db.query("select id, coach_id, ore, prezzo_cents, credito_cents, servizio_cents, valuta, stato, creato_il, pagato_il from acquisto where id = $1 and pilota_id = $2",
       [Uuid.parse((req.params as any).id), u.id]);
     if (!r.rowCount) throw err.nonTrovato("L'acquisto");
     return r.rows[0];
@@ -638,7 +644,9 @@ export async function creaApp(d: Dipendenze) {
     return { acquisti: acquisti.rows, utenti: utenti.rows[0], trasferimenti: trasf.rows, totali: totali.rows[0] };
   });
   /* Guadagni di CORDA. Realizzato = commissioni sulle sessioni svolte +
-     trattenute sui rimborsi in contanti, meno il costo Stripe dei pagamenti.
+     trattenute sui rimborsi in contanti + costi di servizio (meno quelli
+     restituiti nel recesso) + abbonamenti alla telemetria (meno i rimborsi),
+     meno il costo Stripe dei pagamenti.
      In attesa = valore delle ore pagate e non ancora svolte (né rimborsate):
      non è ancora guadagno, perché il pilota può ancora usarle o farsele
      rimborsare. "Mese" = mese corrente, ora di Roma. */
@@ -659,7 +667,7 @@ export async function creaApp(d: Dipendenze) {
       }
     }
     const MESE = "date_trunc('month', $1::timestamptz at time zone 'Europe/Rome') at time zone 'Europe/Rome'";
-    const [mov, costi, attesa] = await Promise.all([
+    const [mov, costi, abb, attesa] = await Promise.all([
       d.db.query(`select
           coalesce(sum((condizioni->>'commissione_cents')::bigint) filter (where tipo = 'maturazione_compenso'),0)::bigint as commissioni,
           coalesce(sum((condizioni->>'commissione_cents')::bigint) filter (where tipo = 'maturazione_compenso' and creato_il >= ${MESE}),0)::bigint as commissioni_mese,
@@ -667,14 +675,28 @@ export async function creaApp(d: Dipendenze) {
           coalesce(sum((condizioni->>'trattenuta_cents')::bigint) filter (where tipo = 'rimborso_contanti' and creato_il >= ${MESE}),0)::bigint as trattenute_mese,
           coalesce(sum(importo_cents) filter (where conto = 'incasso'),0)::bigint as incassato,
           coalesce(sum(importo_cents) filter (where conto = 'incasso' and creato_il >= ${MESE}),0)::bigint as incassato_mese,
-          count(*) filter (where tipo = 'maturazione_compenso')::int as sessioni_pagate
+          count(*) filter (where tipo = 'maturazione_compenso')::int as sessioni_pagate,
+          -- costo di servizio restituito nel recesso: una volta per lotto (in modalità
+          -- contanti la riga di credito ha ore = 0 e non si conta)
+          coalesce(sum((condizioni->>'servizio_rimborsato_cents')::bigint) filter (where tipo = 'rimborso_contanti' or (tipo = 'rimborso_credito' and ore < 0)),0)::bigint as servizio_restituito,
+          coalesce(sum((condizioni->>'servizio_rimborsato_cents')::bigint) filter (where (tipo = 'rimborso_contanti' or (tipo = 'rimborso_credito' and ore < 0)) and creato_il >= ${MESE}),0)::bigint as servizio_restituito_mese
         from movimento`, [ora]),
       // dove Stripe non ha ancora dato il costo: stima con la tariffa per carte europee (1,5% + 0,25 €)
       d.db.query(`select
-          coalesce(sum(coalesce(stripe_fee_cents, round((prezzo_cents - credito_cents) * 0.015) + 25)),0)::bigint as costi,
-          coalesce(sum(coalesce(stripe_fee_cents, round((prezzo_cents - credito_cents) * 0.015) + 25)) filter (where pagato_il >= ${MESE}),0)::bigint as costi_mese,
-          count(*) filter (where stripe_fee_cents is null)::int as stimati
+          coalesce(sum(coalesce(stripe_fee_cents, round((prezzo_cents - credito_cents + servizio_cents) * 0.015) + 25)),0)::bigint as costi,
+          coalesce(sum(coalesce(stripe_fee_cents, round((prezzo_cents - credito_cents + servizio_cents) * 0.015) + 25)) filter (where pagato_il >= ${MESE}),0)::bigint as costi_mese,
+          count(*) filter (where stripe_fee_cents is null)::int as stimati,
+          coalesce(sum(servizio_cents),0)::bigint as servizio,
+          coalesce(sum(servizio_cents) filter (where pagato_il >= ${MESE}),0)::bigint as servizio_mese
         from acquisto where stato = 'pagato' and prezzo_cents > credito_cents`, [ora]),
+      // abbonamenti alla telemetria: costo Stripe stimato con la stessa tariffa
+      d.db.query(`select
+          coalesce(sum(importo_cents - rimborsato_cents),0)::bigint as abbonamenti,
+          coalesce(sum(importo_cents - rimborsato_cents) filter (where pagato_il >= ${MESE}),0)::bigint as abbonamenti_mese,
+          coalesce(sum(round(importo_cents * 0.015) + 25) filter (where importo_cents > 0),0)::bigint as costi,
+          coalesce(sum(round(importo_cents * 0.015) + 25) filter (where importo_cents > 0 and pagato_il >= ${MESE}),0)::bigint as costi_mese,
+          count(*) filter (where importo_cents > 0)::int as pagamenti
+        from tele_pagamento`, [ora]),
       d.db.query(`with l as (
           select a.pilota_id, a.coach_id, a.pagato_il, a.ore, a.prezzo_cents,
                  (select count(*) from movimento m join sessione s on s.id = m.sessione_id
@@ -698,16 +720,21 @@ export async function creaApp(d: Dipendenze) {
       for (let i = 0; i < l.restano; i++) attesaCommissione += Math.round((valoreOra * bpCommissione(d.regole, n++)) / 10000);
       contatore.set(k, n);
     }
-    const m = mov.rows[0], c = costi.rows[0];
+    const m = mov.rows[0], c = costi.rows[0], ab = abb.rows[0];
     const n = (x: unknown) => Number(x);
-    const ricavi = n(m.commissioni) + n(m.trattenute), ricaviMese = n(m.commissioni_mese) + n(m.trattenute_mese);
+    const servizio = n(c.servizio) - n(m.servizio_restituito), servizioMese = n(c.servizio_mese) - n(m.servizio_restituito_mese);
+    const ricavi = n(m.commissioni) + n(m.trattenute) + servizio + n(ab.abbonamenti);
+    const ricaviMese = n(m.commissioni_mese) + n(m.trattenute_mese) + servizioMese + n(ab.abbonamenti_mese);
+    const costiTot = n(c.costi) + n(ab.costi), costiMese = n(c.costi_mese) + n(ab.costi_mese);
     return {
       commissione_bp: d.regole.commissioneBp,
       commissione_scaglioni: d.regole.commissioneScaglioni.map((x) => ({ da_ore: x.daOre, bp: x.bp })),
-      totale: { incassato: n(m.incassato), commissioni: n(m.commissioni), trattenute: n(m.trattenute), ricavi,
-                costi_stripe: n(c.costi), netto: ricavi - n(c.costi) },
-      mese: { incassato: n(m.incassato_mese), commissioni: n(m.commissioni_mese), trattenute: n(m.trattenute_mese), ricavi: ricaviMese,
-              costi_stripe: n(c.costi_mese), netto: ricaviMese - n(c.costi_mese) },
+      costo_servizio_bp: d.regole.costoServizioBp,
+      totale: { incassato: n(m.incassato) + n(ab.abbonamenti), commissioni: n(m.commissioni), trattenute: n(m.trattenute), servizio,
+                abbonamenti: n(ab.abbonamenti), ricavi, costi_stripe: costiTot, netto: ricavi - costiTot },
+      mese: { incassato: n(m.incassato_mese) + n(ab.abbonamenti_mese), commissioni: n(m.commissioni_mese), trattenute: n(m.trattenute_mese),
+              servizio: servizioMese, abbonamenti: n(ab.abbonamenti_mese), ricavi: ricaviMese, costi_stripe: costiMese, netto: ricaviMese - costiMese },
+      costi_stimati_abbonamenti: ab.pagamenti,
       costi_stimati: c.stimati, sessioni_pagate: m.sessioni_pagate,
       in_attesa: { valore: attesaValore, ore: attesaOre, commissione_prevista: attesaCommissione },
     };
@@ -739,7 +766,8 @@ export async function creaApp(d: Dipendenze) {
 
   registraMateriali(app, { db: d.db, archivio: d.archivio ?? null, adesso, io, conRuolo });
   registraGuida(app, { db: d.db, io, accessoAnticipato: d.cfg.ACCESSO_ANTICIPATO });
-  registraTelemetria(app, { db: d.db, telemetriaEmails: d.cfg.TELEMETRIA_EMAILS, appUrl: d.cfg.TELEMETRIA_APP_URL, archivio: d.archivio ?? null, adesso, io, conRuolo });
+  registraTelemetria(app, { db: d.db, telemetriaEmails: d.cfg.TELEMETRIA_EMAILS, appUrl: d.cfg.TELEMETRIA_APP_URL, archivio: d.archivio ?? null, adesso, io, conRuolo,
+    gw: d.gw, sitoUrl: d.cfg.APP_URL, prezzoCents: d.cfg.TELEMETRIA_PREZZO_CENTS, recessoGiorni: d.regole.recessoGiorni, chiave });
 
   /* ── Cancellazione dell'account ─────────────────────────────────── */
   /* Dopo la cancellazione: file tolti dall'archivio ed email di conferma
@@ -766,6 +794,8 @@ export async function creaApp(d: Dipendenze) {
     const u = io(req);
     const b = leggi(z.object({ password: z.string().min(1).max(200), rinuncia_credito: z.boolean().default(false) }), req.body);
     await auth.verificaPassword(d.db, u.id, b.password);
+    await controllaEliminabile(d.db, u.id, b.rinuncia_credito);
+    await chiudiPerEliminazione(d.db, d.gw, u.id, adesso());
     const e = await eliminaAccount(d.db, { utenteId: u.id, rinunciaCredito: b.rinuncia_credito, ora: adesso() });
     await dopoEliminazione(e);
     return { ok: true };
@@ -779,6 +809,8 @@ export async function creaApp(d: Dipendenze) {
     if (!t) throw err.nonTrovato("L'account con questa email");
     if (t.id === a.id || t.ruoli.includes("admin"))
       throw err.regola("eliminazione_admin", "Un amministratore non si cancella da qui.", "Toglilo prima da ADMIN_EMAILS su Render, oppure lo cancella lui dal suo profilo.");
+    await controllaEliminabile(d.db, t.id, b.rinuncia_credito);
+    await chiudiPerEliminazione(d.db, d.gw, t.id, adesso());
     const e = await eliminaAccount(d.db, { utenteId: t.id, rinunciaCredito: b.rinuncia_credito, ora: adesso() });
     app.log.info({ eliminato: t.id, da: a.id }, "account eliminato dall'amministratore");
     await dopoEliminazione(e);
@@ -791,6 +823,7 @@ export async function creaApp(d: Dipendenze) {
     conferma_automatica_ore: d.regole.confermaAutomaticaOre, commissione_bp: d.regole.commissioneBp,
     commissione_scaglioni: d.regole.commissioneScaglioni.map((x) => ({ da_ore: x.daOre, bp: x.bp })),
     trattenuta_contanti_bp: d.regole.trattenutaContantiBp, recesso_giorni: d.regole.recessoGiorni,
+    costo_servizio_bp: d.regole.costoServizioBp, telemetria_prezzo_cents: d.cfg.TELEMETRIA_PREZZO_CENTS,
     giorni_lavorativi_liquidazione: d.regole.giorniLavorativiLiquidazione, valuta: "EUR",
     accesso_anticipato: d.cfg.ACCESSO_ANTICIPATO,
   }));

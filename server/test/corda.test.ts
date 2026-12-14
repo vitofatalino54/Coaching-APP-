@@ -36,7 +36,7 @@ async function compra(indiceOfferta: number) {
   const o = s.offerte[indiceOfferta];
   const r = await s.P("POST", "/api/pilota/acquisti", { offerta_id: o.id, usa_credito: true }, chiave());
   if (r.body.stato === "in_attesa") {
-    const a = (await db.query("select prezzo_cents - credito_cents as dovuto from acquisto where id = $1", [r.body.acquisto])).rows[0];
+    const a = (await db.query("select prezzo_cents - credito_cents + servizio_cents as dovuto from acquisto where id = $1", [r.body.acquisto])).rows[0];
     const w = await webhook(eventoPagato(r.body.acquisto, a.dovuto));
     expect(w.statusCode).toBe(200);
   }
@@ -128,12 +128,26 @@ describe("acquisto e webhook", () => {
   it("il client non decide il prezzo: l'importo viene dall'offerta", async () => {
     await s.P("POST", "/api/pilota/acquisti", { offerta_id: s.offerte[0].id, prezzo_cents: 1 }, chiave());
     expect(gw.checkout[0].importoCents).toBe(26500);
+    expect(gw.checkout[0].servizioCents).toBe(795); // 3% sopra il prezzo del coach, riga a parte
+  });
+
+  it("costo di servizio: lo paga il pilota, va nel totale dell'offerta e il webhook lo pretende", async () => {
+    const c = await s.P("GET", `/api/coach/${s.coach.utente.id}`);
+    expect(c.body.offerte[0].servizio_cents).toBe(795);
+    expect(c.body.offerte[0].totale_cents).toBe(27295);
+    const r = await s.P("POST", "/api/pilota/acquisti", { offerta_id: s.offerte[0].id }, chiave());
+    // importo senza costo di servizio: rifiutato, nessuna ora
+    expect((await webhook(eventoPagato(r.body.acquisto, 26500))).statusCode).toBe(500);
+    expect((await saldo()).ore_totali).toBe(0);
+    expect((await webhook({ ...eventoPagato(r.body.acquisto, 27295), id: "evt_giusto" })).json().esito).toBe("pagato");
+    const m = (await db.query("select condizioni from movimento where tipo = 'acquisto' and acquisto_id = $1", [r.body.acquisto])).rows[0];
+    expect(m.condizioni.servizio_cents).toBe(795);
   });
 
   it("le ore arrivano solo col webhook; webhook ripetuto due volte accredita una volta", async () => {
     const r = await s.P("POST", "/api/pilota/acquisti", { offerta_id: s.offerte[1].id }, chiave());
     expect((await saldo()).ore_totali).toBe(0);
-    const ev = eventoPagato(r.body.acquisto, 50000);
+    const ev = eventoPagato(r.body.acquisto, 51500);
     expect((await webhook(ev)).json().esito).toBe("pagato");
     expect((await webhook(ev)).json().esito).toBe("duplicato");
     // stesso pagamento con un evento diverso (Stripe può reinviare)
@@ -143,7 +157,7 @@ describe("acquisto e webhook", () => {
 
   it("firma assente o sbagliata: evento rifiutato", async () => {
     const r = await s.P("POST", "/api/pilota/acquisti", { offerta_id: s.offerte[0].id }, chiave());
-    const ev = eventoPagato(r.body.acquisto, 26500);
+    const ev = eventoPagato(r.body.acquisto, 27295);
     expect((await webhook(ev, "t=1,v1=firmafalsa")).statusCode).toBe(400);
     const senza = await app.inject({ method: "POST", url: "/api/webhooks/stripe", payload: JSON.stringify(ev), headers: { "content-type": "application/json" } });
     expect(senza.statusCode).toBe(400);
@@ -158,7 +172,7 @@ describe("acquisto e webhook", () => {
 
   it("checkout scaduto: nessun movimento di ore", async () => {
     const r = await s.P("POST", "/api/pilota/acquisti", { offerta_id: s.offerte[0].id }, chiave());
-    const ev = { ...eventoPagato(r.body.acquisto, 26500), type: "checkout.session.expired" };
+    const ev = { ...eventoPagato(r.body.acquisto, 27295), type: "checkout.session.expired" };
     expect((await webhook(ev)).json().esito).toBe("acquisto_chiuso");
     expect((await db.query("select stato from acquisto where id = $1", [r.body.acquisto])).rows[0].stato).toBe("annullato");
     expect((await saldo()).ore_totali).toBe(0);
@@ -318,7 +332,7 @@ describe("rimborsi", () => {
     expect(prezzoOreConsumate(listino, 0, lotto).cents).toBe(0);
   });
 
-  it("dopo il recesso: credito senza trattenuta, contanti meno 6%, sempre col ricalcolo", async () => {
+  it("dopo il recesso: credito senza trattenuta, contanti meno 3%, costo di servizio trattenuto, sempre col ricalcolo", async () => {
     await compra(2); // 12 ore, 720€ (60€/h)
     const r = await s.P("POST", "/api/pilota/sessioni", { coach_id: s.coach.utente.id,
       inizi: ["2026-12-09T17:00:00Z", "2026-12-10T17:00:00Z", "2026-12-11T17:00:00Z"] }, chiave());
@@ -328,15 +342,17 @@ describe("rimborsi", () => {
     // 3 ore consumate rivalutate a 66,25€ = 198,75€; rimborso = 720 − 198,75 = 521,25€
     expect(ant.body.ore).toBe(9);
     expect(ant.body.credito.credito_cents).toBe(52125);
-    expect(ant.body.contanti.trattenuta_cents).toBe(3128);      // 6% di 521,25 = 31,275 → 31,28
-    expect(ant.body.contanti.contanti_cents).toBe(52125 - 3128);
+    expect(ant.body.contanti.trattenuta_cents).toBe(1564);      // 3% di 521,25 = 15,6375 → 15,64
+    expect(ant.body.contanti.contanti_cents).toBe(52125 - 1564);
+    expect(ant.body.contanti.righe[0].servizio_cents).toBe(2160);          // 3% di 720 € pagato all'acquisto
+    expect(ant.body.contanti.righe[0].servizio_rimborsato_cents).toBe(0);  // dopo il recesso non torna
     expect(JSON.stringify(ant.body)).not.toContain("pi_");     // niente dati di pagamento verso il client
     const k = chiave();
     const rim = await s.P("POST", "/api/pilota/rimborsi", { coach_id: s.coach.utente.id, modo: "contanti" }, k);
     const rim2 = await s.P("POST", "/api/pilota/rimborsi", { coach_id: s.coach.utente.id, modo: "contanti" }, k);
     expect(rim2.body.rimborso).toBe(rim.body.rimborso);
     expect(gw.rimborsi.length).toBe(1);
-    expect(gw.rimborsi[0].importoCents).toBe(48997);
+    expect(gw.rimborsi[0].importoCents).toBe(50561);
     expect((await saldo()).ore_totali).toBe(0);
   });
 
@@ -344,8 +360,15 @@ describe("rimborsi", () => {
     await compra(2);
     await s.P("POST", "/api/pilota/sessioni", { coach_id: s.coach.utente.id, inizi: ["2026-12-09T17:00:00Z", "2026-12-10T17:00:00Z", "2026-12-11T17:00:00Z"] }, chiave());
     const ant = await s.P("GET", `/api/pilota/rimborsi/anteprima?coach_id=${s.coach.utente.id}`);
-    expect(ant.body.contanti.contanti_cents).toBe(54000); // 9 × 60€
+    expect(ant.body.contanti.contanti_cents).toBe(54000 + 1620); // 9 × 60€ + 9/12 del costo di servizio (21,60 €)
     expect(ant.body.contanti.trattenuta_cents).toBe(0);
+    expect(ant.body.contanti.righe[0].servizio_rimborsato_cents).toBe(1620);
+    await s.P("POST", "/api/pilota/rimborsi", { coach_id: s.coach.utente.id, modo: "contanti" }, chiave());
+    expect(gw.rimborsi.at(-1).importoCents).toBe(55620);
+    // nei guadagni il costo di servizio restituito si conta una volta sola
+    const q = await db.query(`select coalesce(sum((condizioni->>'servizio_rimborsato_cents')::bigint) filter (where tipo = 'rimborso_contanti' or (tipo = 'rimborso_credito' and ore < 0)),0)::int as x
+      from movimento where pilota_id = $1`, [s.pilota.utente.id]);
+    expect(q.rows[0].x).toBe(1620);
   });
 
   it("il credito si spende con qualunque coach", async () => {
@@ -358,6 +381,8 @@ describe("rimborsi", () => {
     await db.query("update utente set ruoli = '{pilota}' where id = $1", [altro.pilota.utente.id]);
     const r = await s.P("POST", "/api/pilota/acquisti", { offerta_id: altro.offerte[0].id, usa_credito: true }, chiave());
     expect(r.body.stato).toBe("pagato"); // 265€ coperti dal credito: niente Stripe
+    // pagato col credito: il costo di servizio non si paga una seconda volta
+    expect((await db.query("select servizio_cents from acquisto where id = $1", [r.body.acquisto])).rows[0].servizio_cents).toBe(0);
     const w = await saldo();
     expect(w.credito_cents).toBe(0);
     expect(w.ore_totali).toBe(4);
@@ -442,13 +467,14 @@ describe("guadagni di CORDA (admin)", () => {
     clock.vai("2026-12-09T19:00:00Z");
     await s.P("POST", `/api/sessioni/${r.body.sessioni[0]}/conferma`, {}, chiave());
 
-    // senza costo reale da Stripe: stima 1,5% + 0,25 € = 423 cent
+    // senza costo reale da Stripe: stima 1,5% + 0,25 € su 272,95 € = 434 cent
     let g = (await s.P("GET", "/api/admin/guadagni")).body;
     const d = (k: string, x = g) => x.totale[k] - g0.totale[k];
-    expect(d("incassato")).toBe(26500);
+    expect(d("incassato")).toBe(27295);
     expect(d("commissioni")).toBe(795);          // 12% di 66,25 €
-    expect(d("costi_stripe")).toBe(423);
-    expect(d("netto")).toBe(795 - 423);
+    expect(d("servizio")).toBe(795);             // 3% di 265 €, pagato dal pilota
+    expect(d("costi_stripe")).toBe(434);
+    expect(d("netto")).toBe(795 + 795 - 434);
     expect(g.costi_stimati - g0.costi_stimati).toBe(1);
     expect(g.in_attesa.valore - g0.in_attesa.valore).toBe(19875);   // 3 ore su 4
     expect(g.in_attesa.ore - g0.in_attesa.ore).toBe(3);
@@ -459,7 +485,7 @@ describe("guadagni di CORDA (admin)", () => {
     gw.costoPagamento = async (x) => { if (x !== pi) return null; letture++; return 400; };
     g = (await s.P("GET", "/api/admin/guadagni")).body;
     expect(d("costi_stripe", g)).toBe(400);
-    expect(d("netto", g)).toBe(395);
+    expect(d("netto", g)).toBe(795 + 795 - 400);
     expect(g.costi_stimati - g0.costi_stimati).toBe(0);
     await s.P("GET", "/api/admin/guadagni");
     expect(letture).toBe(1);

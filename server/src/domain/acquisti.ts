@@ -1,13 +1,19 @@
 /* Acquisto di un pacchetto. Il client manda solo l'identificativo
    dell'offerta: prezzo e ore li legge il server. Le ore si accreditano solo
-   quando arriva il webhook di pagamento riuscito. */
+   quando arriva il webhook di pagamento riuscito.
+   Costo di servizio: COSTO_SERVIZIO_BP sulla parte pagata con la carta
+   (quella pagata col credito l'aveva già pagato al primo acquisto). Va al
+   pilota sopra il prezzo del coach, non tocca il compenso del coach. */
 import type { Db, Tx } from "../db.js";
 import { inTx } from "../db.js";
 import type { Regole } from "../config.js";
 import { err } from "../errori.js";
 import type { Gateway } from "../stripe/gateway.js";
 import { unaVolta } from "./idempotenza.js";
-import { creditoPilota, oreTotaliPilota, scriviMovimento } from "./registro.js";
+import { creditoPilota, oreTotaliPilota, quotaBp, scriviMovimento } from "./registro.js";
+
+/* costo di servizio su un importo pagato con la carta */
+export const costoServizio = (cents: number, r: Regole) => cents > 0 ? quotaBp(cents, r.costoServizioBp) : 0;
 
 export type EsitoAvvio =
   | { acquisto: string; stato: "pagato"; checkout_url: null }
@@ -43,11 +49,12 @@ export async function avviaAcquisto(db: Db, gw: Gateway, p: {
     // listino del coach in questo momento: serve per i rimborsi futuri
     const l = await tx.query("select ore, prezzo_cents from offerta where coach_id = $1 and attiva order by ore", [off.coach_id]);
     const credito = p.usaCredito ? Math.min(await creditoPilota(tx, p.pilotaId), off.prezzo_cents) : 0;
+    const servizio = costoServizio(off.prezzo_cents - credito, p.regole);
 
     const a = await tx.query(
-      `insert into acquisto (pilota_id, coach_id, offerta_id, ore, prezzo_cents, credito_cents, valuta, listino, chiave_idem)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
-      [p.pilotaId, off.coach_id, off.id, off.ore, off.prezzo_cents, credito, off.valuta, JSON.stringify(l.rows), `${p.pilotaId}:${p.chiave}`]);
+      `insert into acquisto (pilota_id, coach_id, offerta_id, ore, prezzo_cents, credito_cents, servizio_cents, valuta, listino, chiave_idem)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
+      [p.pilotaId, off.coach_id, off.id, off.ore, off.prezzo_cents, credito, servizio, off.valuta, JSON.stringify(l.rows), `${p.pilotaId}:${p.chiave}`]);
     const id: string = a.rows[0].id;
 
     if (credito > 0)
@@ -60,7 +67,7 @@ export async function avviaAcquisto(db: Db, gw: Gateway, p: {
       await segnaPagato(tx, id, null, 0, p.ora);
       return { acquisto: id, stato: "pagato" as const, checkout_url: null, da_pagare: 0, descrizione: "" };
     }
-    return { acquisto: id, stato: "in_attesa" as const, checkout_url: null, da_pagare: off.prezzo_cents - credito,
+    return { acquisto: id, stato: "in_attesa" as const, checkout_url: null, da_pagare: off.prezzo_cents - credito, servizio,
       descrizione: `${off.nome} · ${off.ore} ore con ${off.coach_nome}`, valuta: off.valuta };
   }));
 
@@ -75,7 +82,7 @@ export async function avviaAcquisto(db: Db, gw: Gateway, p: {
   let cs;
   try {
     cs = await gw.creaCheckout({
-      acquistoId: preparato.acquisto, importoCents: preparato.da_pagare, valuta: (preparato as any).valuta,
+      acquistoId: preparato.acquisto, importoCents: preparato.da_pagare, servizioCents: (preparato as any).servizio ?? 0, valuta: (preparato as any).valuta,
       descrizione: preparato.descrizione, email: p.email,
       successUrl: `${p.appUrl}/?acquisto=${preparato.acquisto}&esito=ok`,
       cancelUrl: `${p.appUrl}/?acquisto=${preparato.acquisto}&esito=annullato`,
@@ -94,7 +101,7 @@ async function segnaPagato(tx: Tx, acquistoId: string, paymentIntent: string | n
   await scriviMovimento(tx, { tipo: "acquisto", chiave: `acquisto:${acquistoId}`, pilotaId: a.pilota_id, coachId: a.coach_id,
     acquistoId, ore: a.ore, conto: incassatoCents > 0 ? "incasso" : null, importoCents: incassatoCents, valuta: a.valuta,
     condizioni: { offerta: a.offerta_id, ore: a.ore, prezzo_cents: a.prezzo_cents, credito_cents: a.credito_cents,
-      incassato_cents: incassatoCents, listino: a.listino } });
+      servizio_cents: Number(a.servizio_cents), incassato_cents: incassatoCents, listino: a.listino } });
 }
 
 /* Webhook: pagamento riuscito. Controlla che l'importo incassato sia
@@ -105,7 +112,7 @@ export async function pagamentoRiuscito(tx: Tx, p: { acquistoId: string; checkou
   if (!a) throw new Error(`acquisto ${p.acquistoId} sconosciuto`);
   if (a.stato === "pagato") return "gia_pagato";
   if (a.stripe_checkout_id && a.stripe_checkout_id !== p.checkoutId) throw new Error(`checkout ${p.checkoutId} non corrisponde all'acquisto ${a.id}`);
-  const dovuto = a.prezzo_cents - a.credito_cents;
+  const dovuto = Number(a.prezzo_cents) - Number(a.credito_cents) + Number(a.servizio_cents);
   if (p.importoCents !== dovuto || p.valuta.toUpperCase() !== a.valuta)
     throw new Error(`importo incassato ${p.importoCents} ${p.valuta} diverso dal dovuto ${dovuto} ${a.valuta} per l'acquisto ${a.id}`);
   if (a.stato !== "in_attesa") {

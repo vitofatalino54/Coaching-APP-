@@ -1,9 +1,11 @@
 /* Rimborso delle ore non utilizzate con un coach. Sempre possibile.
    - Ore consumate rivalutate al prezzo del pacchetto corrispondente a quante
      se ne sono usate davvero (listino salvato al momento dell'acquisto).
-   - Credito CORDA: nessuna trattenuta. Contanti: trattenuta del 6%.
+   - Credito CORDA: nessuna trattenuta. Contanti: trattenuta (TRATTENUTA_CONTANTI_BP).
    - Recesso (primi N giorni dall'acquisto, configurabile): rimborso pieno
-     della parte non fruita, senza ricalcolo né trattenuta. */
+     della parte non fruita, senza ricalcolo né trattenuta, compresa la quota
+     del costo di servizio delle ore non usate. Dopo il recesso il costo di
+     servizio non si rimborsa (il pagamento è stato fatto davvero). */
 import type { Db, Tx } from "../db.js";
 import type { Regole } from "../config.js";
 import { inTx } from "../db.js";
@@ -28,6 +30,8 @@ export type RigaCalcolo = {
   prezzo_cents: number; credito_usato_cents: number; recesso: boolean;
   valore_consumato_cents: number; pacchetto_riferimento: { ore: number; prezzo_cents: number } | null;
   lordo_cents: number;
+  // costo di servizio pagato per il lotto e quota restituita (solo nel recesso)
+  servizio_cents: number; servizio_rimborsato_cents: number;
   // ripartizione: la parte pagata con credito torna sempre come credito
   in_credito_cents: number; in_contanti_lordo_cents: number; trattenuta_cents: number; in_contanti_netto_cents: number;
   payment_intent: string | null;
@@ -39,6 +43,8 @@ export async function calcolaRimborso(tx: Tx, pilotaId: string, coachId: string,
     const consumate = l.ore_comprate - l.disponibili;
     const recesso = ora.getTime() - new Date(l.pagato_il).getTime() < regole.recessoGiorni * 86_400_000;
     let lordo: number, valoreConsumato = 0, rif: RigaCalcolo["pacchetto_riferimento"] = null;
+    const servizio = Number(l.servizio_cents ?? 0);
+    const servizioRimb = recesso ? Math.floor((servizio * l.disponibili) / l.ore_comprate) : 0;
     if (recesso) {
       lordo = Math.floor((l.prezzo_cents * l.disponibili) / l.ore_comprate);
     } else {
@@ -48,12 +54,15 @@ export async function calcolaRimborso(tx: Tx, pilotaId: string, coachId: string,
     }
     // quota pagata con credito, in proporzione
     const quotaCredito = l.prezzo_cents > 0 ? Math.round((lordo * l.credito_cents) / l.prezzo_cents) : 0;
+    // il costo di servizio è stato pagato con la carta: torna con il resto
+    lordo += servizioRimb;
     const contantiLordo = modo === "contanti" ? lordo - quotaCredito : 0;
     const trattenuta = modo === "contanti" && !recesso ? quotaBp(contantiLordo, regole.trattenutaContantiBp) : 0;
     return {
       lotto: l.id, ore_comprate: l.ore_comprate, ore_restituite: l.disponibili, ore_consumate: consumate,
       prezzo_cents: l.prezzo_cents, credito_usato_cents: l.credito_cents, recesso,
       valore_consumato_cents: valoreConsumato, pacchetto_riferimento: rif, lordo_cents: lordo,
+      servizio_cents: servizio, servizio_rimborsato_cents: servizioRimb,
       in_credito_cents: modo === "credito" ? lordo : quotaCredito,
       in_contanti_lordo_cents: contantiLordo, trattenuta_cents: trattenuta, in_contanti_netto_cents: contantiLordo - trattenuta,
       payment_intent: l.stripe_payment_intent,

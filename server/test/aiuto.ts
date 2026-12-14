@@ -6,7 +6,7 @@ import { leggiConfig, regoleDa, type Regole } from "../src/config.js";
 import { creaDb, type Db } from "../src/db.js";
 import { migra } from "../src/migrate.js";
 import { creaApp } from "../src/http/app.js";
-import type { Gateway } from "../src/stripe/gateway.js";
+import type { Gateway, PagamentoAbbonamento, StatoAbbonamento } from "../src/stripe/gateway.js";
 import type { Archivio } from "../src/archivio/archivio.js";
 
 export const URL_TEST = process.env.TEST_DATABASE_URL ?? "postgres://corda:corda@localhost:5432/corda_test";
@@ -37,6 +37,28 @@ export class StripeFinto implements Gateway {
   async linkOnboarding() { return { url: "https://connect.stripe.test/onboarding" }; }
   costoPagamento?: (pi: string) => Promise<number | null>;
   async statoAccount() { return { verifica: "completa" as const, trasferimentiAttivi: true, requisitiInSospeso: 0 }; }
+
+  // abbonamenti: stato in memoria, come lo terrebbe Stripe
+  checkoutAbbonamento: any[] = [];
+  abbonamenti = new Map<string, StatoAbbonamento>();
+  pagamenti = new Map<string, PagamentoAbbonamento[]>();
+  async creaCheckoutAbbonamento(p: any) {
+    this.checkoutAbbonamento.push(p);
+    return { id: `cs_abb_${this.checkoutAbbonamento.length}`, url: `https://checkout.stripe.test/abb/${this.checkoutAbbonamento.length}` };
+  }
+  /* simula un abbonamento pagato su Stripe */
+  attivaFinto(id: string, utenteId: string, inizio: Date, prezzo = 690) {
+    const fine = new Date(inizio.getTime() + 30 * 86_400_000);
+    this.abbonamenti.set(id, { id, customer: `cus_${utenteId.slice(0, 6)}`, utenteId, stato: "active", disdetto: false, finePeriodo: fine, iniziato: inizio });
+    this.pagamenti.set(id, [{ invoiceId: `in_${id}_1`, importoCents: prezzo, pagatoIl: inizio, paymentIntent: `pi_${id}_1` }]);
+  }
+  async leggiAbbonamento(id: string) { const s = this.abbonamenti.get(id); if (!s) throw new Error("abbonamento sconosciuto"); return { ...s }; }
+  async cambiaAbbonamento(id: string, azione: "disdici" | "riattiva" | "chiudi") {
+    const s = this.abbonamenti.get(id)!;
+    if (azione === "chiudi") { s.stato = "canceled"; s.disdetto = false; } else s.disdetto = azione === "disdici";
+    return { ...s };
+  }
+  async pagamentiAbbonamento(id: string) { return this.pagamenti.get(id) ?? []; }
 }
 
 export function orologio(iso: string) {

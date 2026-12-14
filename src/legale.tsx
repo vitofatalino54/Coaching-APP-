@@ -1,7 +1,8 @@
 /* Pagine legali di CORDA Racing Academy: Termini di servizio, Informativa privacy, Rimborsi
    e cancellazioni, Cookie. Italiano e inglese, scelti con la lingua del sito.
 
-   I numeri (24 ore, 72 ore, 14 giorni, 6%, scaglioni di commissione) sono
+   I numeri (24 ore, 72 ore, 14 giorni, 3% di trattenuta, 3% di costo di
+   servizio, 6,90 € di abbonamento, scaglioni di commissione) sono
    quelli che il server applica davvero: server/src/config.ts, render.yaml,
    server/src/domain/sessioni.ts e rimborsi.ts. Se cambiano lì, vanno
    cambiati anche qui, e va aggiornata VERSIONE (e TERMINI_VERSIONE in
@@ -12,7 +13,7 @@
 import React from "react";
 import { linguaCorrente } from "./i18n";
 
-export const VERSIONE = "2026-12-13";
+export const VERSIONE = "2026-12-14";
 
 export const TITOLARE = {
   nome: "Vito Fatalino",
@@ -54,8 +55,10 @@ const IT = (): Record<ChiaveDoc, Doc> => ({
         "Per usare la piattaforma devi avere almeno 18 anni, oppure l'autorizzazione di chi esercita la responsabilità genitoriale, e fornire dati veri. L'account è personale: non cederlo e custodisci la password. Sei responsabile di ciò che avviene con il tuo account.",
         "Puoi eliminare l'account in qualsiasi momento dal tuo profilo (Elimina account), oppure scrivendo a " + T.email + ". Prima vanno chiuse le operazioni in sospeso: sessioni prenotate o da confermare, ore pagate non usate (si possono rimborsare come indicato nella pagina Rimborsi e cancellazioni) e, per i coach, compensi ancora da ricevere e allievi con ore da usare. L'eventuale credito CORDA residuo va perso solo se lo confermi.",
       ] },
-      { h: "4. Acquisto di ore", p: [
+      { h: "4. Acquisto di ore e abbonamento alla telemetria", p: [
         "Le ore si acquistano a pacchetti, sempre legati a un coach specifico, al prezzo mostrato prima del pagamento, comprensivo delle imposte se dovute. Il pagamento avviene tramite Stripe; CORDA non vede né conserva i dati della tua carta.",
+        "Al prezzo delle ore del coach si aggiunge un costo di servizio di CORDA pari al 3%, che copre il pagamento sicuro e il funzionamento della piattaforma. È sempre compreso nel totale che vedi prima di pagare e non si applica alla parte pagata con credito CORDA. Il coach riceve il prezzo delle sue ore, meno la commissione descritta più avanti. Il costo di servizio si rimborsa se eserciti il recesso nei primi 14 giorni (per la parte delle ore non usate); dopo non si rimborsa.",
+        "La telemetria (analisi dei giri di iRacing, app per Windows e diretta) è un abbonamento mensile di 6,90 € per i piloti; per i coach è gratuita. Si rinnova ogni mese finché non lo disdici dalla pagina Telemetria: la disdetta vale dalla fine del mese già pagato e non dà diritto a rimborsi parziali. Entro 14 giorni dal primo abbonamento puoi recedere: l'abbonamento si chiude subito e ti rimborsiamo tutto quello che hai pagato. Se un rinnovo non va a buon fine, Stripe riprova per qualche giorno; poi l'abbonamento si chiude. Le sessioni già caricate restano nel tuo account.",
         "Le ore acquistate restano nel tuo saldo con quel coach finché non le usi o ne chiedi il rimborso. Non si possono trasferire a un altro coach o a un'altra persona. Per ogni coppia pilota–coach il saldo non può superare 100 ore.",
       ] },
       { h: "5. Prenotazioni, spostamenti e cancellazioni", p: [
@@ -160,15 +163,15 @@ const IT = (): Record<ChiaveDoc, Doc> => ({
         "• Prima di confermare ti mostriamo sempre l'importo esatto.",
       ] },
       { h: "Diritto di recesso: i primi 14 giorni", p: [
-        "Entro 14 giorni dall'acquisto di un pacchetto puoi recedere senza dare spiegazioni. Ti rimborsiamo per intero il valore delle ore non ancora usate, senza ricalcoli e senza trattenute. Le ore già usate in quei giorni sono servizi già prestati e non sono rimborsabili.",
+        "Entro 14 giorni dall'acquisto di un pacchetto puoi recedere senza dare spiegazioni. Ti rimborsiamo per intero il valore delle ore non ancora usate, compresa la loro parte di costo di servizio, senza ricalcoli e senza trattenute. Le ore già usate in quei giorni sono servizi già prestati e non sono rimborsabili.",
       ] },
       { h: "Dopo i 14 giorni", p: [
         "Le ore non usate restano rimborsabili. Poiché i pacchetti più grandi hanno un prezzo orario scontato, le ore che hai già usato vengono ricalcolate al prezzo orario del pacchetto che corrisponde al numero di ore effettivamente usate. Il rimborso è la differenza tra quanto hai pagato e il valore così ricalcolato.",
         "Esempio: hai comprato 10 ore a 400 € (40 €/ora) e ne hai usate 3. Se il pacchetto da 1 ora del coach costa 50 €, le 3 ore usate valgono 150 € e ti rimborsiamo 250 €.",
         "Puoi scegliere come ricevere il rimborso:",
         "• Come credito CORDA, senza alcuna trattenuta, da usare per acquisti futuri con qualsiasi coach.",
-        "• Sulla carta con cui hai pagato, con una trattenuta del 6% che copre i costi di pagamento e di gestione.",
-        "La parte di un acquisto pagata con credito CORDA torna sempre come credito.",
+        "• Sulla carta con cui hai pagato, con una trattenuta del 3% che copre i costi di pagamento e di gestione.",
+        "La parte di un acquisto pagata con credito CORDA torna sempre come credito. Dopo i 14 giorni il costo di servizio pagato all'acquisto non si rimborsa.",
       ] },
       { h: "Cancellare o spostare una sessione", p: [
         "• Con più di 24 ore di anticipo: l'ora torna nel tuo saldo.",
@@ -179,6 +182,10 @@ const IT = (): Record<ChiaveDoc, Doc> => ({
       { h: "Se il coach non si presenta", p: [
         "Dalla sessione puoi segnalare che il coach non si è presentato o aprire una contestazione, dall'orario di inizio fino a 72 ore dopo la fine. L'ora resta bloccata finché CORDA non decide. Se la contestazione viene accolta, l'ora torna nel tuo saldo e il coach non viene pagato.",
         "Se non confermi e non contesti, la sessione si conferma da sola 72 ore dopo la fine e diventa definitiva.",
+      ] },
+      { h: "Abbonamento alla telemetria", p: [
+        "• Disdetta: quando vuoi, dalla pagina Telemetria. Resta attivo fino alla fine del mese già pagato e non si rinnova; il mese in corso non si rimborsa.",
+        "• Recesso: entro 14 giorni dal primo abbonamento, con il pulsante Recedi e rimborsa. L'abbonamento si chiude subito e ti rimborsiamo per intero quanto hai pagato, sulla carta.",
       ] },
       { h: "Tempi del rimborso", p: [
         "Il credito CORDA è disponibile subito. Il rimborso sulla carta viene avviato subito e arriva normalmente in 5–10 giorni lavorativi, secondo i tempi della tua banca.",
@@ -226,8 +233,10 @@ const EN = (): Record<ChiaveDoc, Doc> => ({
         "You must be at least 18, or have the permission of a parent or guardian, and provide accurate information. Your account is personal: do not share it and keep your password safe.",
         "You can delete your account at any time from your profile (Delete account), or by writing to " + T.email + ". Pending matters must be settled first: sessions booked or awaiting confirmation, unused paid hours (refundable as described on the Refunds and cancellations page) and, for coaches, earnings still to be received and students with hours left. Any remaining CORDA credit is lost only if you confirm it.",
       ] },
-      { h: "4. Buying hours", p: [
+      { h: "4. Buying hours and the telemetry subscription", p: [
         "Hours are bought in packages, always tied to a specific coach, at the price shown before payment, including taxes where due. Payments are handled by Stripe; CORDA never sees or stores your card details.",
+        "A CORDA service fee of 3% is added to the coach's price for the hours. It covers secure payment and running the platform, is always included in the total you see before paying, and does not apply to the part paid with CORDA credit. The coach receives the price of their hours, minus the commission described below. The service fee is refunded if you withdraw within the first 14 days (for the unused hours); after that it is not refunded.",
+        "Telemetry (iRacing lap analysis, the Windows app and live view) is a monthly subscription of €6.90 for drivers; it is free for coaches. It renews every month until you cancel it from the Telemetry page: cancellation takes effect at the end of the month already paid, with no partial refunds. Within 14 days of your first subscription you can withdraw: the subscription closes immediately and we refund everything you paid. If a renewal fails, Stripe retries for a few days; then the subscription closes. Sessions already uploaded stay in your account.",
         "Hours stay in your balance with that coach until you use them or ask for a refund. They cannot be moved to another coach or person. Each driver–coach balance is capped at 100 hours.",
       ] },
       { h: "5. Bookings, moves and cancellations", p: [
@@ -332,15 +341,15 @@ const EN = (): Record<ChiaveDoc, Doc> => ({
         "• We always show you the exact amount before you confirm.",
       ] },
       { h: "Right of withdrawal: the first 14 days", p: [
-        "Within 14 days of buying a package you can withdraw without giving a reason. We refund the full value of the hours not yet used, with no recalculation and no fee. Hours already used in that period are services already provided and are not refundable.",
+        "Within 14 days of buying a package you can withdraw without giving a reason. We refund the full value of the hours not yet used, including their share of the service fee, with no recalculation and no deduction. Hours already used in that period are services already provided and are not refundable.",
       ] },
       { h: "After 14 days", p: [
         "Unused hours remain refundable. Because larger packages have a discounted hourly price, the hours you already used are repriced at the hourly rate of the package matching the number of hours actually used. The refund is the difference between what you paid and that repriced value.",
         "Example: you bought 10 hours for €400 (€40/hour) and used 3. If the coach's 1-hour package costs €50, the 3 used hours are worth €150 and we refund €250.",
         "You choose how to receive it:",
         "• As CORDA credit, with no fee, usable for future purchases with any coach.",
-        "• To the card you paid with, minus a 6% fee covering payment and processing costs.",
-        "Any part of a purchase paid with CORDA credit is always returned as credit.",
+        "• To the card you paid with, minus a 3% fee covering payment and processing costs.",
+        "Any part of a purchase paid with CORDA credit is always returned as credit. After 14 days the service fee paid at purchase is not refunded.",
       ] },
       { h: "Cancelling or moving a session", p: [
         "• More than 24 hours ahead: the hour goes back to your balance.",
@@ -351,6 +360,10 @@ const EN = (): Record<ChiaveDoc, Doc> => ({
       { h: "If the coach doesn't show up", p: [
         "From the session you can report a no-show or open a dispute, from the start time until 72 hours after the end. The hour stays on hold until CORDA decides. If upheld, the hour goes back to your balance and the coach is not paid.",
         "If you neither confirm nor dispute, the session confirms itself 72 hours after it ends and becomes final.",
+      ] },
+      { h: "Telemetry subscription", p: [
+        "• Cancellation: whenever you like, from the Telemetry page. It stays active until the end of the month already paid and does not renew; the current month is not refunded.",
+        "• Withdrawal: within 14 days of your first subscription, with the Withdraw and refund button. The subscription closes immediately and we refund everything you paid, to your card.",
       ] },
       { h: "Refund timing", p: [
         "CORDA credit is available immediately. Card refunds are started immediately and usually arrive within 5–10 business days, depending on your bank.",

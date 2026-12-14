@@ -14,7 +14,7 @@ beforeAll(async () => {
 afterAll(async () => { await app.close(); await db.end(); });
 
 async function paga(acquistoId: string) {
-  const a = (await db.query("select prezzo_cents - credito_cents as dovuto from acquisto where id = $1", [acquistoId])).rows[0];
+  const a = (await db.query("select prezzo_cents - credito_cents + servizio_cents as dovuto from acquisto where id = $1", [acquistoId])).rows[0];
   const payload = JSON.stringify({ id: `evt_${acquistoId}`, object: "event", type: "checkout.session.completed", api_version: "2026-11-18", created: 1,
     data: { object: { id: `cs_test_${acquistoId}`, object: "checkout.session", payment_status: "paid", amount_total: a.dovuto, currency: "eur",
       payment_intent: `pi_${acquistoId.slice(0, 8)}`, metadata: { acquisto_id: acquistoId } } } });

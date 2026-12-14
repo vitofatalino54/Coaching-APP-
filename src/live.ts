@@ -10,15 +10,18 @@ const numeroDa = (id: string) => String((parseInt(id.replace(/-/g, "").slice(0, 
 
 export type CoachServer = {
   id: string; nome: string; bio: string; vetture: string[]; lingue: string[]; nazionalita?: string | null; fascia_dichiarata: string | null; fuso?: string; irating?: number | null; irating_aggiornato_il?: string | null;
-  offerte: Array<{ id: string; nome: string; ore: number; prezzo_cents: number; valuta: string }> | null;
+  offerte: Array<{ id: string; nome: string; ore: number; prezzo_cents: number; valuta: string; servizio_cents?: number; totale_cents?: number }> | null;
 };
 
 /* Coach del server nella forma di COACHES. Le statistiche iRacing (iR,
    curva, fasce) arrivano con l'integrazione iRacing, oggi sospesa: valori
    neutri, che le schermate mostrano come "dato non disponibile". */
 export function adattaCoach(c: CoachServer) {
-  const offerte = (c.offerte || []).map((o) => ({ id: o.id, nome: o.nome, ore: o.ore, prezzo: o.prezzo_cents / 100 }));
-  const orari = offerte.map((o) => o.prezzo / o.ore);
+  // il costo di servizio e il totale li calcola il server: qui si mostrano e basta
+  const offerte = (c.offerte || []).map((o) => ({ id: o.id, nome: o.nome, ore: o.ore, prezzo: o.prezzo_cents / 100,
+    servizio: (o.servizio_cents ?? 0) / 100, totale: (o.totale_cents ?? o.prezzo_cents) / 100 }));
+  // prezzo orario mostrato ai piloti: quello che pagano davvero, costo di servizio compreso
+  const orari = offerte.map((o) => o.totale / o.ore);
   return {
     id: c.id, live: true, numero: numeroDa(c.id), foto: null, nome: c.nome, cat: ["coperte"], tag: c.nome.toLowerCase().replace(/[^a-z]/g, "").slice(0, 8),
     lic: "—", ir: c.irating || 0, prezzo: orari.length ? Math.round(Math.min(...orari)) : 0, fasciaDichiarata: c.fascia_dichiarata || "b2",
