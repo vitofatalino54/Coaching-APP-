@@ -85,7 +85,7 @@ export async function scenario(app: Awaited<ReturnType<typeof creaApp>>, db: Db)
   const pilota = await reg({ email: `pilota-${n}@corda.test`, password: "password-lunga-1", nome: "Luca Pilota", ruolo: "pilota" });
   const coach = await reg({ email: `coach-${n}@corda.test`, password: "password-lunga-2", nome: "Marco Coach", ruolo: "coach", nazionalita: "IT", lingue: ["it", "en"], irating: 3150,
     fiscale: { nome_fiscale: "Marco Coach", codice_fiscale: "CCHMRC80A01H501Z", indirizzo: { via: "Via Roma 1", citta: "Roma", cap: "00100" }, paese: "IT" } });
-  await db.query("update profilo_coach set candidatura = 'approvata' where utente_id = $1", [coach.utente.id]);
+  await db.query("update profilo_coach set candidatura = 'approvata', bio = 'Coach di GT3 e prototipi, lavoro su frenata e costanza.' where utente_id = $1", [coach.utente.id]);
   const call = (token: string) => async (method: string, url: string, payload?: any, k?: string) => {
     const r = await app.inject({ method: method as any, url, payload, headers: { authorization: `Bearer ${token}`, ...(k ? { "idempotency-key": k } : {}) } });
     return { status: r.statusCode, body: r.body ? (() => { try { return r.json(); } catch { return r.body; } })() : null };

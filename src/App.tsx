@@ -20,10 +20,10 @@ import { adattaCoach, adattaSessione, adattaDisponibilita, regoleVersoServer, sl
    ================================================================== */
 
 const MEDIA = {
-  V02: "media/v02.mp4", // come funziona, passo 1 — ricerca coach, registrazione da telefono (verticale)
+  V02: "media/v02.mp4", // come funziona, passo 1 — ricerca coach (registrata dal sito, stagione 2027 S1)
   V03: null, // come funziona, passo 2 — sessione live vista dal coach
   V04: null, // come funziona, passo 3 — curva iRating che sale
-  V05: "media/v05.mp4", // chiusura — montaggio gare, loop (720p, senza audio)
+  V05: "media/v05-corda.jpg", // chiusura — logo CORDA (il vecchio video mostrava marchi di auto reali)
 };
 
 // badge "Funziona su iRacing": MODALITA_BADGE vive più sotto, subito sopra
@@ -2163,7 +2163,7 @@ function OpzioneCheck({ checked, disabled = false, onChange, children }) {
    di essere ripetuto nei vari punti dove compare. anyOf() qui (come per lo
    useState(null) altrove) serve solo a evitare che TS blocchi il confronto
    qui sotto perché "logo" da solo verrebbe letto come tipo letterale. */
-const MODALITA_BADGE = anyOf("logo"); // 'logo' | 'testo'
+const MODALITA_BADGE = anyOf("testo"); // niente logo di iRacing: CORDA non è affiliata // 'logo' | 'testo'
 
 // badge "Funziona su iRacing" — UNICO componente per ogni punto in cui il
 // badge compare: cambiare MODALITA_BADGE qui sopra basta a tornare al
@@ -2364,7 +2364,7 @@ function Media({ id, ratio = "16 / 9", nota, tipo = "video", telefono = false })
   if (src)
     return (
       <div className={telefono ? "media telefono" : "media"} style={{ aspectRatio: ratio }}>
-        {tipo === "video" ? (
+        {tipo === "video" && /\.(mp4|webm|mov)$/i.test(src) ? (
           <VideoLoop src={src} />
         ) : (
           <img src={src} alt={nota || ""} />
@@ -2893,7 +2893,7 @@ function VetrinaCoach({ vaiRegistrazione, vaiCandidatura }) {
 
       <ul className="vetrinaPunti">
         <li><b>{t("Account gratis.")}</b>{" "}{t("Paghi solo i pacchetti di ore che scegli.")}</li>
-        <li><b>{t("Pagamento protetto.")}</b>{" "}{t("Resta in deposito fino a 24 ore dopo la sessione: se il coach non si presenta, torna a te.")}</li>
+        <li><b>{t("Pagamento protetto.")}</b>{" "}{t("Il coach viene pagato solo dopo la sessione e hai 72 ore per segnalare un problema: se non si presenta, l'ora torna a te.")}</li>
         <li><b>{t("Le ore restano tue.")}</b>{" "}{t("Le usi quando vuoi, sul calendario del coach.")}</li>
       </ul>
       {!modoLive && <p className="nota">{t("Demo: coach e prezzi di esempio.")}</p>}
@@ -2975,7 +2975,7 @@ function VetrinaCoach({ vaiRegistrazione, vaiCandidatura }) {
                   {(c.offerte || []).length > 0 && (
                     <div className="vetrinaPacchetti">
                       {c.offerte.map((o, i) => (
-                        <span key={o.id || i}><b className="mn">{tr(o.ore)}{" "}{t("ore")}</b>{" · "}{tr(eur2(o.totale ?? o.prezzo))}{" €"}</span>
+                        <span key={o.id || i}><b className="mn">{tr(o.ore)}{" "}{o.ore === 1 ? t("ora") : t("ore")}</b>{" · "}{tr(eur2(o.totale ?? o.prezzo))}{" €"}</span>
                       ))}
                     </div>
                   )}
@@ -3000,7 +3000,7 @@ function VetrinaCoach({ vaiRegistrazione, vaiCandidatura }) {
         </div>
         <div className="blocco">
           <h3>{t("Sei un coach?")}</h3>
-          <p>{t("Fatti trovare dai piloti: profilo, calendario, pagamenti e chat in un posto solo. Crei il profilo gratis, commissione del 15% solo sulle ore vendute.")}</p>
+          <p>{t("Fatti trovare dai piloti: profilo, calendario, pagamenti e chat in un posto solo. Crei il profilo gratis; la commissione si paga solo sulle ore svolte e scende dal 15% all'8% con le ore fatte con lo stesso pilota.")}</p>
           <button className="b b-ghost" onClick={vaiCandidatura}>{t("Candidati come coach")}</button>
         </div>
       </div>
@@ -3081,7 +3081,7 @@ function Home({ vaiLogin, vaiCandidatura, vaiVetrina }) {
               <div className="num">02</div>
               <AnimazioneSessione ratio="4 / 3" />
               <h3>{t("Prima sessione live")}</h3>
-              <p>{t("Un'ora in pista insieme, su linee e telemetria. Il pagamento resta in deposito fino a 24 ore dopo: se il coach non si presenta, torna a te.")}</p>
+              <p>{t("Un'ora in pista insieme, su linee e telemetria. Il coach viene pagato solo dopo la sessione: se non si presenta, l'ora torna a te.")}</p>
             </div>
             <div className="passo">
               <div className="num">03</div>
@@ -3132,8 +3132,8 @@ function Home({ vaiLogin, vaiCandidatura, vaiVetrina }) {
             </div>
             <div className="porta">
               <h3>{t("Sono un coach")}</h3>
-              <p>{STAT_ALLIEVI ? t("Hai già allievi su Discord e li gestisci a mano. Qui hai calendario, pagamenti, fatture e uno storico dei risultati che vale più di qualsiasi presentazione. Commissione del 15%.")
-                : t("Hai già allievi su Discord e li gestisci a mano. Qui hai calendario, pagamenti, chat, note e materiali in un posto solo. Commissione del 15%.")}</p>
+              <p>{STAT_ALLIEVI ? t("Hai già allievi su Discord e li gestisci a mano. Qui hai calendario, pagamenti, fatture e uno storico dei risultati che vale più di qualsiasi presentazione. Commissione dal 15% all'8%, più bassa con gli allievi fedeli.")
+                : t("Hai già allievi su Discord e li gestisci a mano. Qui hai calendario, pagamenti, chat, note e materiali in un posto solo. Commissione dal 15% all'8%, più bassa con gli allievi fedeli.")}</p>
               <button className="b b-ghost" onClick={vaiCandidatura}>{t("Candidati come coach")}</button>
             </div>
           </div>
@@ -3170,7 +3170,7 @@ function Home({ vaiLogin, vaiCandidatura, vaiVetrina }) {
             )}
             <details>
               <summary>{t("E se il coach non si presenta?")}</summary>
-              <p>{t("Il pagamento resta in deposito fino a 24 ore dopo la sessione. Se non si presenta, l'importo torna a te automaticamente.")}</p>
+              <p>{t("Il coach viene pagato solo dopo la sessione. Se non si presenta, lo segnali entro 72 ore dalla fine: l'ora torna nel tuo saldo e puoi riprenotarla o chiederne il rimborso.")}</p>
             </details>
             {STAT_ALLIEVI ? (
               <details>
@@ -9158,6 +9158,11 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
       {avvisi}
       {candidatura && candidatura !== "approvata" && (
         <div className="notaBox ambra"><p><b>{t("Candidatura in revisione.")}</b>{" "}{ACCESSO_ANTICIPATO ? t("Il tuo profilo non è ancora visibile ai piloti: intanto puoi preparare presentazione, agenda e offerte.") : t("Il tuo profilo non è ancora visibile ai piloti: intanto puoi preparare agenda, offerte e verifica dei pagamenti.")}</p></div>
+      )}
+      {dati && candidatura === "approvata" && (!dati.profilo.bio_pronta || !dati.profilo.offerta_attiva || !(dati.profilo.lingue || []).length) && (
+        <div className="notaBox ambra"><p><b>{t("I piloti non ti vedono ancora.")}</b>{" "}{t("Compari nell'elenco dei coach quando il profilo è pronto. Manca:")}{" "}
+          {[!dati.profilo.bio_pronta && t("una presentazione di almeno 20 caratteri"), !(dati.profilo.lingue || []).length && t("le lingue in cui fai coaching"), !dati.profilo.offerta_attiva && t("almeno un pacchetto di ore")].filter(Boolean).join(", ")}.</p>
+          <button className="b b-ghost" style={{ marginTop: 8 }} onClick={() => setVista(!dati.profilo.offerta_attiva && dati.profilo.bio_pronta ? "offerte" : "profilo")}>{t("Completa il profilo")}</button></div>
       )}
       <PrimiPassi area="coach" vai={(k) => { setVista(k); window.scrollTo(0, 0); }} />
       {dati && !dati.profilo.irating && (

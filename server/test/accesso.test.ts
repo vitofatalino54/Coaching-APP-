@@ -14,6 +14,12 @@ const crea = async (beta: boolean) => {
   app.push(a); return a;
 };
 
+/* coach visibile ai piloti: approvato, con presentazione e un pacchetto di ore */
+async function rendiPronto(id: string) {
+  await db.query("update profilo_coach set candidatura = 'approvata', bio = 'Coach di prova con una presentazione completa.' where utente_id = $1", [id]);
+  await db.query("insert into offerta (coach_id, nome, ore, prezzo_cents) values ($1, 'Pacchetto', 4, 16000)", [id]);
+}
+
 describe("accesso anticipato", () => {
   it("il coach si registra senza dati fiscali, ma non avvia Stripe; il pilota non compra", async () => {
     const a = await crea(true);
@@ -157,7 +163,7 @@ describe("nazionalità e lingue del coach", () => {
     const ok = await reg({ nazionalita: "gb", lingue: ["en", "en", "it"] });
     expect(ok.statusCode).toBe(201);
     const id = ok.json().utente.id;
-    await db.query("update profilo_coach set candidatura = 'approvata' where utente_id = $1", [id]);
+    await rendiPronto(id);
     const tok = ok.json().token;
     const C = (method: string, url: string, payload?: any) => a.inject({ method, url, payload, headers: { authorization: `Bearer ${tok}` } });
     expect((await C("GET", "/api/coach-area/profilo")).json()).toMatchObject({ nazionalita: "GB", lingue: ["en", "it"] });
@@ -192,7 +198,7 @@ describe("iRating del coach", () => {
     const ok = await reg({ irating: 14900 });
     expect(ok.statusCode).toBe(201);
     const id = ok.json().utente.id;
-    await db.query("update profilo_coach set candidatura = 'approvata' where utente_id = $1", [id]);
+    await rendiPronto(id);
     const C = (method: string, url: string, payload?: any) =>
       a.inject({ method, url, payload, headers: { authorization: `Bearer ${ok.json().token}` } });
     const p0 = (await C("GET", "/api/coach-area/profilo")).json();
@@ -223,12 +229,16 @@ describe("vetrina pubblica dei coach", () => {
         ruolo: "coach", accetto_termini: true, nazionalita: "IT", lingue: ["it"], irating } });
     const ok = await reg("Coach Vetrina", 14950);
     const nascosto = await reg("Coach In Revisione", 14990);
-    await db.query("update profilo_coach set candidatura = 'approvata' where utente_id = $1", [ok.json().utente.id]);
+    await rendiPronto(ok.json().utente.id);
+    // approvato ma con il profilo vuoto: non compare
+    const vuoto = await reg("Coach Vuoto", 14970);
+    await db.query("update profilo_coach set candidatura = 'approvata' where utente_id = $1", [vuoto.json().utente.id]);
     const r = await a.inject({ method: "GET", url: "/api/vetrina" });
     expect(r.statusCode).toBe(200);
     const ids = r.json().map((c: any) => c.id);
     expect(ids).toContain(ok.json().utente.id);
     expect(ids).not.toContain(nascosto.json().utente.id);
+    expect(ids).not.toContain(vuoto.json().utente.id);
     const c = r.json().find((x: any) => x.id === ok.json().utente.id);
     expect(c).toMatchObject({ nome: "Coach Vetrina", irating: 14950, nazionalita: "IT" });
     const testo = JSON.stringify(r.json());
@@ -251,5 +261,19 @@ describe("lingue del sito", () => {
     const posta: Email[] = [];
     await avvisoLancio(db, async (e: Email) => { posta.push(e); }, "https://corda.test", false);
     expect(posta.find((e) => e.a === "fr@esempio.it")!.oggetto).toContain("is open");
+  });
+});
+
+describe("limite dei tentativi di accesso", () => {
+  it("conta per indirizzo vero (CF-Connecting-IP), non per X-Forwarded-For", async () => {
+    const a = await crea(true);
+    const prova = (xff: string, cf = "198.51.100.9") => a.inject({ method: "POST", url: "/api/auth/accesso",
+      headers: { "x-forwarded-for": xff, "cf-connecting-ip": cf }, payload: { email: "nessuno@corda.test", password: "sbagliata-123" } });
+    const codici: number[] = [];
+    for (let i = 0; i < 11; i++) codici.push((await prova(`203.0.113.${i}`)).statusCode);
+    expect(codici.slice(0, 10).every((c) => c === 401)).toBe(true);
+    expect(codici[10]).toBe(429);
+    // un altro indirizzo vero non è bloccato
+    expect((await prova("203.0.113.99", "198.51.100.10")).statusCode).toBe(401);
   });
 });

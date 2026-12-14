@@ -62,7 +62,14 @@ export async function creaApp(d: Dipendenze) {
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Authorization", "Content-Type", "Idempotency-Key"],
   });
-  await app.register(rateLimit, { global: false });
+  /* Limiti per indirizzo: su Render davanti al server c'è Cloudflare, che
+     scrive in CF-Connecting-IP l'indirizzo vero di chi si collega (e
+     sovrascrive quello mandato dal browser). X-Forwarded-For invece lo può
+     scrivere chiunque, quindi non si usa per contare i tentativi. */
+  await app.register(rateLimit, { global: false, keyGenerator: (req) => {
+    const cf = req.headers["cf-connecting-ip"];
+    return (typeof cf === "string" && cf) || req.socket.remoteAddress || req.ip;
+  } });
 
   app.setErrorHandler((e: any, _req, rep) => {
     if (e instanceof ErroreCorda) return rep.status(e.stato).send(e.toJSON());
@@ -175,6 +182,11 @@ export async function creaApp(d: Dipendenze) {
     return auth.utenteDaToken(d.db, req.token!);
   });
 
+  /* Un coach compare ai piloti solo con il profilo pronto: presentazione di
+     almeno 20 caratteri, almeno una lingua e almeno un pacchetto di ore attivo.
+     Così la vetrina pubblica non mostra profili vuoti o di prova. */
+  const PROFILO_PRONTO = `length(trim(c.bio)) >= 20 and cardinality(c.lingue) > 0
+    and exists (select 1 from offerta o2 where o2.coach_id = c.utente_id and o2.attiva)`;
   /* ── Catalogo coach (pubblico per chi ha fatto l'accesso) ────────── */
   /* Vetrina pubblica, senza accesso: solo i dati del profilo pubblico dei
      coach approvati (mai email, dati fiscali o Stripe), per convincere chi
@@ -186,7 +198,7 @@ export async function creaApp(d: Dipendenze) {
                  'servizio_cents', round(o.prezzo_cents * $1::numeric / 10000)::bigint, 'totale_cents', o.prezzo_cents + round(o.prezzo_cents * $1::numeric / 10000)::bigint) order by o.ore)
                  from offerta o where o.coach_id = u.id and o.attiva) as offerte
          from profilo_coach c join utente u on u.id = c.utente_id
-        where c.candidatura = 'approvata'
+        where c.candidatura = 'approvata' and ${PROFILO_PRONTO}
         order by c.irating desc nulls last, u.nome
         limit 200`, [d.regole.costoServizioBp]);
     return r.rows;
@@ -200,7 +212,7 @@ export async function creaApp(d: Dipendenze) {
                  'servizio_cents', round(o.prezzo_cents * $3::numeric / 10000)::bigint, 'totale_cents', o.prezzo_cents + round(o.prezzo_cents * $3::numeric / 10000)::bigint) order by o.ore)
                  from offerta o where o.coach_id = u.id and o.attiva) as offerte
          from profilo_coach c join utente u on u.id = c.utente_id
-        where c.candidatura = 'approvata'
+        where c.candidatura = 'approvata' and ${PROFILO_PRONTO}
           and ($1::text is null or $1 = any(c.vetture)) and ($2::text is null or $2 = any(c.lingue))
         order by c.irating desc nulls last, u.nome`, [f.vettura ?? null, f.lingua ?? null, d.regole.costoServizioBp]);
     return r.rows;
@@ -385,7 +397,10 @@ export async function creaApp(d: Dipendenze) {
     const u = conRuolo(req, "coach");
     const r = await d.db.query(
       `select bio, vetture, lingue, nazionalita, fascia_dichiarata, irating, irating_aggiornato_il, candidatura, nome_fiscale, codice_fiscale, partita_iva, indirizzo, paese,
-              stripe_verifica, stripe_trasferimenti_attivi, link_sessione from profilo_coach where utente_id = $1`, [u.id]);
+              stripe_verifica, stripe_trasferimenti_attivi, link_sessione,
+              length(trim(bio)) >= 20 as bio_pronta,
+              exists (select 1 from offerta o where o.coach_id = utente_id and o.attiva) as offerta_attiva
+         from profilo_coach where utente_id = $1`, [u.id]);
     return r.rows[0];
   });
   app.put("/api/coach-area/profilo", async (req) => {
