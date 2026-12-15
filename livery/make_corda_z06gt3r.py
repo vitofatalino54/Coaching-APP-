@@ -45,10 +45,14 @@ SIDES = {
 HOOD_ZONE = (0, 1000, 690, 1720)          # keep the body colour here
 TOP_DARK_ZONE = (860, 1040, 1700, 1670)   # roof + engine cover follow the dark panels
 REAR_FASCIA = (1130, 0, 2040, 370)
-MIRROR_A = (800, 0, 1140, 82)             # top row
-MIRROR_B = (800, 84, 1140, 170)           # bottom row
-ENDPLATE_L = (1680, 1770, 1900, 1915)
-ENDPLATE_R = (1680, 795, 1900, 940)
+# rear wing endplates: four pieces x 800-1140, y 0-170 (checked in the sim:
+# top row = right plate, bottom row = left plate). The class-colour pieces are
+# the outer faces: top-left (right plate) and bottom-right (left plate).
+ENDPLATES = (800, 0, 1140, 170)
+ENDPLATE_OUTER = [(805, 0, 970, 82), (970, 86, 1135, 165)]
+# mirrors: the class-colour pieces next to the rear arches
+MIRROR_L = (1680, 1770, 1900, 1915)
+MIRROR_R = (1680, 795, 1900, 940)
 
 
 class TPanel(Panel):
@@ -56,6 +60,17 @@ class TPanel(Panel):
         super().__init__(w, h)
         self.img = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
         self.d = ImageDraw.Draw(self.img)
+
+
+def wordmark(logo):
+    """The 'CORDA / RACING ACADEMY' lettering without the track icon."""
+    a = np.asarray(logo)[..., 3] > 30
+    cols = a.any(axis=0)
+    w = len(cols)
+    gap = [x for x in range(int(w * 0.2), int(w * 0.5)) if not cols[x]]
+    x0 = gap[-1] + 1 if gap else int(w * 0.36)
+    word = logo.crop((x0, 0, w, logo.height))
+    return word.crop(word.getbbox())
 
 
 def layer_from_psd(psd, name, parent=None):
@@ -142,7 +157,8 @@ def side_layer(w, h, nose, body, logo_body, rng):
 
     # logo between iRacing's number board (x 870-1005) and the intake (x ~1240)
     angle = -3.0 if left else 3.0
-    P.paste_center(with_keyline(logo_body, 6, body), X(0.342), Y(0.43), width=240, angle=angle)
+    P.paste_center(with_keyline(wordmark(logo_body), 6, body), X(0.324), Y(0.585), width=190,
+                   angle=angle)
 
     # URL on the dark side skirt
     P.text("CORDARACINGACADEMY.COM", X(0.43), Y(0.845), font(FONT_CANDIDATES_BOLD, 30),
@@ -159,12 +175,14 @@ def top_layer(body, logo_body, logo, rng):
         P.poly([(250, y(150)), (275, y(150)), (680, y(298)), (680, y(326))], PURPLE)
         P.poly([(300, y(182)), (315, y(182)), (680, y(336)), (680, y(346))], GREEN)
     # hood logo, lettering top toward the windscreen
-    P.paste_center(with_keyline(logo_body, 6, body), 455, CL, width=270, angle=-90)
+    P.paste_center(with_keyline(logo_body, 6, body), 425, CL, width=345, angle=-90)
 
     # roof (anthracite): centre accents + white-lettered logo
     for s, col in ((-1, PURPLE), (1, GREEN)):
         P.rect(905, CL + s * 150 - 4, 1280, CL + s * 150 + 4, col)
     P.paste_center(logo, 1090, CL, width=250, angle=-90)
+    P.text("CORDARACINGACADEMY.COM", 1005, CL, font(FONT_CANDIDATES_BOLD, 22), WHITE + (255,),
+           tracking=1.5, angle=-90)
 
     # engine cover: faint telemetry grid + waveform
     lay, dr = P.layer()
@@ -173,7 +191,7 @@ def top_layer(body, logo_body, logo, rng):
     P.comp(lay)
 
     # rear fascia: text above the diffuser (fascia is upright, seen from behind)
-    P.text("DATA-DRIVEN PERFORMANCE", 1585, 172, font(FONT_CANDIDATES_BOLD, 24),
+    P.text("CORDARACINGACADEMY.COM", 1585, 160, font(FONT_CANDIDATES_BOLD, 24),
            WHITE + (255,), tracking=3)
     return P.done()
 
@@ -220,23 +238,18 @@ def main():
 
     # 4. mirrors + endplates (after the sides, which would cover the endplates)
     rgb = np.asarray(canvas.convert("RGB")).copy()
-    a, b = (GREEN, PURPLE) if not args.swap_mirrors else (PURPLE, GREEN)
-    rgb[box_mask(MIRROR_A) & T["paintable"]] = a
-    rgb[box_mask(MIRROR_B) & T["paintable"]] = b
-    for box in (ENDPLATE_L, ENDPLATE_R):
-        rgb[box_mask(box) & T["pat_red"]] = PURPLE
+    ml, mr = (GREEN, PURPLE) if not args.swap_mirrors else (PURPLE, GREEN)
+    rgb[box_mask(MIRROR_L) & T["pat_red"]] = ml          # driver side
+    rgb[box_mask(MIRROR_R) & T["pat_red"]] = mr          # passenger side
+    rgb[box_mask(ENDPLATES) & T["paintable"]] = PURPLE
     canvas = Image.fromarray(rgb, "RGB").convert("RGBA")
 
-    # endplate logos (white), left upright, right rotated 180 like its side
-    for box, rot in ((ENDPLATE_L, 0), (ENDPLATE_R, 180)):
-        x0, y0, x1, y1 = box
-        ys, xs = np.where(box_mask(box) & T["pat_red"])
-        cx, cy = xs.mean(), ys.mean()
-        lw = 120
+    # crisp white CORDA logo on the outer face of each endplate (upright on both:
+    # the two outer faces are mirror images in the UV, like the parts themselves)
+    for (x0, y0, x1, y1) in ENDPLATE_OUTER:
+        lw = int((x1 - x0) * 0.78)
         lg = logo_w.resize((lw, int(logo_w.height * lw / logo_w.width)), Image.LANCZOS)
-        if rot:
-            lg = lg.rotate(rot)
-        canvas.alpha_composite(lg, (int(cx - lg.width / 2), int(cy - lg.height / 2)))
+        canvas.alpha_composite(lg, ((x0 + x1 - lg.width) // 2, (y0 + y1 - lg.height) // 2 - 4))
 
     paint = canvas.convert("RGB")
     sfx = "" if args.variant == "white" else "_dark"
