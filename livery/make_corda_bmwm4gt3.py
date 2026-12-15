@@ -127,10 +127,10 @@ def side_layer(w, h, nose, logo, rng):
 
     # main logo across the door, nose end lifted, never mirrored
     angle = -4.0 if left else 4.0
-    P.paste_center(with_keyline(logo, 8), X(0.37), Y(0.58), width=430, angle=angle)
+    P.paste_center(with_keyline(logo, 8), X(0.27), Y(0.57), width=410, angle=angle)
 
     # URL on the side skirt
-    P.text("CORDARACINGACADEMY.COM", X(0.29), Y(0.932), font(FONT_CANDIDATES_BOLD, 34),
+    P.text("CORDARACINGACADEMY.COM", X(0.255), Y(0.932), font(FONT_CANDIDATES_BOLD, 32),
            WHITE + (255,), tracking=1.5)
     return P.done()
 
@@ -163,6 +163,12 @@ def body_layer(logo, logo_dark, rng, paintable):
         y_g0, y_g1 = CL + s * 38, CL + s * 44      # green pinstripe
         P.poly([(345, y_p1), (370, y_p0), (855, y_p0), (835, y_p1)], PURPLE)
         P.poly([(392, y_g1), (398, y_g0), (850, y_g0), (842, y_g1)], GREEN)
+    # front fender tops (outboard of the hood seam), same style as the hood
+    for s in (-1, 1):
+        p0, p1 = CL + s * 353, CL + s * 375       # purple (y 935-957 / 1663-1685)
+        g0, g1 = CL + s * 337, CL + s * 342       # green pinstripe
+        P.poly([(375, p1), (395, p0), (740, p0), (722, p1)], PURPLE)
+        P.poly([(420, g1), (425, g0), (735, g0), (728, g1)], GREEN)
     lay, dr = P.layer()
     mono = font(FONT_CANDIDATES_MONO, 11)
     ruler(P, dr, CL - 150, CL + 150, 745, 300 / 30, 10, (255, 255, 255, 140), mono,
@@ -179,6 +185,8 @@ def body_layer(logo, logo_dark, rng, paintable):
     pixel_cluster(P, rng, 1280, 1435, 1490, 1510, 15,
                   lambda u, v: 0.30 * u + 0.03, lambda u, v, r: GREEN if r < 0.6 else PURPLE)
     P.paste_center(with_keyline(logo, 6), 1255, CL, width=300, angle=-90)
+    P.text("CORDARACINGACADEMY.COM", 1165, CL, font(FONT_CANDIDATES_BOLD, 22), WHITE + (255,),
+           tracking=1.5, angle=-90)
 
     # --- boot lid: sparse trailing pixels ----------------------------------
     pixel_cluster(P, rng, 1610, 1160, 1850, 1460, 14,
@@ -186,8 +194,8 @@ def body_layer(logo, logo_dark, rng, paintable):
                   lambda u, v, r: GREEN if r < 0.55 else PURPLE)
 
     # --- rear bumper text above the diffuser (bumper top faces -x) ----------
-    P.text("ZERO GUESSWORK", 1912, CL, font(FONT_CANDIDATES_BOLD, 28), WHITE + (255,),
-           tracking=4, angle=90)
+    P.text("CORDARACINGACADEMY.COM", 1912, CL, font(FONT_CANDIDATES_BOLD, 21), WHITE + (255,),
+           tracking=2, angle=90)
 
     # --- solid parts (clipped to the paintable area) -----------------------
     solids = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
@@ -208,6 +216,35 @@ def body_layer(logo, logo_dark, rng, paintable):
         lg = logo_dark.resize((lw, int(logo_dark.height * lw / logo_dark.width)), Image.LANCZOS)
         out.alpha_composite(lg, ((x0 + x1 - lg.width) // 2, (y0 + y1 - lg.height) // 2))
     return out
+
+
+HOOD_NUMBER_BOX = (642, 1438, 714, 1535)   # iRacing hood block mirrored to the car's left
+
+
+def number_layer(number):
+    """car_num texture: the race number on the hood only (iRacing then skips its own)."""
+    P = TPanel(SIZE, SIZE)
+    x0, y0, x1, y1 = HOOD_NUMBER_BOX
+    f = font(FONT_CANDIDATES_BOLD, 88)
+    im = P.text_image(str(number), f, WHITE + (255,), tracking=2)
+    # dark outline for legibility
+    a = im.getchannel("A")
+    from PIL import ImageFilter
+    outline = Image.new("RGBA", (im.width + 16, im.height + 16), ANTHRACITE + (0,))
+    oa = Image.new("L", outline.size, 0)
+    oa.paste(a, (8, 8))
+    outline.putalpha(oa.filter(ImageFilter.MaxFilter(9)))
+    outline.alpha_composite(im, (8, 8))
+    im = outline.rotate(-90, expand=True)           # numeral tops face the windscreen
+    scale = min((x1 - x0) * SS / im.width, (y1 - y0) * SS / im.height)
+    im = im.resize((int(im.width * scale), int(im.height * scale)), Image.LANCZOS)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    P.img.alpha_composite(im, (int(cx * SS - im.width / 2), int(cy * SS - im.height / 2)))
+    return P.done()
+
+
+def save_tga32(img, path):
+    img.convert("RGBA").save(path, format="TGA", compression=None, orientation=1)
 
 
 def load_paintable(psd_path):
@@ -234,6 +271,7 @@ def main():
     ap.add_argument("--out", default=here)
     ap.add_argument("--swap-mirrors", action="store_true",
                     help="swap the green/purple mirror caps if they show on the wrong sides")
+    ap.add_argument("--number", default="64", help="race number for car_num file")
     ap.add_argument("--seed", type=int, default=44)
     args = ap.parse_args()
 
@@ -258,8 +296,11 @@ def main():
 
     save_tga(paint, os.path.join(args.out, "car_corda_bmwm4gt3.tga"))
     save_tga(build_spec(paint), os.path.join(args.out, "car_spec_corda_bmwm4gt3.tga"))
+    num = number_layer(args.number)
+    save_tga32(num, os.path.join(args.out, "car_num_corda_bmwm4gt3.tga"))
     paint.save(os.path.join(args.out, "preview_bmw_paint.png"))
     prev = paint.convert("RGBA")
+    prev.alpha_composite(num)
     prev.alpha_composite(wire)
     prev.convert("RGB").save(os.path.join(args.out, "preview_bmw_wire.png"))
     print("wrote car_corda_bmwm4gt3.tga + car_spec_corda_bmwm4gt3.tga")
