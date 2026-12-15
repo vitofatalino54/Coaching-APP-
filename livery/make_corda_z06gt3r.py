@@ -155,9 +155,9 @@ def side_layer(w, h, nose, body, logo_body, rng):
     ribbon(P, uv(bezier((0.05, 0.18), (0.18, 0.17), (0.32, 0.15), (0.47, 0.10))),
            0.012 * h, 0.04 * h, GREEN, tip=0.025 * w, tail_cut=0.01 * w)
 
-    # logo between iRacing's number board (x 870-1005) and the intake (x ~1240)
+    # logo centred on the door (overlaps iRacing's number board x 870-1005 when numbers are shown)
     angle = -3.0 if left else 3.0
-    P.paste_center(with_keyline(wordmark(logo_body), 6, body), X(0.324), Y(0.585), width=190,
+    P.paste_center(with_keyline(logo_body, 6, body), X(0.2146), Y(0.45), width=380,
                    angle=angle)
 
     # URL on the dark side skirt
@@ -175,7 +175,7 @@ def top_layer(body, logo_body, logo, rng):
         P.poly([(250, y(150)), (275, y(150)), (680, y(298)), (680, y(326))], PURPLE)
         P.poly([(300, y(182)), (315, y(182)), (680, y(336)), (680, y(346))], GREEN)
     # hood logo, lettering top toward the windscreen
-    P.paste_center(with_keyline(logo_body, 6, body), 425, CL, width=345, angle=-90)
+    P.paste_center(with_keyline(logo_body, 6, body), 520, CL, width=300, angle=-90)
 
     # roof (anthracite): centre accents + white-lettered logo
     for s, col in ((-1, PURPLE), (1, GREEN)):
@@ -191,8 +191,14 @@ def top_layer(body, logo_body, logo, rng):
     P.comp(lay)
 
     # rear fascia: text above the diffuser (fascia is upright, seen from behind)
-    P.text("CORDARACINGACADEMY.COM", 1585, 160, font(FONT_CANDIDATES_BOLD, 24),
-           WHITE + (255,), tracking=3)
+    # website on the rear wing main plane (the surface iRacing's sample design
+    # uses for its wing sponsor: left half of the board, x 715-1375, y 478-632)
+    for px in range(60, 20, -1):
+        im = P.text_image("CORDARACINGACADEMY.COM", font(FONT_CANDIDATES_BOLD, px),
+                          WHITE + (255,), tracking=2)
+        if im.width / SS <= 570:
+            break
+    P.img.alpha_composite(im, (int(1045 * SS - im.width / 2), int(555 * SS - im.height / 2)))
     return P.done()
 
 
