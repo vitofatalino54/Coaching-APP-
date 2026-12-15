@@ -23,6 +23,12 @@ UV layout read from the template (texture pixels):
   * mirrors: four pieces x 810-1130, y 0-160 (top row = mirror A).
   * wing endplates: the class-colour pieces next to the rear arches
     (x 1680-1900; y 1770-1910 left, y 800-940 right).
+
+Logo: corda_logo_vector.png is the CORDA logo vectorised with Adobe
+(corda_logo.svg) and rendered back to 1552x688 (render_svg.js), so its edges
+are clean instead of JPEG-soft. Sponsors (sponsors/*.png): FedEx on the hood
+nose and above the door number boards, McDonald's arches on the roof and the
+front of the side skirts.
 """
 import argparse
 import os
@@ -73,6 +79,14 @@ def wordmark(logo):
     return word.crop(word.getbbox())
 
 
+def load_sponsor(path):
+    """Sponsor logo -> tight RGBA: keep real transparency, else key the flat background."""
+    im = Image.open(path)
+    if im.mode == "RGBA" and np.asarray(im)[..., 3].min() < 250:
+        return im.crop(im.getbbox())
+    return load_logo(path)
+
+
 def layer_from_psd(psd, name, parent=None):
     for l in psd.descendants():
         if l.is_group() or l.name != name:
@@ -118,7 +132,7 @@ def box_mask(box):
 # Side panel (local, upright, unmirrored, 1398 x 390)
 #   u = (x - 650) / 1398 (0 = door front, 1 = tail), v = (y - 1640) / 390
 # --------------------------------------------------------------------------
-def side_layer(w, h, nose, body, logo_body, logo, rng):
+def side_layer(w, h, nose, body, logo_body, logo, rng, sp):
     P = TPanel(w, h)
     left = nose == "left"
     X = (lambda u: u * w) if left else (lambda u: (1 - u) * w)
@@ -163,13 +177,19 @@ def side_layer(w, h, nose, body, logo_body, logo, rng):
     P.paste_center(with_keyline(logo, 6, ANTHRACITE), X(0.83), Y(0.25), width=320,
                    angle=angle)
 
+    # sponsors: FedEx on the door just above iRacing's number board
+    # (board x 870-1005 = u .157-.254, v .29-.64), McDonald's arches on the
+    # front of the dark skirt, ahead of the URL
+    P.paste_center(sp["fedex"], X(0.29), Y(0.222), width=160, angle=angle)
+    P.paste_center(sp["mcd"], X(0.205), Y(0.85), width=58, angle=angle)
+
     # URL on the dark side skirt
     P.text("CORDARACINGACADEMY.COM", X(0.43), Y(0.845), font(FONT_CANDIDATES_BOLD, 30),
            WHITE + (255,), tracking=1.5)
     return P.done()
 
 
-def top_layer(body, logo_body, logo, rng):
+def top_layer(body, logo_body, logo, rng, sp):
     P = TPanel(SIZE, SIZE)
     # hood: purple + green diagonal stripes framing the hood panel / louvres,
     # sweeping back toward the A-pillars
@@ -179,11 +199,15 @@ def top_layer(body, logo_body, logo, rng):
         P.poly([(300, y(182)), (315, y(182)), (680, y(336)), (680, y(346))], GREEN)
     # hood logo, lettering top toward the windscreen
     P.paste_center(with_keyline(logo_body, 6, body), 520, CL, width=300, angle=-90)
+    # FedEx on the hood nose, ahead of the logo and inside the stripes
+    P.paste_center(sp["fedex"], 395, CL, width=190, angle=-90)
 
     # roof (anthracite): centre accents + white-lettered logo
     for s, col in ((-1, PURPLE), (1, GREEN)):
         P.rect(905, CL + s * 150 - 4, 1280, CL + s * 150 + 4, col)
     P.paste_center(logo, 1090, CL, width=250, angle=-90)
+    # McDonald's arches on the rear half of the roof
+    P.paste_center(sp["mcd"], 1180, CL, width=95, angle=-90)
     P.text("CORDARACINGACADEMY.COM", 1005, CL, font(FONT_CANDIDATES_BOLD, 22), WHITE + (255,),
            tracking=1.5, angle=-90)
 
@@ -209,7 +233,8 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser()
     ap.add_argument("--template", default=os.path.join(here, "Chevrolet Corvette Z06 GT3r.psd"))
-    ap.add_argument("--logo", default=os.path.join(here, "corda_logo.png"))
+    ap.add_argument("--logo", default=os.path.join(here, "corda_logo_vector.png"))
+    ap.add_argument("--no-sponsors", action="store_true")
     ap.add_argument("--variant", choices=["white", "dark"], default="white")
     ap.add_argument("--swap-mirrors", action="store_true")
     ap.add_argument("--out", default=here)
@@ -222,6 +247,10 @@ def main():
     body = BODY_WHITE if args.variant == "white" else ANTHRACITE
     logo_body = logo_on_light(logo) if args.variant == "white" else logo
     logo_w = logo_white(logo)
+    sp = {"fedex": load_sponsor(os.path.join(here, "sponsors", "fedex.png")),
+          "mcd": load_sponsor(os.path.join(here, "sponsors", "mcdonalds.png"))}
+    if args.no_sponsors:
+        sp = {k: Image.new("RGBA", (4, 4)) for k in sp}
 
     # 1. base coat + anthracite contrast parts
     rgb = np.zeros((SIZE, SIZE, 3), np.uint8)
@@ -237,13 +266,13 @@ def main():
     # 2. sides
     for name, reg in SIDES.items():
         x0, y0, x1, y1 = reg["box"]
-        layer = side_layer(x1 - x0, y1 - y0, reg["nose"], body, logo_body, logo, rng)
+        layer = side_layer(x1 - x0, y1 - y0, reg["nose"], body, logo_body, logo, rng, sp)
         if reg["rot"]:
             layer = layer.rotate(reg["rot"])
         canvas.alpha_composite(layer, (x0, y0))
 
     # 3. hood / roof / rear
-    canvas.alpha_composite(top_layer(body, logo_body, logo, rng))
+    canvas.alpha_composite(top_layer(body, logo_body, logo, rng, sp))
 
     # 4. mirrors + endplates (after the sides, which would cover the endplates)
     rgb = np.asarray(canvas.convert("RGB")).copy()
