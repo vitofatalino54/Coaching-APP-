@@ -127,7 +127,8 @@ def side_layer(w, h, nose, logo, rng):
 
     # main logo across the door, nose end lifted, never mirrored
     angle = -4.0 if left else 4.0
-    P.paste_center(with_keyline(logo, 8), X(0.27), Y(0.57), width=410, angle=angle)
+    # between iRacing's door number box (x 838-935) and the side vent (~x 1317)
+    P.paste_center(with_keyline(logo, 8), X(0.3125), Y(0.57), width=340, angle=angle)
 
     # URL on the side skirt
     P.text("CORDARACINGACADEMY.COM", X(0.255), Y(0.932), font(FONT_CANDIDATES_BOLD, 32),
@@ -211,9 +212,11 @@ def body_layer(logo, logo_dark, rng, paintable):
 
     out = P.done()
     out.alpha_composite(solids)
-    for (x0, y0, x1, y1) in ENDPLATES:
+    for i, (x0, y0, x1, y1) in enumerate(ENDPLATES):
         lw = int((x1 - x0) * 0.80)
         lg = logo_dark.resize((lw, int(logo_dark.height * lw / logo_dark.width)), Image.LANCZOS)
+        if i == 1:   # right-side plate is mapped upside down (checked in the sim)
+            lg = lg.rotate(180)
         out.alpha_composite(lg, ((x0 + x1 - lg.width) // 2, (y0 + y1 - lg.height) // 2))
     return out
 
@@ -271,7 +274,9 @@ def main():
     ap.add_argument("--out", default=here)
     ap.add_argument("--swap-mirrors", action="store_true",
                     help="swap the green/purple mirror caps if they show on the wrong sides")
-    ap.add_argument("--number", default="64", help="race number for car_num file")
+    ap.add_argument("--number", default=None,
+                    help="experimental: also write a car_num file with this number on the hood "
+                         "(in testing iRacing rendered the whole car black with it, so it is off)")
     ap.add_argument("--seed", type=int, default=44)
     args = ap.parse_args()
 
@@ -296,8 +301,9 @@ def main():
 
     save_tga(paint, os.path.join(args.out, "car_corda_bmwm4gt3.tga"))
     save_tga(build_spec(paint), os.path.join(args.out, "car_spec_corda_bmwm4gt3.tga"))
-    num = number_layer(args.number)
-    save_tga32(num, os.path.join(args.out, "car_num_corda_bmwm4gt3.tga"))
+    num = number_layer(args.number) if args.number else Image.new("RGBA", (SIZE, SIZE))
+    if args.number:
+        save_tga32(num, os.path.join(args.out, "car_num_corda_bmwm4gt3.tga"))
     paint.save(os.path.join(args.out, "preview_bmw_paint.png"))
     prev = paint.convert("RGBA")
     prev.alpha_composite(num)
