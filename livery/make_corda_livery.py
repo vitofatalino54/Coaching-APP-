@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """
-CORDA Racing Academy - iRacing BMW M4 GT3 livery generator (Pillow + numpy).
+Shared drawing helpers for the CORDA liveries (Pillow + numpy).
+
+NOTE: for the BMW M4 GT3 use make_corda_bmwm4gt3.py, which is aligned to the
+official iRacing template. The main() below is the original placeholder-layout
+version and writes to preview_layout.png / car_*_bmwm4gt3_placeholder.tga.
 
 Outputs (2048x2048, 24-bit RGB, uncompressed TGA, top-left origin):
   car_corda_bmwm4gt3.tga        paint
@@ -562,8 +566,8 @@ def main():
 
     spec = build_spec(canvas)
 
-    paint_path = os.path.join(args.out, "car_corda_bmwm4gt3.tga")
-    spec_path = os.path.join(args.out, "car_spec_corda_bmwm4gt3.tga")
+    paint_path = os.path.join(args.out, "car_corda_bmwm4gt3_placeholder.tga")
+    spec_path = os.path.join(args.out, "car_spec_corda_bmwm4gt3_placeholder.tga")
     save_tga(canvas, paint_path)          # no wireframe is ever drawn into the paint
     save_tga(spec, spec_path)
     canvas.save(os.path.join(args.out, "preview_paint.png"))
