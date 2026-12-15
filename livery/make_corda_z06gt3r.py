@@ -118,7 +118,7 @@ def box_mask(box):
 # Side panel (local, upright, unmirrored, 1398 x 390)
 #   u = (x - 650) / 1398 (0 = door front, 1 = tail), v = (y - 1640) / 390
 # --------------------------------------------------------------------------
-def side_layer(w, h, nose, body, logo_body, rng):
+def side_layer(w, h, nose, body, logo_body, logo, rng):
     P = TPanel(w, h)
     left = nose == "left"
     X = (lambda u: u * w) if left else (lambda u: (1 - u) * w)
@@ -136,10 +136,9 @@ def side_layer(w, h, nose, body, logo_body, rng):
     # telemetry grid + waveforms on the dark rear quarter
     lay, dr = P.layer()
     grid(dr, 0, 0, w, h, 24, GREEN + (70,), border=False)
-    waveform(dr, X, Y, 0.66, 0.99, 0.20, 0.035, 3.0, 0.4, GREEN + (210,), 2)
-    waveform(dr, X, Y, 0.66, 0.99, 0.33, 0.03, 4.5, 1.7, PURPLE + (210,), 2)
+    waveform(dr, X, Y, 0.66, 0.99, 0.075, 0.02, 3.0, 0.4, GREEN + (210,), 2)
     mono = font(FONT_CANDIDATES_MONO, 12)
-    for (u, v) in [(0.70, 0.12), (0.93, 0.27)]:
+    for (u, v) in []:   # markers dropped: the big rear-quarter logo lives here now
         crosshair(dr, X(u), Y(v), 8, PURPLE + (200,))
         lab = P.text_image(f"T+{u * 10:.2f}s", mono, GREEN + (200,))
         P_paste_layer(dr, lab, X(u) + (1 if left else -1) * (14 + lab.width / SS / 2), Y(v) - 11)
@@ -155,9 +154,13 @@ def side_layer(w, h, nose, body, logo_body, rng):
     ribbon(P, uv(bezier((0.05, 0.18), (0.18, 0.17), (0.32, 0.15), (0.47, 0.10))),
            0.012 * h, 0.04 * h, GREEN, tip=0.025 * w, tail_cut=0.01 * w)
 
-    # logo centred on the door (overlaps iRacing's number board x 870-1005 when numbers are shown)
     angle = -3.0 if left else 3.0
-    P.paste_center(with_keyline(logo_body, 6, body), X(0.2146), Y(0.45), width=380,
+    # iRacing always draws a white number board at x 870-1005 / v .29-.64 (seen in
+    # the sim even with no number), so the door lettering sits right behind it
+    P.paste_center(with_keyline(wordmark(logo_body), 6, body), X(0.324), Y(0.585), width=190,
+                   angle=angle)
+    # big logo on the dark rear quarter, above the rear wheel
+    P.paste_center(with_keyline(logo, 6, ANTHRACITE), X(0.83), Y(0.25), width=320,
                    angle=angle)
 
     # URL on the dark side skirt
@@ -234,7 +237,7 @@ def main():
     # 2. sides
     for name, reg in SIDES.items():
         x0, y0, x1, y1 = reg["box"]
-        layer = side_layer(x1 - x0, y1 - y0, reg["nose"], body, logo_body, rng)
+        layer = side_layer(x1 - x0, y1 - y0, reg["nose"], body, logo_body, logo, rng)
         if reg["rot"]:
             layer = layer.rotate(reg["rot"])
         canvas.alpha_composite(layer, (x0, y0))
