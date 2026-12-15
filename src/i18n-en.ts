@@ -2049,4 +2049,7 @@ export const EN: Record<string, string> = {
   "iRating non indicato": "iRating not given",
   "offerte": "offers",
   "{0}/{1} selezionate": "{0}/{1} selected",
+  "Iscritti alla lista d'attesa": "Waiting list sign-ups",
+  "· +{0} negli ultimi 7 giorni": "· +{0} in the last 7 days",
+  "{0} già avvisati": "{0} already notified",
 };

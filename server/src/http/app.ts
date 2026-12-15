@@ -649,7 +649,7 @@ export async function creaApp(d: Dipendenze) {
   // pagamenti e numeri essenziali, per tenere d'occhio il servizio
   app.get("/api/admin/riepilogo", async (req) => {
     conRuolo(req, "admin");
-    const [acquisti, totali, utenti, trasf] = await Promise.all([
+    const [acquisti, totali, utenti, trasf, attesa] = await Promise.all([
       d.db.query(`select a.id, a.ore, a.prezzo_cents, a.credito_cents, a.stato, a.creato_il, a.pagato_il, p.nome as pilota_nome, c.nome as coach_nome
                     from acquisto a join utente p on p.id = a.pilota_id join utente c on c.id = a.coach_id order by a.creato_il desc limit 50`),
       d.db.query(`select coalesce(sum(importo_cents) filter (where conto = 'incasso'),0)::bigint as incassato,
@@ -659,8 +659,11 @@ export async function creaApp(d: Dipendenze) {
                     from movimento`),
       d.db.query(`select count(*) filter (where 'pilota' = any(ruoli))::int as piloti, count(*) filter (where 'coach' = any(ruoli))::int as coach from utente where eliminato_il is null`),
       d.db.query(`select stato, count(*)::int as n, coalesce(sum(importo_cents),0)::bigint as importo from trasferimento group by stato`),
+      // lista d'attesa: iscritti in totale, ancora da avvisare, nuovi negli ultimi 7 giorni
+      d.db.query(`select count(*)::int as totale, count(*) filter (where avvisato_il is null)::int as da_avvisare,
+                         count(*) filter (where creato_il > now() - interval '7 days')::int as settimana from lista_attesa`),
     ]);
-    return { acquisti: acquisti.rows, utenti: utenti.rows[0], trasferimenti: trasf.rows, totali: totali.rows[0] };
+    return { acquisti: acquisti.rows, utenti: utenti.rows[0], trasferimenti: trasf.rows, totali: totali.rows[0], lista_attesa: attesa.rows[0] };
   });
   /* Guadagni di CORDA. Realizzato = commissioni sulle sessioni svolte +
      trattenute sui rimborsi in contanti + costi di servizio (meno quelli

@@ -3609,6 +3609,10 @@ function AdminLive() {
           <div className="stit"><span>{t("In breve")}</span></div>
           <div className="blocco">
             <div className="riga"><span>{t("Piloti / coach registrati")}</span><b className="mn">{d.riepilogo.utenti.piloti} / {d.riepilogo.utenti.coach}</b></div>
+            {d.riepilogo.lista_attesa && (
+              <div className="riga"><span>{t("Iscritti alla lista d'attesa")}</span>
+                <b className="mn">{d.riepilogo.lista_attesa.totale}{" "}<span className="nn">{t("· +{0} negli ultimi 7 giorni", d.riepilogo.lista_attesa.settimana)}{d.riepilogo.lista_attesa.da_avvisare < d.riepilogo.lista_attesa.totale ? ` · ${t("{0} già avvisati", d.riepilogo.lista_attesa.totale - d.riepilogo.lista_attesa.da_avvisare)}` : ""}</span></b></div>
+            )}
             <div className="riga"><span>{t("Incassato con Stripe")}</span><b className="mn">{eur(d.riepilogo.totali.incassato)}</b></div>
             <div className="riga"><span>{t("Compensi maturati dai coach")}</span><b className="mn">{eur(d.riepilogo.totali.maturato_coach)}</b></div>
             <div className="riga"><span>{t("Trasferiti ai coach")}</span><b className="mn">{eur(d.riepilogo.totali.trasferito_coach)}</b></div>
