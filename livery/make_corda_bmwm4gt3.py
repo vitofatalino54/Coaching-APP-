@@ -67,14 +67,17 @@ def side_layer(w, h, nose, logo, rng):
     Y = lambda v: v * h
     uv = lambda pts: [(X(u), Y(v)) for u, v in pts]
     SKIRT = 0.865
-    ub = lambda v: 0.53 + 0.10 * (1 - v)   # leading edge of the telemetry band
+    ub = lambda v: 0.545 + 0.09 * (1 - v)   # leading edge of the telemetry band
     cell = 18
 
     # purple slash rising from the lower door into the band
     P.poly(uv([(0.10, 0.85), (0.40, 0.85), (0.585, 0.30), (0.565, 0.30)]), PURPLE)
 
-    # diagonal digital pixel band, purple -> green, rear half of door to tail
-    gy = int(0.22 * h)
+    # rear-quarter graphic as in the reference render: a stepped purple band
+    # behind the door, a green band over the rear arch, then the colour breaks
+    # up into pixels and the tail returns to anthracite
+    PB, GB, DB = 0.085, 0.19, 0.31          # purple / green / dissolve ends (from ub)
+    gy = int(0.04 * h)
     while gy + cell <= int(SKIRT * h):
         gx = 0
         while gx < w:
@@ -84,23 +87,33 @@ def side_layer(w, h, nose, logo, rng):
             d = u - ub(v)
             r, r2 = rng.random(), rng.random()
             col = None
-            if -0.11 <= d < 0:
-                if r < ((d + 0.11) / 0.11) ** 2 * 0.6:
-                    col = PURPLE if r2 < 0.8 else GREEN
-            elif d >= 0:
-                if r > 0.04:
-                    col = GREEN if r2 < smoothstep(0.06, 0.24, d) else PURPLE
+            if d < -0.12:
+                pass
+            elif d < 0:                              # leading pixel breakup
+                if r < ((d + 0.12) / 0.12) ** 2 * 0.55:
+                    col = PURPLE if r2 < 0.85 else GREEN
+            elif 0 <= d < PB:
+                col = PURPLE if r > 0.03 else None
+            elif d < GB:
+                col = GREEN if r > 0.03 else (PURPLE if r2 < 0.5 else None)
+            elif d < DB:                              # trailing breakup
+                t = (d - GB) / (DB - GB)
+                if r < (1 - t) ** 1.6 * 0.85:
+                    col = GREEN if r2 < 0.7 else PURPLE
             if col:
                 P.rect(gx, gy, gx + cell, gy + cell, col)
             gx += cell
         gy += cell
+    # green swoosh up the C-pillar / top of the rear quarter
+    P.poly(uv([(ub(0.0) + GB - 0.02, 0.0), (1.0, 0.0), (1.0, 0.10),
+               (ub(0.16) + GB, 0.16)]), GREEN)
 
     # thin white telemetry grid clipped to the band
     lay, dr = P.layer()
     grid(dr, 0, 0, w, h, 22, (255, 255, 255, 50), border=False)
     mask = Image.new("L", P.img.size, 0)
-    ImageDraw.Draw(mask).polygon(P.s(uv([(ub(0.22), 0.22), (1, 0.22), (1, SKIRT),
-                                         (ub(SKIRT), SKIRT)])), fill=255)
+    ImageDraw.Draw(mask).polygon(P.s(uv([(ub(0.04), 0.04), (ub(0.04) + GB, 0.04),
+                                         (ub(SKIRT) + GB, SKIRT), (ub(SKIRT), SKIRT)])), fill=255)
     P.comp(lay, mask)
 
     # telemetry trace + coordinate markers
@@ -108,18 +121,20 @@ def side_layer(w, h, nose, logo, rng):
     mono = font(FONT_CANDIDATES_MONO, 12)
     pts = []
     for i in range(90):
-        u = 0.62 + 0.36 * i / 89
-        v = 0.34 + 0.06 * np.sin(i * 0.42) * np.cos(i * 0.11) + 0.02 * np.sin(i * 1.6)
+        u = 0.80 + 0.19 * i / 89
+        v = 0.30 + 0.05 * np.sin(i * 0.42) * np.cos(i * 0.11) + 0.02 * np.sin(i * 1.6)
         pts.append((X(u) * SS, Y(v) * SS))
     dr.line(pts, fill=(255, 255, 255, 170), width=2 * SS, joint="curve")
-    for (u, v) in [(0.68, 0.62), (0.86, 0.30), (0.93, 0.74)]:
+    for (u, v) in [(0.86, 0.46), (0.92, 0.70)]:
         crosshair(dr, X(u), Y(v), 9, (255, 255, 255, 210))
         lab = P.text_image(f"X{u:.3f} Y{1 - v:.3f}", mono, (255, 255, 255, 200))
         P_paste_layer(dr, lab, X(u) + (1 if left else -1) * (14 + lab.width / SS / 2), Y(v) - 11)
 
     # door technical block: grid patch + ruler on the shoulder above the logo
-    gx0, gx1 = sorted([X(0.03), X(0.13)])
-    grid(dr, gx0, Y(0.25), gx1, Y(0.36), 10, (255, 255, 255, 80))
+    gx0, gx1 = sorted([X(0.04), X(0.24)])
+    grid(dr, gx0, Y(0.08), gx1, Y(0.22), 10, (255, 255, 255, 85))
+    gx0, gx1 = sorted([X(0.30), X(0.47)])
+    grid(dr, gx0, Y(0.70), gx1, Y(0.81), 10, (255, 255, 255, 85))
     rx0, rx1 = sorted([X(0.15), X(0.52)])
     ruler(P, dr, rx0, rx1, Y(0.27), (rx1 - rx0) / 30, 10, (255, 255, 255, 150),
           font(FONT_CANDIDATES_MONO, 11))
@@ -128,7 +143,7 @@ def side_layer(w, h, nose, logo, rng):
     # main logo across the door, nose end lifted, never mirrored
     angle = -4.0 if left else 4.0
     # between iRacing's door number box (x 838-935) and the side vent (~x 1317)
-    P.paste_center(with_keyline(logo, 8), X(0.3125), Y(0.57), width=340, angle=angle)
+    P.paste_center(with_keyline(logo, 8), X(0.32), Y(0.53), width=380, angle=angle)
 
     # URL on the side skirt
     P.text("CORDARACINGACADEMY.COM", X(0.255), Y(0.932), font(FONT_CANDIDATES_BOLD, 32),
@@ -158,18 +173,38 @@ def body_layer(logo, logo_dark, rng, paintable):
                   lambda u, v, r: GREEN if r < 0.5 else PURPLE)
 
     # --- hood --------------------------------------------------------------
-    # twin purple/green stripes along the inner edges of the vents
-    for s in (-1, 1):
-        y_p0, y_p1 = CL + s * 48, CL + s * 70      # purple
-        y_g0, y_g1 = CL + s * 38, CL + s * 44      # green pinstripe
-        P.poly([(345, y_p1), (370, y_p0), (855, y_p0), (835, y_p1)], PURPLE)
-        P.poly([(392, y_g1), (398, y_g0), (850, y_g0), (842, y_g1)], GREEN)
-    # front fender tops (outboard of the hood seam), same style as the hood
-    for s in (-1, 1):
-        p0, p1 = CL + s * 353, CL + s * 375       # purple (y 935-957 / 1663-1685)
-        g0, g1 = CL + s * 337, CL + s * 342       # green pinstripe
-        P.poly([(375, p1), (395, p0), (740, p0), (722, p1)], PURPLE)
-        P.poly([(420, g1), (425, g0), (735, g0), (728, g1)], GREEN)
+    # wide purple swooshes along the hood/fender crowns (as in the render),
+    # broad at the front corners and tapering toward the A-pillars, with a green
+    # pinline and a tick ruler along the front-arch edge (fender outer edge is
+    # ~398-410 px from the centreline). Drawn on their own layer and clipped to
+    # the paintable area further down.
+    F = TPanel(SIZE, SIZE)
+    for sgn in (-1, 1):
+        def yy(off):
+            return CL + sgn * off
+        top = [(270, 250), (330, 280), (430, 310), (560, 330), (690, 338), (800, 342)]
+        bot = [(300, 330), (400, 356), (520, 356), (650, 354), (760, 352), (800, 350)]
+        F.poly([(x, yy(o)) for x, o in top] + [(x, yy(o)) for x, o in reversed(bot)], PURPLE)
+        gl = [(400, 362), (540, 362), (660, 360), (760, 358)]
+        F.poly([(x, yy(o)) for x, o in gl] + [(x, yy(o + 5)) for x, o in reversed(gl)], GREEN)
+    lay, dr = F.layer()
+    mono = font(FONT_CANDIDATES_MONO, 11)
+    for sgn in (-1, 1):
+        ye = CL + sgn * 396
+        dr.line([390 * SS, ye * SS, 740 * SS, ye * SS], fill=(255, 255, 255, 170), width=SS)
+        for i, x in enumerate(range(390, 741, 10)):
+            ln = 12 if i % 5 == 0 else 6
+            dr.line([x * SS, ye * SS, x * SS, (ye - sgn * ln) * SS], fill=(255, 255, 255, 170),
+                    width=SS)
+        for x, lab in [(440, "166"), (560, "SPD"), (680, "1/80")]:
+            im = F.text_image(lab, mono, (255, 255, 255, 200)).rotate(90 if sgn > 0 else -90,
+                                                                      expand=True)
+            P_paste_layer(dr, im, x + 22, ye - sgn * 22)
+    F.comp(lay)
+    pm = Image.fromarray((paintable * 255).astype(np.uint8)).resize(F.img.size, Image.BILINEAR)
+    fa = np.asarray(F.img.getchannel("A")).astype(np.float32) * (np.asarray(pm) / 255.0)
+    F.img.putalpha(Image.fromarray(fa.astype(np.uint8)))
+    P.img.alpha_composite(F.img)
     lay, dr = P.layer()
     mono = font(FONT_CANDIDATES_MONO, 11)
     ruler(P, dr, CL - 150, CL + 150, 745, 300 / 30, 10, (255, 255, 255, 140), mono,
@@ -185,6 +220,8 @@ def body_layer(logo, logo_dark, rng, paintable):
                   lambda u, v: 0.30 * u + 0.03, lambda u, v, r: PURPLE if r < 0.6 else GREEN)
     pixel_cluster(P, rng, 1280, 1435, 1490, 1510, 15,
                   lambda u, v: 0.30 * u + 0.03, lambda u, v, r: GREEN if r < 0.6 else PURPLE)
+    pixel_cluster(P, rng, 1015, 1080, 1075, 1540, 15,
+                  lambda u, v: 0.45 * (1 - u) + 0.05, lambda u, v, r: PURPLE if r < 0.75 else GREEN)
     P.paste_center(with_keyline(logo, 6), 1255, CL, width=300, angle=-90)
     P.text("CORDARACINGACADEMY.COM", 1165, CL, font(FONT_CANDIDATES_BOLD, 22), WHITE + (255,),
            tracking=1.5, angle=-90)
@@ -202,9 +239,9 @@ def body_layer(logo, logo_dark, rng, paintable):
     solids = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     sd = ImageDraw.Draw(solids)
     for box in MIRROR_A:
-        sd.rectangle(box, fill=GREEN + (255,))     # left / driver side (see notes)
+        sd.rectangle(box, fill=PURPLE + (255,))    # left / driver side (purple, as in the render)
     for box in MIRROR_B:
-        sd.rectangle(box, fill=PURPLE + (255,))    # right / passenger side
+        sd.rectangle(box, fill=GREEN + (255,))     # right / passenger side
     for box in ENDPLATES:
         sd.rectangle(box, fill=GREEN + (255,))
     a = np.asarray(solids.getchannel("A")).astype(np.float32) * paintable
