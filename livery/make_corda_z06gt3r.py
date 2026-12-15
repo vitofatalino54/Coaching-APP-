@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""
+CORDA Racing Academy - iRacing Chevrolet Corvette Z06 GT3.R livery, aligned to
+the official template ("Chevrolet Corvette Z06 GT3r.psd").
+
+Outputs (2048x2048, 24-bit RGB, uncompressed TGA, top-left origin):
+  car_corda_z06gt3r.tga / car_spec_corda_z06gt3r.tga          white body (default)
+  car_corda_z06gt3r_dark.tga / car_spec_corda_z06gt3r_dark.tga  --variant dark
+  preview_z06[_dark]_wire.png                                  paint + wireframe
+
+UV layout read from the template (texture pixels):
+  * top view, nose LEFT, centreline y = 1353: nose/bumper top x 0-320,
+    hood panel x 320-600, louvres x 600-680, windscreen banners x 690-840,
+    roof x 880-1300, engine cover x 1300-1660.
+  * left (driver) side: x 650-2048, y 1640-2030, upright, nose left.
+    Door x 660-1240 (iRacing number board x 870-1005), side intake blades
+    x 1240-1550, rear arch x 1660-1990, skirt y 1925-2015.
+  * right (passenger) side: same, mirrored to y 680-1070 and rotated 180.
+  * rear fascia (seen from behind, upright): x 1130-2040, y 0-370,
+    diffuser from y ~195.
+  * carbon parts (splitter, wing main plane, trim): the template's
+    'Parts' layer in the roughness group.
+  * mirrors: four pieces x 810-1130, y 0-160 (top row = mirror A).
+  * wing endplates: the class-colour pieces next to the rear arches
+    (x 1680-1900; y 1770-1910 left, y 800-940 right).
+"""
+import argparse
+import os
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+from make_corda_livery import (SS, SIZE, ANTHRACITE, PURPLE, GREEN, WHITE,
+                               FONT_CANDIDATES_BOLD, FONT_CANDIDATES_MONO, Panel,
+                               font, load_logo, with_keyline, grid, crosshair,
+                               P_paste_layer, save_tga)
+from make_corda_c8rgte import (BODY_WHITE, logo_on_light, logo_white, bezier, ribbon,
+                               waveform, build_spec)
+
+CL = 1353
+SIDES = {
+    "left":  dict(box=(650, 1640, 2048, 2030), rot=0, nose="left"),
+    "right": dict(box=(650, 680, 2048, 1070), rot=180, nose="right"),
+}
+HOOD_ZONE = (0, 1000, 690, 1720)          # keep the body colour here
+TOP_DARK_ZONE = (860, 1040, 1700, 1670)   # roof + engine cover follow the dark panels
+REAR_FASCIA = (1130, 0, 2040, 370)
+MIRROR_A = (800, 0, 1140, 82)             # top row
+MIRROR_B = (800, 84, 1140, 170)           # bottom row
+ENDPLATE_L = (1680, 1770, 1900, 1915)
+ENDPLATE_R = (1680, 795, 1900, 940)
+
+
+class TPanel(Panel):
+    def __init__(self, w, h):
+        super().__init__(w, h)
+        self.img = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+        self.d = ImageDraw.Draw(self.img)
+
+
+def layer_from_psd(psd, name, parent=None):
+    for l in psd.descendants():
+        if l.is_group() or l.name != name:
+            continue
+        if parent and (l.parent is None or l.parent.name != parent):
+            continue
+        im = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+        im.alpha_composite(l.topil().convert("RGBA"), (l.left, l.top))
+        return np.asarray(im)
+    raise KeyError(name)
+
+
+def load_template(path):
+    from psd_tools import PSDImage
+    from scipy import ndimage
+    psd = PSDImage.open(path)
+    mask = layer_from_psd(psd, "Mask")
+    paintable = ndimage.binary_dilation(mask[..., 3] < 128, iterations=3)
+    parts = layer_from_psd(psd, "Parts", "Green Channel Roughness")[..., 3] > 128
+    pat = layer_from_psd(psd, "car_pattern_001.tga").astype(np.int32)
+    lum = pat[..., :3].mean(axis=2)
+    pat_dark = (lum < 70) & (pat[..., 3] > 128)
+    # keep the dark *panels* of the sample design, not its sponsor lettering:
+    # close + fill holes (white letters on dark panels), then open (drop dark
+    # letters on light panels)
+    st = ndimage.generate_binary_structure(2, 1)
+    pat_dark = ndimage.binary_closing(pat_dark, st, iterations=6)
+    pat_dark = ndimage.binary_fill_holes(pat_dark)
+    pat_dark = ndimage.binary_opening(pat_dark, st, iterations=10)
+    pat_red = (pat[..., 0] > 150) & (pat[..., 1] < 90) & (pat[..., 2] < 90)
+    wire = Image.fromarray(layer_from_psd(psd, "Wire"), "RGBA")
+    return dict(paintable=paintable, parts=parts, pat_dark=pat_dark, pat_red=pat_red, wire=wire)
+
+
+def box_mask(box):
+    m = np.zeros((SIZE, SIZE), bool)
+    x0, y0, x1, y1 = box
+    m[y0:y1, x0:x1] = True
+    return m
+
+
+# --------------------------------------------------------------------------
+# Side panel (local, upright, unmirrored, 1398 x 390)
+#   u = (x - 650) / 1398 (0 = door front, 1 = tail), v = (y - 1640) / 390
+# --------------------------------------------------------------------------
+def side_layer(w, h, nose, body, logo_body, rng):
+    P = TPanel(w, h)
+    left = nose == "left"
+    X = (lambda u: u * w) if left else (lambda u: (1 - u) * w)
+    Y = lambda v: v * h
+    uv = lambda pts: [(X(u), Y(v)) for u, v in pts]
+    ub = lambda v: 0.62 + 0.07 * (1 - v)     # white -> anthracite, behind the intakes
+
+    if body != ANTHRACITE:
+        rear = uv([(ub(0), 0), (1, 0), (1, 1), (ub(1), 1)])
+        P.poly(rear, ANTHRACITE)
+        P.poly(uv([(ub(0) - 0.005, 0), (ub(0), 0), (ub(1), 1), (ub(1) - 0.005, 1)]), GREEN)
+    else:
+        rear = uv([(ub(0), 0), (1, 0), (1, 1), (ub(1), 1)])
+
+    # telemetry grid + waveforms on the dark rear quarter
+    lay, dr = P.layer()
+    grid(dr, 0, 0, w, h, 24, GREEN + (70,), border=False)
+    waveform(dr, X, Y, 0.66, 0.99, 0.20, 0.035, 3.0, 0.4, GREEN + (210,), 2)
+    waveform(dr, X, Y, 0.66, 0.99, 0.33, 0.03, 4.5, 1.7, PURPLE + (210,), 2)
+    mono = font(FONT_CANDIDATES_MONO, 12)
+    for (u, v) in [(0.70, 0.12), (0.93, 0.27)]:
+        crosshair(dr, X(u), Y(v), 8, PURPLE + (200,))
+        lab = P.text_image(f"T+{u * 10:.2f}s", mono, GREEN + (200,))
+        P_paste_layer(dr, lab, X(u) + (1 if left else -1) * (14 + lab.width / SS / 2), Y(v) - 11)
+    mask = Image.new("L", P.img.size, 0)
+    ImageDraw.Draw(mask).polygon(P.s(rear), fill=255)
+    P.comp(lay, mask)
+
+    # two-tone arrow ribbons: door front -> across the door -> into the intake
+    ribbon(P, uv(bezier((0.01, 0.66), (0.16, 0.66), (0.30, 0.60), (0.455, 0.28))),
+           0.03 * h, 0.12 * h, PURPLE, tip=0.04 * w, tail_cut=0.02 * w)
+    ribbon(P, uv(bezier((0.02, 0.74), (0.18, 0.73), (0.33, 0.68), (0.445, 0.50))),
+           0.02 * h, 0.06 * h, GREEN, tip=0.03 * w, tail_cut=0.015 * w)
+    ribbon(P, uv(bezier((0.05, 0.18), (0.18, 0.17), (0.32, 0.15), (0.47, 0.10))),
+           0.012 * h, 0.04 * h, GREEN, tip=0.025 * w, tail_cut=0.01 * w)
+
+    # logo between iRacing's number board (x 870-1005) and the intake (x ~1240)
+    angle = -3.0 if left else 3.0
+    P.paste_center(with_keyline(logo_body, 6, body), X(0.342), Y(0.43), width=240, angle=angle)
+
+    # URL on the dark side skirt
+    P.text("CORDARACINGACADEMY.COM", X(0.43), Y(0.845), font(FONT_CANDIDATES_BOLD, 30),
+           WHITE + (255,), tracking=1.5)
+    return P.done()
+
+
+def top_layer(body, logo_body, logo, rng):
+    P = TPanel(SIZE, SIZE)
+    # hood: purple + green diagonal stripes framing the hood panel / louvres,
+    # sweeping back toward the A-pillars
+    for s in (-1, 1):
+        y = lambda off: CL + s * off
+        P.poly([(250, y(150)), (275, y(150)), (680, y(298)), (680, y(326))], PURPLE)
+        P.poly([(300, y(182)), (315, y(182)), (680, y(336)), (680, y(346))], GREEN)
+    # hood logo, lettering top toward the windscreen
+    P.paste_center(with_keyline(logo_body, 6, body), 455, CL, width=270, angle=-90)
+
+    # roof (anthracite): centre accents + white-lettered logo
+    for s, col in ((-1, PURPLE), (1, GREEN)):
+        P.rect(905, CL + s * 150 - 4, 1280, CL + s * 150 + 4, col)
+    P.paste_center(logo, 1090, CL, width=250, angle=-90)
+
+    # engine cover: faint telemetry grid + waveform
+    lay, dr = P.layer()
+    grid(dr, 1330, 1230, 1600, 1480, 22, GREEN + (55,), border=False)
+    waveform(dr, lambda u: u, lambda v: v, 1330, 1600, CL, 40, 2.5, 0.8, PURPLE + (170,), 2)
+    P.comp(lay)
+
+    # rear fascia: text above the diffuser (fascia is upright, seen from behind)
+    P.text("DATA-DRIVEN PERFORMANCE", 1585, 172, font(FONT_CANDIDATES_BOLD, 24),
+           WHITE + (255,), tracking=3)
+    return P.done()
+
+
+def main():
+    here = os.path.dirname(os.path.abspath(__file__))
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--template", default=os.path.join(here, "Chevrolet Corvette Z06 GT3r.psd"))
+    ap.add_argument("--logo", default=os.path.join(here, "corda_logo.png"))
+    ap.add_argument("--variant", choices=["white", "dark"], default="white")
+    ap.add_argument("--swap-mirrors", action="store_true")
+    ap.add_argument("--out", default=here)
+    ap.add_argument("--seed", type=int, default=3)
+    args = ap.parse_args()
+
+    rng = np.random.default_rng(args.seed)
+    T = load_template(args.template)
+    logo = load_logo(args.logo)
+    body = BODY_WHITE if args.variant == "white" else ANTHRACITE
+    logo_body = logo_on_light(logo) if args.variant == "white" else logo
+    logo_w = logo_white(logo)
+
+    # 1. base coat + anthracite contrast parts
+    rgb = np.zeros((SIZE, SIZE, 3), np.uint8)
+    rgb[:] = body
+    dark = T["parts"].copy()
+    door_l, door_r = box_mask((690, 1690, 1235, 1925)), box_mask((690, 785, 1235, 1020))
+    dark |= T["pat_dark"] & ~box_mask(HOOD_ZONE) & ~door_l & ~door_r   # skirts, intake blades, splitter,
+    dark |= box_mask(REAR_FASCIA) & T["paintable"]           # roof, engine cover, diffuser
+    dark |= box_mask((680, 1100, 850, 1610)) & T["paintable"]  # windscreen banners
+    rgb[dark] = ANTHRACITE
+    canvas = Image.fromarray(rgb, "RGB").convert("RGBA")
+
+    # 2. sides
+    for name, reg in SIDES.items():
+        x0, y0, x1, y1 = reg["box"]
+        layer = side_layer(x1 - x0, y1 - y0, reg["nose"], body, logo_body, rng)
+        if reg["rot"]:
+            layer = layer.rotate(reg["rot"])
+        canvas.alpha_composite(layer, (x0, y0))
+
+    # 3. hood / roof / rear
+    canvas.alpha_composite(top_layer(body, logo_body, logo, rng))
+
+    # 4. mirrors + endplates (after the sides, which would cover the endplates)
+    rgb = np.asarray(canvas.convert("RGB")).copy()
+    a, b = (GREEN, PURPLE) if not args.swap_mirrors else (PURPLE, GREEN)
+    rgb[box_mask(MIRROR_A) & T["paintable"]] = a
+    rgb[box_mask(MIRROR_B) & T["paintable"]] = b
+    for box in (ENDPLATE_L, ENDPLATE_R):
+        rgb[box_mask(box) & T["pat_red"]] = PURPLE
+    canvas = Image.fromarray(rgb, "RGB").convert("RGBA")
+
+    # endplate logos (white), left upright, right rotated 180 like its side
+    for box, rot in ((ENDPLATE_L, 0), (ENDPLATE_R, 180)):
+        x0, y0, x1, y1 = box
+        ys, xs = np.where(box_mask(box) & T["pat_red"])
+        cx, cy = xs.mean(), ys.mean()
+        lw = 120
+        lg = logo_w.resize((lw, int(logo_w.height * lw / logo_w.width)), Image.LANCZOS)
+        if rot:
+            lg = lg.rotate(rot)
+        canvas.alpha_composite(lg, (int(cx - lg.width / 2), int(cy - lg.height / 2)))
+
+    paint = canvas.convert("RGB")
+    sfx = "" if args.variant == "white" else "_dark"
+    save_tga(paint, os.path.join(args.out, f"car_corda_z06gt3r{sfx}.tga"))
+    save_tga(build_spec(paint), os.path.join(args.out, f"car_spec_corda_z06gt3r{sfx}.tga"))
+    prev = paint.convert("RGBA")
+    prev.alpha_composite(T["wire"])
+    prev.convert("RGB").save(os.path.join(args.out, f"preview_z06{sfx}_wire.png"))
+    print("wrote", f"car_corda_z06gt3r{sfx}.tga", "+ spec")
+
+
+if __name__ == "__main__":
+    main()
