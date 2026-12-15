@@ -24,11 +24,14 @@ UV layout read from the template (texture pixels):
   * wing endplates: the class-colour pieces next to the rear arches
     (x 1680-1900; y 1770-1910 left, y 800-940 right).
 
+Hood: only the logo's track-curve icon, big; nose: purple/green chevron with
+a pixel fade. Mirrors: small CORDA lettering.
+
 Logo: corda_logo_vector.png is the CORDA logo vectorised with Adobe
 (corda_logo.svg) and rendered back to 1552x688 (render_svg.js), so its edges
-are clean instead of JPEG-soft. Sponsors (sponsors/*.png): FedEx on the hood
-nose and above the door number boards, McDonald's arches on the roof and the
-front of the side skirts, Q8 on the front of the doors.
+are clean instead of JPEG-soft. Sponsors (sponsors/*.png): FedEx right above
+the door number boards, Q8 just in front of them, McDonald's arches on the
+roof and the front of the side skirts.
 """
 import argparse
 import os
@@ -77,6 +80,28 @@ def wordmark(logo):
     x0 = gap[-1] + 1 if gap else int(w * 0.36)
     word = logo.crop((x0, 0, w, logo.height))
     return word.crop(word.getbbox())
+
+
+def icon(logo):
+    """The track-curve icon of the logo, without the lettering."""
+    a = np.asarray(logo)[..., 3] > 30
+    cols = a.any(axis=0)
+    w = len(cols)
+    gap = [x for x in range(int(w * 0.2), int(w * 0.5)) if not cols[x]]
+    x1 = gap[0] if gap else int(w * 0.36)
+    ic = logo.crop((0, 0, x1, logo.height))
+    return ic.crop(ic.getbbox())
+
+
+def corda_only(logo):
+    """Just the big 'CORDA' lettering (no icon, no 'RACING ACADEMY')."""
+    word = wordmark(logo)
+    rows = (np.asarray(word)[..., 3] > 30).any(axis=1)
+    h = len(rows)
+    gap = [y for y in range(int(h * 0.4), int(h * 0.9)) if not rows[y]]
+    y1 = gap[0] if gap else int(h * 0.66)
+    top = word.crop((0, 0, word.width, y1))
+    return top.crop(top.getbbox())
 
 
 def load_sponsor(path):
@@ -169,21 +194,20 @@ def side_layer(w, h, nose, body, logo_body, logo, rng, sp):
            0.012 * h, 0.04 * h, GREEN, tip=0.025 * w, tail_cut=0.01 * w)
 
     angle = -3.0 if left else 3.0
-    # iRacing always draws a white number board at x 870-1005 / v .29-.64 (seen in
-    # the sim even with no number), so the door lettering sits right behind it
-    P.paste_center(with_keyline(wordmark(logo_body), 6, body), X(0.324), Y(0.585), width=190,
+    # iRacing draws its number board at x 870-1005 = u .157-.254, v .29-.64
+    # in races; the door graphics sit around it, as close as they can get:
+    # FedEx right above it, Q8 just in front of it, CORDA behind / above the
+    # purple ribbon
+    P.paste_center(sp["fedex"], X(0.205), Y(0.215), width=150, angle=angle)
+    P.paste_center(sp["q8"], X(0.10), Y(0.43), width=125, angle=angle)
+    P.paste_center(with_keyline(wordmark(logo_body), 6, body), X(0.325), Y(0.345), width=180,
                    angle=angle)
     # big logo on the dark rear quarter, above the rear wheel
     P.paste_center(with_keyline(logo, 6, ANTHRACITE), X(0.83), Y(0.25), width=320,
                    angle=angle)
 
-    # sponsors: FedEx on the door just above iRacing's number board
-    # (board x 870-1005 = u .157-.254, v .29-.64), McDonald's arches on the
-    # front of the dark skirt, ahead of the URL
-    P.paste_center(sp["fedex"], X(0.29), Y(0.222), width=160, angle=angle)
+    # McDonald's arches on the front of the dark skirt, ahead of the URL
     P.paste_center(sp["mcd"], X(0.205), Y(0.85), width=58, angle=angle)
-    # Q8 on the front of the door, ahead of the number board
-    P.paste_center(sp["q8"], X(0.08), Y(0.40), width=150, angle=angle)
 
     # URL on the dark side skirt
     P.text("CORDARACINGACADEMY.COM", X(0.43), Y(0.845), font(FONT_CANDIDATES_BOLD, 30),
@@ -199,10 +223,26 @@ def top_layer(body, logo_body, logo, rng, sp):
         y = lambda off: CL + s * off
         P.poly([(250, y(150)), (275, y(150)), (680, y(298)), (680, y(326))], PURPLE)
         P.poly([(300, y(182)), (315, y(182)), (680, y(336)), (680, y(346))], GREEN)
-    # hood logo, lettering top toward the windscreen
-    P.paste_center(with_keyline(logo_body, 6, body), 520, CL, width=300, angle=-90)
-    # FedEx on the hood nose, ahead of the logo and inside the stripes
-    P.paste_center(sp["fedex"], 395, CL, width=190, angle=-90)
+    # hood: only the logo's track-curve icon, big (top toward the windscreen)
+    P.paste_center(icon(logo_body), 458, CL, width=255, angle=-90)
+
+    # nose (in front of the hood panel, down to the badge): the purple hood
+    # stripes run forward into a chevron pointing at the nose, with a green
+    # inner chevron and a digital pixel fade inside it
+    for s in (-1, 1):
+        P.poly([(108, CL), (134, CL), (275, CL + s * 150), (250, CL + s * 150)], PURPLE)
+        P.poly([(160, CL), (172, CL), (282, CL + s * 118), (270, CL + s * 118)], GREEN)
+    cell = 13
+    for gx in range(176, 330, cell):
+        for gy in range(CL - 130, CL + 130, cell):
+            cx, cy = gx + cell / 2, gy + cell / 2
+            reach = (cx - 172) * 118 / 110 - 8          # inside the green chevron
+            if abs(cy - CL) > reach:
+                continue
+            t = (cx - 176) / 150                        # dense at the tip, fades back
+            if rng.random() < 0.55 * (1 - t) ** 1.3:
+                P.rect(gx, gy, gx + cell - 2, gy + cell - 2,
+                       PURPLE if rng.random() < 0.6 else GREEN)
 
     # roof (anthracite): centre accents + white-lettered logo
     for s, col in ((-1, PURPLE), (1, GREEN)):
@@ -284,6 +324,18 @@ def main():
     rgb[box_mask(MIRROR_R) & T["pat_red"]] = mr          # passenger side
     rgb[box_mask(ENDPLATES) & T["paintable"]] = PURPLE
     canvas = Image.fromarray(rgb, "RGB").convert("RGBA")
+
+    # small CORDA lettering centred on the big lobe of each mirror; the right
+    # mirror's UV is the left one flipped vertically (y' = 2710 - y), so its
+    # text is turned 180 degrees to read the right way round from outside
+    word = corda_only(logo)
+    for (cx, cy), col, rot in (((1770, 1832), ml, 0), ((1770, 2710 - 1832), mr, 180)):
+        tc = ANTHRACITE if col == GREEN else WHITE
+        lw = 74
+        lg = word.resize((lw, max(1, int(word.height * lw / word.width))), Image.LANCZOS)
+        lg = Image.merge("RGBA", [Image.new("L", lg.size, c) for c in tc] + [lg.getchannel("A")])
+        lg = lg.rotate(rot)
+        canvas.alpha_composite(lg, (int(cx - lg.width / 2), int(cy - lg.height / 2)))
 
     # crisp white CORDA logo on the outer face of each endplate (upright on both:
     # the two outer faces are mirror images in the UV, like the parts themselves)
