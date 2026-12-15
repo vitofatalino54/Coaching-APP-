@@ -28,7 +28,7 @@ Logo: corda_logo_vector.png is the CORDA logo vectorised with Adobe
 (corda_logo.svg) and rendered back to 1552x688 (render_svg.js), so its edges
 are clean instead of JPEG-soft. Sponsors (sponsors/*.png): FedEx on the hood
 nose and above the door number boards, McDonald's arches on the roof and the
-front of the side skirts.
+front of the side skirts, Q8 on the front of the doors.
 """
 import argparse
 import os
@@ -182,6 +182,8 @@ def side_layer(w, h, nose, body, logo_body, logo, rng, sp):
     # front of the dark skirt, ahead of the URL
     P.paste_center(sp["fedex"], X(0.29), Y(0.222), width=160, angle=angle)
     P.paste_center(sp["mcd"], X(0.205), Y(0.85), width=58, angle=angle)
+    # Q8 on the front of the door, ahead of the number board
+    P.paste_center(sp["q8"], X(0.08), Y(0.40), width=150, angle=angle)
 
     # URL on the dark side skirt
     P.text("CORDARACINGACADEMY.COM", X(0.43), Y(0.845), font(FONT_CANDIDATES_BOLD, 30),
@@ -248,7 +250,8 @@ def main():
     logo_body = logo_on_light(logo) if args.variant == "white" else logo
     logo_w = logo_white(logo)
     sp = {"fedex": load_sponsor(os.path.join(here, "sponsors", "fedex.png")),
-          "mcd": load_sponsor(os.path.join(here, "sponsors", "mcdonalds.png"))}
+          "mcd": load_sponsor(os.path.join(here, "sponsors", "mcdonalds.png")),
+          "q8": load_sponsor(os.path.join(here, "sponsors", "q8.png"))}
     if args.no_sponsors:
         sp = {k: Image.new("RGBA", (4, 4)) for k in sp}
 
