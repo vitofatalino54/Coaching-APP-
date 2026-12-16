@@ -42,6 +42,17 @@ const Schema = z.object({
   // telemetria in prova: email che la vedono (separate da virgola), "*" = tutti.
   // Gli amministratori la vedono sempre. Diventerà l'abbonamento del pilota.
   TELEMETRIA_EMAILS: z.string().default(""),
+  // Coach AI: chiave Anthropic (solo qui, mai nel sito). Vuota = debrief
+  // automatico senza AI e chat spenta.
+  ANTHROPIC_API_KEY: z.string().default(""),
+  COACH_AI_MODELLO: z.string().default("claude-opus-5-5"),
+  // chi ha il Coach AI mentre il piano non è deciso: email separate da
+  // virgola, "*" = tutti quelli con la telemetria. Gli admin sempre.
+  COACH_AI_EMAILS: z.string().default(""),
+  COACH_AI_DOMANDE_GIORNO: z.coerce.number().int().min(0).max(1000).default(20),
+  COACH_AI_DOMANDE_MESE: z.coerce.number().int().min(0).max(10000).default(100),
+  // tetto di spesa del mese in dollari: superato, l'AI si ferma da sola fino al mese dopo
+  COACH_AI_SPESA_MESE_USD: z.coerce.number().min(0).max(100000).default(50),
   // indirizzo da cui scaricare l'app per Windows (vuoto = non ancora pubblica)
   TELEMETRIA_APP_URL: z.string().default(""),
   STRIPE_WEBHOOK_SECRET_V2: z.string().default(""),

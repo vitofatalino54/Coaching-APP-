@@ -1830,6 +1830,35 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .teleSimbolo[data-tipo="media"]{color:var(--grigio2)}
 .teleSimbolo[data-tipo="lenta"]{color:#E8B931;background:rgba(232,185,49,.12);border-color:#E8B931}
 .teleSimbolo[data-tipo="acqua"]{color:#4FA3E0;background:rgba(79,163,224,.12);border-color:#4FA3E0}
+.coachAi .aiNumeri{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--bordo);border:1px solid var(--bordo);margin-bottom:14px}
+.coachAi .aiNumeri div{background:var(--nero2);padding:10px 12px;min-width:0}
+.coachAi .aiNumeri small{display:block;color:var(--grigio2);font-size:12px}
+.coachAi .aiNumeri b{display:block;font-size:17px}
+.aiSintesi{font-size:15px;line-height:1.55;margin:0 0 12px}
+.aiPunto,.aiCompito{border-top:1px solid var(--bordoTenue);padding:10px 0;display:flex;flex-direction:column;gap:6px}
+.aiPunto p{margin:0;font-size:14px;line-height:1.5}
+.aiPuntoTesta{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.aiPuntoTesta>b{min-width:0}
+.aiEtichetta{margin:16px 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--grigio2)}
+.aiEsito{flex-shrink:0;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:3px;white-space:nowrap;border:1px solid var(--bordoForte);color:var(--grigio2)}
+.aiEsito[data-esito="fatto"]{color:var(--verde);border-color:var(--verde);background:var(--verdeSoft)}
+.aiEsito[data-esito="da_lavorare"]{color:#E8B931;border-color:#E8B931}
+.aiEsercizio{margin:14px 0 4px;padding:12px 14px;border:1px solid var(--viola);border-radius:6px;background:rgba(176,139,255,.07)}
+.aiEsercizio small{display:block;font-size:12px;color:var(--viola);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.aiEsercizio b{display:block;margin:4px 0}
+.aiEsercizio p{margin:0;font-size:14px;line-height:1.5}
+.aiChat{margin-top:8px}
+.aiMsg{padding:10px 12px;border-radius:8px;margin:8px 0;font-size:14px;line-height:1.5;max-width:88%;white-space:pre-wrap}
+.aiMsg[data-ruolo="pilota"]{margin-left:auto;background:rgba(176,139,255,.14);border:1px solid rgba(176,139,255,.35)}
+.aiMsg[data-ruolo="ai"]{background:var(--nero2);border:1px solid var(--bordo)}
+.aiSuggerimenti{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.aiSuggerimenti .b{font-size:13px;padding:7px 12px}
+.aiScrivi{display:flex;gap:8px;align-items:flex-end;margin-top:8px}
+.aiScrivi textarea{flex:1;min-width:0;min-height:48px;font-size:16px;font-family:var(--fT);background:var(--nero);border:1px solid var(--bordoForte);color:var(--bianco);padding:10px 12px;border-radius:2px;resize:vertical;line-height:1.4}
+.misuraCompito{margin:6px 0 10px}
+.misuraRiga{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:600px){.misuraRiga{grid-template-columns:1fr}.aiMsg{max-width:100%}}
+.compitoMisura{display:block;font-size:12.5px;margin-top:3px}
 .teleIx{display:flex;flex-direction:column;gap:6px;max-width:520px;font-size:12.5px;line-height:1.4}
 .teleIxNota{color:var(--grigio2);font-size:12.5px}
 .teleIxTesta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -8753,6 +8782,191 @@ function AnalisiGiri({ s, giri }) {
   );
 }
 
+/* ── Coach AI ────────────────────────────────────────────────────────
+   Misure e controlli sul server (server/src/coach): il sito mostra e basta.
+   Il debrief automatico c'è sempre; il testo scritto dall'AI e le domande
+   solo con il Coach AI attivo e la chiave Anthropic su Render. */
+const descriviMisura = (c) => {
+  if (!c.tipo || c.tipo === "libero") return "";
+  const soglia = Number(c.soglia).toLocaleString(locale(), { maximumFractionDigits: 2 });
+  const curva = c.curva ? `C${c.curva}` : "";
+  return c.tipo === "frenata" ? t("Frenata in {0} entro {1} m dal coach", curva, soglia)
+    : c.tipo === "minima" ? t("Velocità minima in {0}: al massimo {1} km/h sotto il coach", curva, soglia)
+    : c.tipo === "gas" ? t("Gas pieno in {0} al massimo {1} m dopo il coach", curva, soglia)
+    : t("Giri entro {0} s dal migliore", soglia);
+};
+
+/* Scelta della misura di un compito (area coach). Le curve sono quelle del
+   giro migliore del coach sulla pista e auto scelte. */
+function MisuraCompito({ valore, cambia }) {
+  const [comb, setComb] = useState(anyOf(null));
+  const [curve, setCurve] = useState(anyOf([]));
+  const [errore, setErrore] = useState(anyOf(null));
+  useEffect(() => { api("GET", "/api/coach-ai/combinazioni").then((r) => setComb(r.combinazioni)).catch(() => setComb([])); }, []);
+  const tipo = valore?.tipo || "";
+  const chiaveComb = valore?.pista_id != null ? `${valore.pista_id}:${valore.auto_id}` : "";
+  useEffect(() => {
+    if (!chiaveComb) { setCurve([]); return; }
+    setErrore(null);
+    api("GET", `/api/coach-ai/curve?pista_id=${valore.pista_id}&auto_id=${valore.auto_id}`).then((r) => setCurve(r.curve)).catch((e) => { setCurve([]); setErrore(e); });
+  }, [chiaveComb]);
+  const imposta = (x) => cambia(x && x.tipo ? { ...(valore || {}), ...x } : null);
+  const conCurva = tipo && tipo !== "costanza";
+  const sogliaBase = { frenata: 5, minima: 2, gas: 10, costanza: 0.3 };
+  return (
+    <div className="misuraCompito">
+      <div className="campo">
+        <label htmlFor="misuraTipo">{t("Misuralo con la telemetria (facoltativo)")}</label>
+        <select id="misuraTipo" value={tipo} onChange={(e) => {
+          const v = e.target.value;
+          imposta(v ? { tipo: v, soglia: sogliaBase[v] } : null);
+        }}>
+          <option value="">{t("No, solo testo")}</option>
+          <option value="frenata">{t("Punto di frenata in una curva")}</option>
+          <option value="minima">{t("Velocità minima in una curva")}</option>
+          <option value="gas">{t("Gas pieno in uscita da una curva")}</option>
+          <option value="costanza">{t("Costanza sul giro")}</option>
+        </select>
+      </div>
+      {conCurva && (comb && comb.length === 0
+        ? <p className="nota">{t("Per misurare una curva serve un tuo giro valido su quella pista con quella auto: guida con l'app CORDA Telemetria collegata, poi torna qui.")}</p>
+        : (
+          <div className="misuraRiga">
+            <div className="campo">
+              <label htmlFor="misuraComb">{t("Pista e auto")}</label>
+              <select id="misuraComb" value={chiaveComb} onChange={(e) => {
+                const x = (comb || []).find((c) => `${c.pista_id}:${c.auto_id}` === e.target.value);
+                imposta(x ? { tipo, pista_id: x.pista_id, auto_id: x.auto_id, pista: x.pista, auto: x.auto, curva: null } : { tipo, pista_id: null, auto_id: null, curva: null });
+              }}>
+                <option value="">{comb ? t("Scegli…") : t("Caricamento…")}</option>
+                {(comb || []).map((c) => <option key={`${c.pista_id}:${c.auto_id}`} value={`${c.pista_id}:${c.auto_id}`}>{c.pista} · {c.auto}</option>)}
+              </select>
+            </div>
+            <div className="campo">
+              <label htmlFor="misuraCurva">{t("Curva")}</label>
+              <select id="misuraCurva" value={valore?.curva || ""} disabled={!curve.length} onChange={(e) => imposta({ tipo, curva: e.target.value || null })}>
+                <option value="">{t("Scegli…")}</option>
+                {curve.map((c) => <option key={c.et} value={c.et}>C{c.et}{c.nome ? ` · ${c.nome}` : ""}</option>)}
+              </select>
+            </div>
+          </div>
+        ))}
+      {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+      {tipo && (
+        <div className="campo">
+          <label htmlFor="misuraSoglia">{tipo === "frenata" ? t("Tolleranza rispetto al tuo punto di frenata (m)")
+            : tipo === "minima" ? t("Quanti km/h sotto la tua velocità minima va bene")
+            : tipo === "gas" ? t("Quanti metri dopo di te va bene il gas pieno")
+            : t("Entro quanti secondi dal suo giro migliore")}</label>
+          <input id="misuraSoglia" type="number" inputMode="decimal" min="0" step={tipo === "costanza" ? "0.05" : "1"} value={valore?.soglia ?? ""}
+                 onChange={(e) => imposta({ tipo, soglia: e.target.value === "" ? "" : Number(e.target.value) })} />
+        </div>
+      )}
+      {tipo && <p className="nota" style={{ marginTop: 4 }}>{t("Il Coach AI conterà in quanti giri il pilota ci riesce e te lo mostrerà nel debrief di ogni sessione.")}</p>}
+    </div>
+  );
+}
+const misuraCompleta = (m) => !m || (m.soglia !== "" && m.soglia != null && (m.tipo === "costanza" || (m.pista_id != null && m.curva)));
+
+function CoachAI({ id }) {
+  const [d, setD] = useState(anyOf(null));
+  const [errore, setErrore] = useState(anyOf(null));
+  const [domanda, setDomanda] = useState("");
+  const [invio, setInvio] = useState(false);
+  const lingua = linguaCorrente();
+  useEffect(() => { setD(null); api("GET", `/api/coach-ai/sessioni/${id}?lingua=${lingua}`).then(setD).catch(setErrore); }, [id, lingua]);
+  const chiedi = async (testo = "") => {
+    const q = (testo || domanda).trim();
+    if (q.length < 2) return;
+    setInvio(true); setErrore(null);
+    try {
+      const r = await api("POST", `/api/coach-ai/sessioni/${id}/domande`, { corpo: { testo: q, lingua } });
+      setD((x) => ({ ...x, messaggi: [...x.messaggi, { id: `q${Date.now()}`, ruolo: "pilota", testo: q }, r.messaggio], chat: r.chat }));
+      setDomanda("");
+    } catch (e) { setErrore(e); } finally { setInvio(false); }
+  };
+  if (!d && !errore) return (
+    <><div className="stit"><span>✦ {t("Coach AI")}</span></div><div className="blocco"><p className="nota" style={{ margin: 0 }}>{t("Il Coach AI sta analizzando i tuoi giri…")}</p></div></>
+  );
+  const db = d?.debrief, m = db?.misure, tx = db?.testo, chat = d?.chat;
+  const sec = (x, n = 3) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toLocaleString(locale(), { minimumFractionDigits: n, maximumFractionDigits: n });
+  const ESITI = { fatto: t("ci sei"), in_corso: t("stai migliorando"), da_lavorare: t("da lavorare") };
+  return (
+    <>
+      <div className="stit"><span>✦ {t("Coach AI")}</span><span>{db ? (db.fonte === "ai" ? t("scritto dall'AI") : t("debrief automatico")) : ""}</span></div>
+      <div className="blocco coachAi">
+        {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+        {d && !db && <p className="nota" style={{ margin: 0 }}>{t("Nessun giro valido da analizzare in questa sessione.")}</p>}
+        {db && (
+          <>
+            <div className="aiNumeri">
+              <div><small>{m.confronto === "coach" ? t("Contro {0}", m.coach) : t("Contro il tuo giro ideale")}</small><b className="mn">{sec(m.distacco)} s</b></div>
+              {m.correzione != null && <div><small>{t("Condizioni pista")}</small><b className="mn">{sec(m.correzione, 2)} s</b></div>}
+              {m.distacco_corretto != null && <div><small>{t("Distacco corretto")}</small><b className="mn">{sec(m.distacco_corretto)} s</b></div>}
+              <div><small>{t("Costanza")}</small><b className="mn">{t("{0} su {1}", m.costanza.entro_3_decimi, m.giri_validi)}</b><small>{t("giri entro 3 decimi")}</small></div>
+            </div>
+            <p className="aiSintesi">{tx.sintesi}</p>
+            {tx.punti.map((p, i) => {
+              const c = m.curve.find((x) => x.et === p.curva);
+              return (
+                <div className="aiPunto" key={i}>
+                  <div className="aiPuntoTesta"><b>{p.titolo}</b>{c ? <span className={"mn " + (c.perdita > 0 ? "teleNo" : "teleBest")}>{sec(c.perdita, 2)} s</span> : null}</div>
+                  <p>{p.spiegazione}</p>
+                </div>
+              );
+            })}
+            {m.compiti.length > 0 && (
+              <>
+                <p className="aiEtichetta">{t("Compiti del coach")}</p>
+                {m.compiti.map((c) => (
+                  <div className="aiCompito" key={c.id}>
+                    <div className="aiPuntoTesta"><b>{c.testo}</b>{c.misurabile && <span className="aiEsito" data-esito={c.esito}>{ESITI[c.esito]}</span>}</div>
+                    {c.misurabile ? (
+                      <>
+                        <span className="nn">{descriviMisura(c)} · {t("riuscito in {0} giri su {1}", c.riusciti, c.totale)}</span>
+                        <span className="teleIxBarra"><i style={{ width: `${Math.max(2, Math.round(100 * c.riusciti / Math.max(1, c.totale)))}%` }} data-v={c.esito === "fatto" ? "2" : c.esito === "da_lavorare" ? "1" : "0"} /></span>
+                      </>
+                    ) : <span className="nn">{c.motivo === "senza_riferimento" ? t("Si misura quando il tuo coach ha un giro su questa pista con questa auto.") : c.motivo === "curva_non_trovata" ? t("La curva di questo compito non si trova in questa sessione.") : t("Compito da svolgere, non misurato dalla telemetria.")}</span>}
+                  </div>
+                ))}
+              </>
+            )}
+            <div className="aiEsercizio">
+              <small>{t("Esercizio per la prossima uscita")}</small>
+              <b>{tx.esercizio.titolo}</b>
+              <p>{tx.esercizio.istruzioni}</p>
+            </div>
+          </>
+        )}
+        {db && chat?.attiva && (
+          <div className="aiChat">
+            <p className="aiEtichetta">{t("Chiedi al Coach AI")}</p>
+            {d.messaggi.map((x) => <div key={x.id} className="aiMsg" data-ruolo={x.ruolo}>{x.testo}</div>)}
+            {chat.disponibile ? (
+              <>
+                {d.messaggi.length === 0 && (
+                  <div className="aiSuggerimenti">
+                    {[t("Dove perdo più tempo?"), t("Come miglioro la frenata nella curva peggiore?"), t("Come è andata la costanza?")].map((q) => (
+                      <button key={q} className="b b-ghost" disabled={invio} onClick={() => chiedi(q)}>{q}</button>
+                    ))}
+                  </div>
+                )}
+                <div className="aiScrivi">
+                  <label htmlFor="aiDomanda" className="sr">{t("La tua domanda")}</label>
+                  <textarea id="aiDomanda" rows={2} maxLength={1000} value={domanda} placeholder={t("Scrivi una domanda sulla sessione…")} onChange={(e) => setDomanda(e.target.value)} />
+                  <button className="b b-rosso" disabled={invio || domanda.trim().length < 2} onClick={() => chiedi()}>{invio ? t("Invio…") : t("Chiedi")}</button>
+                </div>
+                <p className="nota" style={{ marginBottom: 0 }}>{t("Risponde solo con i dati di questa sessione e non tocca l'assetto: per quello chiedi al tuo coach.")} {t("Domande oggi: {0} su {1}.", chat.domande_oggi, chat.limite_giorno)}</p>
+              </>
+            ) : <p className="nota" style={{ margin: 0 }}>{t("Le domande al Coach AI arrivano presto. Intanto il debrief qui sopra si aggiorna da solo a ogni sessione.")}</p>}
+          </div>
+        )}
+        {db && <p className="nota" style={{ marginBottom: 0 }}>{t("Il Coach AI non sostituisce il tuo coach: analizza i dati e ti aiuta ad allenarti. Le decisioni su guida, assetto e obiettivi restano del coach.")}</p>}
+      </div>
+    </>
+  );
+}
+
 function DettaglioSessione({ id, indietro, indice = null }) {
   const [d, setD] = useState(anyOf(null));
   const [errore, setErrore] = useState(anyOf(null));
@@ -8789,6 +9003,7 @@ function DettaglioSessione({ id, indietro, indice = null }) {
             {indice && <div style={{ marginTop: 14 }}><IndicePista ix={indice} esteso /></div>}
             <PerchePista ix={indice} c={c} />
           </div>
+          <CoachAI id={s.id} />
           <AnalisiGiri key={s.id} s={s} giri={giri} />
           <div className="stit"><span>{t("Giri")}</span><span>{tr(giri.length)}</span></div>
           <div className="blocco">
@@ -9389,6 +9604,7 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
   const [allievo, setAllievo] = useState(anyOf(null));
   const [bozzaNota, setBozzaNota] = useState("");
   const [bozzaCompito, setBozzaCompito] = useState("");
+  const [misuraCompito, setMisuraCompito] = useState(anyOf(null));
   const [conv, setConv] = useState(anyOf(null));
   const [chatCon, setChatCon] = useState(anyOf(null)); // { id, nome } del pilota
   const caricaConv = () => prova(async () => setConv(await api("GET", "/api/coach-area/conversazioni")));
@@ -9491,8 +9707,8 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
     setBozzaNota(""); setAllievo(await api("GET", `/api/coach-area/allievi/${allievoId}`));
   }, t("Nota salvata: il pilota la vede nel suo percorso."));
   const aggiungiCompito = () => prova(async () => {
-    await api("POST", "/api/coach-area/compiti", { corpo: { pilota_id: allievoId, testo: bozzaCompito } });
-    setBozzaCompito(""); setAllievo(await api("GET", `/api/coach-area/allievi/${allievoId}`));
+    await api("POST", "/api/coach-area/compiti", { corpo: { pilota_id: allievoId, testo: bozzaCompito, misura: misuraCompito ? { ...misuraCompito, soglia: Number(misuraCompito.soglia) } : null } });
+    setBozzaCompito(""); setMisuraCompito(null); setAllievo(await api("GET", `/api/coach-area/allievi/${allievoId}`));
   }, t("Compito assegnato."));
 
   const eur = (c) => `${(Number(c) / 100).toFixed(2)} €`;
@@ -9538,13 +9754,14 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
             <div className="blocco">
               {allievo.compiti.length === 0 && <VuotoEsplicito>{t("Nessun compito assegnato.")}</VuotoEsplicito>}
               {allievo.compiti.map((c) => (
-                <div className="riga" key={c.id}><span>{c.testo}</span><span className="nn">{c.fatto ? t("svolto") : t("da fare")}</span></div>
+                <div className="riga" key={c.id}><span>{c.testo}{descriviMisura(c) && <span className="nn compitoMisura">📏 {descriviMisura(c)}{c.pista ? ` · ${c.pista}` : ""}</span>}</span><span className="nn">{c.fatto ? t("svolto") : t("da fare")}</span></div>
               ))}
               <div className="campo" style={{ marginTop: 12 }}>
                 <label htmlFor="nuovoCompito">{t("Nuovo compito")}</label>
                 <input id="nuovoCompito" value={bozzaCompito} onChange={(e) => setBozzaCompito(e.target.value)} />
               </div>
-              <button className="b b-rosso" disabled={invio || !bozzaCompito.trim()} onClick={aggiungiCompito}>{t("Assegna compito")}</button>
+              <MisuraCompito valore={misuraCompito} cambia={setMisuraCompito} />
+              <button className="b b-rosso" disabled={invio || !bozzaCompito.trim() || !misuraCompleta(misuraCompito)} onClick={aggiungiCompito}>{t("Assegna compito")}</button>
             </div>
             <div className="stit"><span>{t("Note")}</span></div>
             <div className="blocco" style={{ marginBottom: 40 }}>

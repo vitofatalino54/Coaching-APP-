@@ -21,6 +21,7 @@ import { inviaNotifiche, type Inviatore } from "../email/invio.js";
 import type { Archivio } from "../archivio/archivio.js";
 import { registraMateriali } from "./materiali.js";
 import { registraGuida } from "./guida.js";
+import { scrittoreAnthropic, type Scrittore } from "../coach/ai.js";
 import { registraTelemetria } from "./telemetria.js";
 import { chiudiPerEliminazione } from "../domain/abbonamento.js";
 import { avvisaAdminRegistrazione } from "../jobs/comunicazioni.js";
@@ -44,7 +45,8 @@ export function piattaformaSessione(link: string): "discord" | "zoom" | "meet" |
   return null;
 }
 
-export type Dipendenze = { db: Db; gw: Gateway; cfg: Config; regole: Regole; adesso?: () => Date; invia?: Inviatore | null; archivio?: Archivio | null };
+export type Dipendenze = { db: Db; gw: Gateway; cfg: Config; regole: Regole; adesso?: () => Date; invia?: Inviatore | null; archivio?: Archivio | null;
+  scrittore?: Scrittore | null };
 
 const Uuid = z.string().uuid();
 const Istante = z.string().datetime({ offset: true }).transform((s) => new Date(s));
@@ -555,9 +557,26 @@ export async function creaApp(d: Dipendenze) {
   });
   app.post("/api/coach-area/compiti", async (req, rep) => {
     const u = conRuolo(req, "coach");
-    const b = leggi(z.object({ pilota_id: Uuid, testo: z.string().trim().min(1).max(2000) }), req.body);
+    // un compito può essere misurato con la telemetria (Coach AI): tipo, curva e soglia
+    const b = leggi(z.object({
+      pilota_id: Uuid, testo: z.string().trim().min(1).max(2000),
+      misura: z.object({
+        tipo: z.enum(["frenata", "minima", "gas", "costanza"]),
+        soglia: z.number().finite().min(0).max(1000),
+        curva: z.string().trim().min(1).max(20).nullable().default(null),
+        pista_id: z.number().int().nullable().default(null), auto_id: z.number().int().nullable().default(null),
+        pista: z.string().trim().max(120).nullable().default(null), auto: z.string().trim().max(120).nullable().default(null),
+      }).refine((m) => m.tipo === "costanza" || (m.curva && m.pista_id != null && m.auto_id != null), "per frenata, minima e gas servono pista, auto e curva")
+        .nullable().default(null),
+    }), req.body);
     await verificaRelazione(u.id, b.pilota_id);
-    const r = await d.db.query("insert into compito (coach_id, pilota_id, testo) values ($1,$2,$3) returning *", [u.id, b.pilota_id, b.testo]);
+    const m = b.misura;
+    const r = await d.db.query(
+      `insert into compito (coach_id, pilota_id, testo, tipo, curva, soglia, pista_id, auto_id, pista, auto)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
+      [u.id, b.pilota_id, b.testo, m?.tipo ?? "libero", m?.tipo === "costanza" ? null : m?.curva ?? null, m?.soglia ?? null,
+       m?.tipo === "costanza" ? null : m?.pista_id ?? null, m?.tipo === "costanza" ? null : m?.auto_id ?? null,
+       m?.tipo === "costanza" ? null : m?.pista ?? null, m?.tipo === "costanza" ? null : m?.auto ?? null]);
     return rep.status(201).send(r.rows[0]);
   });
   app.patch("/api/compiti/:id", async (req) => {
@@ -791,7 +810,14 @@ export async function creaApp(d: Dipendenze) {
   registraGuida(app, { db: d.db, io, accessoAnticipato: d.cfg.ACCESSO_ANTICIPATO });
   registraTelemetria(app, { db: d.db, telemetriaEmails: d.cfg.TELEMETRIA_EMAILS, appUrl: d.cfg.TELEMETRIA_APP_URL, archivio: d.archivio ?? null, adesso, io, conRuolo,
     gw: d.gw, sitoUrl: d.cfg.APP_URL, prezzoCents: d.cfg.TELEMETRIA_PREZZO_CENTS, recessoGiorni: d.regole.recessoGiorni, chiave,
-    accessoAnticipato: d.cfg.ACCESSO_ANTICIPATO });
+    accessoAnticipato: d.cfg.ACCESSO_ANTICIPATO,
+    coachAi: {
+      emails: d.cfg.COACH_AI_EMAILS, domandeGiorno: d.cfg.COACH_AI_DOMANDE_GIORNO, domandeMese: d.cfg.COACH_AI_DOMANDE_MESE,
+      spesaMeseUsd: d.cfg.COACH_AI_SPESA_MESE_USD,
+      // la chiave Anthropic sta solo nelle variabili di Render; senza, niente AI
+      scrittore: d.scrittore !== undefined ? d.scrittore
+        : d.cfg.ANTHROPIC_API_KEY ? scrittoreAnthropic({ apiKey: d.cfg.ANTHROPIC_API_KEY, modello: d.cfg.COACH_AI_MODELLO }) : null,
+    } });
 
   /* ── Cancellazione dell'account ─────────────────────────────────── */
   /* Dopo la cancellazione: file tolti dall'archivio ed email di conferma

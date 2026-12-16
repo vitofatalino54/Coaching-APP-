@@ -68,6 +68,9 @@ export async function numeriSettimana(db: Db, ora: Date) {
     contestazioni_aperte: await q("select count(*) n from contestazione where risolta_il is null", []),
     segnalazioni_aperte: await q("select count(*) n from segnalazione where stato = 'aperta'", []),
     lavori_in_errore: await q(`select count(*) n from esecuzione_lavoro where esito = 'errore' and iniziato_il > ${settimana}`),
+    // Coach AI: chiamate al modello e costo (milionesimi di dollaro)
+    coach_ai_chiamate: await q(`select count(*) n from coach_uso where creato_il > ${settimana}`),
+    coach_ai_costo_micro: await q(`select coalesce(sum(costo_micro), 0) n from coach_uso where creato_il > ${settimana}`),
   };
 }
 
@@ -87,6 +90,7 @@ export function testoRiepilogo(n: Awaited<ReturnType<typeof numeriSettimana>>, a
       `iscritti alla lista d'attesa: ${n.lista_attesa_nuovi} (in attesa in totale ${n.lista_attesa_totale})`,
       `sessioni confermate: ${n.sessioni_confermate}`,
       ...(n.account_eliminati ? [`account eliminati dagli utenti: ${n.account_eliminati}`] : []),
+      ...(n.coach_ai_chiamate ? [`Coach AI: ${n.coach_ai_chiamate} chiamate all'AI, costo ${(n.coach_ai_costo_micro / 1e6).toFixed(2)} $`] : []),
       ...(accessoAnticipato ? [] : [`coach senza dati fiscali: ${n.coach_senza_dati_fiscali}`]),
     ],
     pulsante: { testo: "Apri CORDA", url: appUrl },

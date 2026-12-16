@@ -13,7 +13,7 @@
 import React from "react";
 import { linguaCorrente } from "./i18n";
 
-export const VERSIONE = "2026-12-14";
+export const VERSIONE = "2026-12-16";
 
 export const TITOLARE = {
   nome: "Vito Fatalino",
@@ -113,6 +113,7 @@ const IT = (): Record<ChiaveDoc, Doc> => ({
         "• Lista d'attesa: l'email che lasci con «Avvisami all'apertura», usata solo per un'unica email quando aprono le prenotazioni.",
         "• Acquisti, ore, sessioni, cancellazioni, rimborsi e contestazioni.",
         "• Messaggi in chat, note, post, immagini e file caricati sulla piattaforma.",
+        "• Telemetria, se la usi: giri di iRacing inviati dall'app (pista, auto, tempi, velocità, pedali, condizioni della pista), i debrief calcolati su quei giri e le domande che fai al Coach AI con le sue risposte.",
         "• Dati tecnici: indirizzo IP e informazioni sulle richieste al server, registrati per la sicurezza e per risolvere i problemi.",
         "Non trattiamo i dati della tua carta di pagamento: li gestisce direttamente Stripe.",
       ] },
@@ -121,6 +122,7 @@ const IT = (): Record<ChiaveDoc, Doc> => ({
         "• Per gli obblighi di legge, ad esempio contabili e fiscali. Base giuridica: obbligo legale (art. 6.1.c).",
         "• Per la sicurezza del servizio, la prevenzione degli abusi e la gestione di contestazioni e reclami. Base giuridica: legittimo interesse (art. 6.1.f).",
         "• Per inviarti email di servizio (conferme, promemoria, recupero password). Non inviamo pubblicità senza il tuo consenso.",
+        "• Coach AI: per scrivere il debrief delle tue sessioni e rispondere alle tue domande, il server manda a un modello di intelligenza artificiale solo le misure dei giri (tempi, punti di frenata, velocità, condizioni), i compiti del coach e la tua domanda: mai email, dati di pagamento o file. Base giuridica: esecuzione del contratto. Il Coach AI non prende decisioni che ti riguardano: le decisioni restano tue e del tuo coach.",
       ] },
       { h: "Chi vede i tuoi dati", p: [
         "Il coach con cui lavori vede il tuo nome, il tuo profilo da pilota, le sessioni e i messaggi che vi scambiate. Il pilota vede il profilo pubblico del coach. I dati fiscali del coach non sono mostrati ai piloti.",
@@ -128,6 +130,7 @@ const IT = (): Record<ChiaveDoc, Doc> => ({
         "• Render (hosting del sito e del database, server a Francoforte, UE).",
         "• Stripe (pagamenti, verifica dei coach e trasferimento dei compensi).",
         "• Cloudflare (archiviazione di immagini e file caricati).",
+        "• Anthropic (modello di intelligenza artificiale del Coach AI, solo per i dati descritti sopra; secondo i suoi termini commerciali non li usa per addestrare i modelli).",
         "• Il fornitore del servizio email, quando attivo, per le email di servizio.",
         "• Google Fonts, per il carattere tipografico del sito: il browser lo scarica dai server di Google, che ricevono il tuo indirizzo IP.",
         "• YouTube, solo se un coach pubblica un video e tu scegli di guardarlo (usiamo la modalità a privacy avanzata youtube-nocookie.com).",
@@ -291,6 +294,7 @@ const EN = (): Record<ChiaveDoc, Doc> => ({
         "• Waiting list: the email you leave with “Notify me at launch”, used only for a single email when bookings open.",
         "• Purchases, hours, sessions, cancellations, refunds and disputes.",
         "• Chat messages, notes, posts, images and files uploaded to the platform.",
+        "• Telemetry, if you use it: iRacing laps sent by the app (track, car, times, speed, pedals, track conditions), the debriefs computed from those laps and the questions you ask the AI Coach with its answers.",
         "• Technical data: IP address and server request information, logged for security and troubleshooting.",
         "We do not process your card details: Stripe handles them directly.",
       ] },
@@ -299,6 +303,7 @@ const EN = (): Record<ChiaveDoc, Doc> => ({
         "• To meet legal obligations, e.g. accounting and tax: legal obligation (Art. 6.1.c).",
         "• For security, abuse prevention and handling disputes and complaints: legitimate interest (Art. 6.1.f).",
         "• To send service emails (confirmations, reminders, password recovery). We send no marketing without your consent.",
+        "• AI Coach: to write your session debriefs and answer your questions, the server sends an AI model only the lap measurements (times, braking points, speeds, conditions), your coach's tasks and your question: never emails, payment data or files. Legal basis: performance of the contract. The AI Coach makes no decisions about you: decisions stay with you and your coach.",
       ] },
       { h: "Who sees your data", p: [
         "The coach you work with sees your name, driver profile, sessions and your messages. Drivers see the coach's public profile. Coaches' tax details are never shown to drivers.",
@@ -306,6 +311,7 @@ const EN = (): Record<ChiaveDoc, Doc> => ({
         "• Render (site and database hosting, servers in Frankfurt, EU).",
         "• Stripe (payments, coach verification and payouts).",
         "• Cloudflare (storage of uploaded images and files).",
+        "• Anthropic (the AI model behind the AI Coach, only for the data described above; under its commercial terms it does not use it to train models).",
         "• Our email provider, once active, for service emails.",
         "• Google Fonts, for the site typeface: your browser downloads it from Google, which receives your IP address.",
         "• YouTube, only if a coach posts a video and you choose to play it (privacy-enhanced mode, youtube-nocookie.com).",

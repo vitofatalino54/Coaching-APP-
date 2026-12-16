@@ -31,6 +31,7 @@ import { hashToken, type Utente, type Ruolo } from "../auth/auth.js";
 import { eAllievo, MB } from "./materiali.js";
 import { ATTIVA_MS, CANALI_LIVE, DIMENTICA_MS, Diretta } from "../telemetria/diretta.js";
 import type { Gateway } from "../stripe/gateway.js";
+import { registraCoachAi, type ConfigCoachAi } from "./coach-ai.js";
 import { allinea, attivo, avviaAbbonamento, cambia, leggiAbbonamentoDb, recedi, recessoPossibile } from "../domain/abbonamento.js";
 
 export const DURATA_CODICE_MIN = 10;
@@ -53,6 +54,7 @@ type Aiuti = {
   recessoGiorni: number;
   accessoAnticipato?: boolean;
   chiave: (req: FastifyRequest) => string;
+  coachAi?: ConfigCoachAi;
 };
 
 const Uuid = z.string().uuid();
@@ -474,10 +476,14 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
     const r = await db.query("update tele_sessione set eliminata_il = $3 where id = $1 and utente_id = $2 and eliminata_il is null returning id",
       [id, u.id, a.adesso()]);
     if (!r.rowCount) throw err.nonTrovato("La sessione");
+    await db.query("delete from coach_debrief where sessione_id = $1", [id]);
+    await db.query("delete from coach_messaggio where sessione_id = $1", [id]);
     const g = await db.query("delete from tele_giro where sessione_id = $1 returning chiave", [id]);
     if (a.archivio) for (const x of g.rows) await a.archivio.elimina(x.chiave).catch(() => {});
     return { eliminata: true };
   });
+
+  if (a.coachAi) registraCoachAi(app, { ...a.coachAi, db, archivio: a.archivio, adesso: a.adesso, io: a.io, conTelemetria });
 }
 
 /* Lavoro pianificato: toglie le sessioni rimaste a metà da più di un giorno

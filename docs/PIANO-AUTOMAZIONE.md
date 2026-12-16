@@ -67,6 +67,23 @@ Tutte le email hanno lo stesso modello grafico (`server/src/email/modello.ts`): 
 - Resend gratuito manda 100 email al giorno: gli inviti ne usano al massimo 40 (il resto resta per password e sessioni), gli altri partono il giorno dopo. Con il piano a pagamento di Resend si alza la variabile `INVITI_AL_GIORNO` su Render.
 - Gestione: 0 minuti a settimana.
 
+## Coach AI (16/12/2026)
+
+- **Già attivo senza chiave:** per ogni sessione di telemetria il server calcola da solo il debrief
+  (distacco dal coach o dal proprio giro ideale, correzione per le condizioni della pista, curve dove
+  si perde tempo, costanza) e lo scrive con un testo automatico. I compiti del coach possono essere
+  "misurabili" (frenata, velocità minima, gas, costanza): il server conta in quanti giri riescono.
+- **Con la chiave:** `ANTHROPIC_API_KEY` su Render (corda-api) accende il testo scritto dall'AI e la
+  chat "Chiedi al Coach AI". L'AI può usare solo i numeri calcolati dal server: se ne scrive uno
+  diverso il testo viene scartato e si usa quello automatico.
+- **Chi lo vede:** `COACH_AI_EMAILS` (`*` = tutti quelli con la telemetria; gli admin sempre).
+- **Limiti automatici:** `COACH_AI_DOMANDE_GIORNO` (20), `COACH_AI_DOMANDE_MESE` (100),
+  `COACH_AI_SPESA_MESE_USD` (50): oltre il tetto di spesa si torna da soli al testo automatico.
+  Modello: `COACH_AI_MODELLO` (predefinito claude-opus-5-5).
+- **Controllo:** chiamate e costo del Coach AI compaiono nel riepilogo settimanale.
+- **Gestione settimanale: 0 minuti.**
+- Da decidere: prezzo/piano del Coach AI, se il debrief automatico resta gratuito per tutti.
+
 ## Restano manuali (per scelta)
 
 - Le contestazioni in cui il coach risponde: serve un giudizio.

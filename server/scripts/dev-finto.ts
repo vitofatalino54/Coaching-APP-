@@ -14,6 +14,7 @@ import { creaApp } from "../src/http/app.js";
 import type { Gateway } from "../src/stripe/gateway.js";
 import { concediAdmin } from "../src/auth/auth.js";
 import { ArchivioFinto } from "../src/archivio/archivio.js";
+import { testoAutomatico, type Scrittore } from "../src/coach/ai.js";
 import type { StatoAbbonamento } from "../src/stripe/gateway.js";
 
 if (process.env.NODE_ENV === "production") throw new Error("dev-finto non va mai usato in produzione");
@@ -56,7 +57,17 @@ const posta: Array<{ a: string; oggetto: string; testo: string }> = [];
 const invia = async (e: { a: string; oggetto: string; testo: string }) => { posta.push(e); console.log(`\n📧 a ${e.a}: ${e.oggetto}\n${e.testo}\n`); };
 // archivio file in memoria: il browser fa PUT e GET su /__archivio come farebbe con R2
 const archivio = new ArchivioFinto(base);
-const app = await creaApp({ db, gw, cfg, regole: regoleDa(cfg), invia, archivio });
+// Coach AI finto (DEV_AI_FINTO=1): frasi fisse, nessuna chiamata ad Anthropic
+const scrittore: Scrittore | undefined = process.env.DEV_AI_FINTO === "1" ? {
+  modello: "claude-opus-5-5",
+  async debrief(m, l) { return { dati: testoAutomatico(m, l), uso: { modello: "claude-opus-5-5", input: 0, output: 0, cache_scritti: 0, cache_letti: 0 } }; },
+  async risposta(m) {
+    const c = m.curve.find((x) => x.et === m.principali[0]);
+    return { testo: c ? `La curva dove perdi di più è la C${c.et}${c.nome ? ` (${c.nome})` : ""}: ${String(c.perdita).replace(".", ",")} s. Lavora lì per prima.` : "Sei vicino al riferimento in tutte le curve.",
+      uso: { modello: "claude-opus-5-5", input: 0, output: 0, cache_scritti: 0, cache_letti: 0 } };
+  },
+} : undefined;
+const app = await creaApp({ db, gw, cfg, regole: regoleDa(cfg), invia, archivio, scrittore });
 app.get("/__posta", async () => posta);
 await app.register(async (sub) => {
   sub.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: 600 * 1024 * 1024 }, (_r, body, done) => done(null, body));

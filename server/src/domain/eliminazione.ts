@@ -120,6 +120,9 @@ export async function eliminaAccount(db: Db, p: { utenteId: string; rinunciaCred
     // telemetria: PC scollegati, sessioni e giri cancellati (anche quelli da coach)
     await q("update tele_dispositivo set revocato_il = $2 where utente_id = $1 and revocato_il is null", [p.ora]);
     await q("delete from tele_codice where utente_id = $1");
+    await q("delete from coach_debrief d using tele_sessione s where s.id = d.sessione_id and s.utente_id = $1");
+    await q("delete from coach_messaggio m using tele_sessione s where s.id = m.sessione_id and s.utente_id = $1");
+    await q("delete from coach_messaggio where utente_id = $1");
     await q("update tele_sessione set eliminata_il = $2 where utente_id = $1 and eliminata_il is null", [p.ora]);
     const tg = await q("delete from tele_giro g using tele_sessione s where s.id = g.sessione_id and s.utente_id = $1 returning g.chiave");
     for (const x of tg.rows) file.push(x.chiave);
