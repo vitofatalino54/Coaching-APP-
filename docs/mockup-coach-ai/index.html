@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CORDA · Coach AI e indice della pista (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* Mockup, 16/12/2026. Stesso stile della pagina Telemetria del sito:
+   fondo grafite, gesso, viola per il pilota, grigio per il coach,
+   verde/rosso solo per guadagno e perdita. Dati inventati, a scopo di esempio. */
+:root{color-scheme:dark;--bg:#181B20;--bg2:#20242A;--bg3:#272C33;--ln:#323841;--ln2:#4A525D;--ink:#E9EBEE;--mu:#A3AAB4;--mu2:#80888F;--pil:#B08BFF;--pilS:rgba(176,139,255,.12);--ref:#8E96A1;--ok:#4CC98A;--okS:rgba(76,201,138,.12);--ko:#EF5A52;--koS:rgba(239,90,82,.11);--warn:#F2C84B;--warnS:rgba(242,200,75,.11)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 'Archivo',system-ui,sans-serif;font-variation-settings:"wdth" 100}
+h1,h2,h3,.big{font-weight:800;font-variation-settings:"wdth" 125;letter-spacing:-.02em;line-height:1.1;margin:0}
+.w{max-width:1100px;margin:0 auto;padding:0 16px}
+.top{border-bottom:1px solid var(--ln);padding:14px 0;position:sticky;top:0;background:var(--bg);z-index:5}
+.top .w{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-weight:900;font-variation-settings:"wdth" 125;letter-spacing:.14em;font-size:18px}
+.mock{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--warn);border:1px solid var(--warn);border-radius:999px;padding:2px 8px;text-transform:uppercase}
+.tabs{display:flex;gap:6px;margin-left:auto;overflow-x:auto;max-width:100%}
+.tabs button{flex:none}
+@media(max-width:700px){.tabs{margin-left:0;width:100%}}
+.tabs button{background:none;border:1px solid var(--ln2);color:var(--mu);border-radius:999px;padding:7px 14px;font:600 13.5px 'Archivo';cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mu2)}
+.head{padding:26px 0 8px}
+.head h1{font-size:30px;margin:6px 0 6px}
+.head p{color:var(--mu);margin:0;max-width:720px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:3px 8px;background:var(--pilS);color:var(--pil)}
+.card{background:var(--bg2);border:1px solid var(--ln);border-radius:12px;padding:16px}
+.grid{display:grid;gap:14px;margin:18px 0}
+@media(min-width:900px){.g2{grid-template-columns:1.35fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}}
+.muted{color:var(--mu)} .small{font-size:13px} .mn{font-variant-numeric:tabular-nums}
+.sec{display:none}.sec.on{display:block}
+
+/* ── Indice della pista ── */
+.legenda{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 4px}
+.filtro{background:var(--bg2);border:1px solid var(--ln2);border-radius:8px;padding:7px 10px;color:var(--ink);font:500 13.5px 'Archivo'}
+.sess{display:grid;gap:12px}
+.s{background:var(--bg2);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;display:grid;gap:10px;position:relative}
+.s.best{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}
+.sTop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.sTit{font-weight:700}
+.sTempo{font-weight:800;font-variation-settings:"wdth" 125;font-size:22px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--bg3);border-radius:6px;padding:3px 8px;font-size:12.5px;color:var(--mu)}
+.chip b{color:var(--ink);font-weight:600}
+.indice{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.pct{font-weight:900;font-variation-settings:"wdth" 125;font-size:26px;width:92px}
+.barra{height:10px;background:var(--bg3);border-radius:99px;overflow:hidden}
+.barra i{display:block;height:100%;border-radius:99px}
+.faster{display:inline-flex;align-items:center;gap:5px;background:var(--okS);color:var(--ok);font-weight:800;font-size:12px;letter-spacing:.08em;border-radius:6px;padding:4px 9px}
+.slower{display:inline-flex;align-items:center;gap:5px;background:var(--koS);color:var(--ko);font-weight:800;font-size:12px;letter-spacing:.08em;border-radius:6px;padding:4px 9px}
+.delta{font-size:13px;color:var(--mu)}
+.corretto{font-size:13px;border-top:1px dashed var(--ln2);padding-top:9px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.corretto b{color:var(--pil)}
+.peso{display:grid;grid-template-columns:110px 1fr 44px;gap:8px;align-items:center;font-size:13px;margin:7px 0}
+.peso .barra{height:7px}
+.oggi{background:linear-gradient(135deg,rgba(76,201,138,.14),rgba(176,139,255,.10));border:1px solid var(--ok);border-radius:12px;padding:14px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.oggi .big{font-size:20px}
+
+/* ── Coach AI ── */
+.settimana{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:12px}
+@media(max-width:600px){.settimana{grid-template-columns:repeat(4,1fr)}}
+.g{background:var(--bg3);border-radius:8px;padding:8px 4px;text-align:center;font-size:11.5px;color:var(--mu)}
+.g b{display:block;font-size:13px;color:var(--ink)}
+.g.coach{background:var(--ink);color:var(--bg)}.g.coach b{color:var(--bg)}
+.g.fatto{outline:1px solid var(--pil);color:var(--pil)}
+.g.oggiG{outline:2px solid var(--ok)}
+.compito{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--ln)}
+.compito:first-of-type{border-top:0}
+.compito .riga{display:flex;justify-content:space-between;gap:8px}
+.curva{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--ln)}
+.curva:first-of-type{border-top:0}
+.nC{background:var(--bg3);border-radius:8px;text-align:center;font-weight:800;font-variation-settings:"wdth" 125;padding:6px 0}
+.perde{color:var(--ko);font-weight:800}.guad{color:var(--ok);font-weight:800}
+svg{display:block;width:100%;height:auto}
+.chat{display:grid;gap:10px}
+.msg{max-width:88%;padding:10px 13px;border-radius:12px;font-size:14px}
+.msg.io{justify-self:end;background:var(--pil);color:#14161A;border-bottom-right-radius:4px}
+.msg.ai{background:var(--bg3);border-bottom-left-radius:4px}
+.msg.ai .fonte{display:block;margin-top:6px;font-size:12px;color:var(--mu2)}
+.inp{display:flex;gap:8px;margin-top:6px}
+.inp input{flex:1;background:var(--bg);border:1px solid var(--ln2);border-radius:10px;padding:11px 12px;color:var(--ink);font:15px 'Archivo'}
+.b{border:0;border-radius:10px;padding:11px 16px;font:700 14px 'Archivo';cursor:pointer;background:var(--ink);color:var(--bg)}
+.b.ghost{background:none;border:1px solid var(--ln2);color:var(--ink)}
+.sugg{display:flex;gap:6px;flex-wrap:wrap}
+.sugg span{border:1px solid var(--ln2);border-radius:999px;padding:5px 10px;font-size:12.5px;color:var(--mu)}
+.nota{background:var(--warnS);border:1px solid rgba(242,200,75,.4);border-radius:10px;padding:10px 13px;font-size:13.5px}
+.es{background:var(--pilS);border:1px solid rgba(176,139,255,.35);border-radius:10px;padding:12px 14px}
+ol,ul{margin:6px 0 0;padding-left:20px}
+li{margin:4px 0}
+.doc h2{font-size:22px;margin:28px 0 10px}
+.doc h3{font-size:16px;margin:16px 0 6px}
+.doc p,.doc li{color:var(--mu)}
+.doc b{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td,th{border-bottom:1px solid var(--ln);padding:8px 6px;text-align:left;vertical-align:top}
+th{color:var(--mu2);font-weight:600}
+footer{color:var(--mu2);font-size:12.5px;padding:30px 0 40px}
+</style>
+</head>
+<body>
+<div class="top"><div class="w">
+  <span class="logo">CORDA</span><span class="mock">Mockup</span>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-t="indice">1 · Indice della pista</button>
+    <button role="tab" aria-selected="false" data-t="ai">2 · Coach AI (pilota)</button>
+    <button role="tab" aria-selected="false" data-t="coach">3 · Vista del coach</button>
+    <button role="tab" aria-selected="false" data-t="regole">Come funziona</button>
+  </div>
+</div></div>
+
+<!-- ════════════ 1. INDICE DELLA PISTA ════════════ -->
+<section class="sec on" id="indice"><div class="w">
+  <div class="head">
+    <span class="eyebrow">Telemetria · Monza · Porsche 911 GT3 R (992)</span>
+    <h1>Quale sessione aveva la pista più veloce?</h1>
+    <p>Ogni sessione riceve un <b>indice della pista</b> da 0 a 100%: 100% è la più veloce tra quelle in elenco, 0% la più lenta. Tiene conto di pista, aria, umidità, vento, cielo e gommatura. Così sai se un giro lento è colpa tua o della pista.</p>
+  </div>
+
+  <div class="oggi">
+    <span class="faster">⚡ FASTER</span>
+    <div><div class="big">Stasera alle 21: pista prevista 96%</div>
+      <div class="small muted">Dal meteo della sessione ufficiale iRacing: pista 22 °C, aria 17 °C, umidità 40%. Ottima per cercare il tempo.</div></div>
+  </div>
+
+  <div class="legenda">
+    <select class="filtro"><option>Stessa pista e stessa auto</option><option>Tutte le mie sessioni</option></select>
+    <select class="filtro"><option>Ordina per indice</option><option>Ordina per data</option></select>
+    <span class="small muted">Confronto valido solo tra sessioni con la stessa pista e auto.</span>
+  </div>
+
+  <div class="sess">
+    <article class="s best">
+      <div class="sTop">
+        <div><div class="sTit">Ven 11 dic · Prove libere</div><div class="small muted">14 giri · miglior giro</div></div>
+        <div class="sTempo mn">1:47.412</div>
+      </div>
+      <div class="chips"><span class="chip">Pista <b>21 °C</b></span><span class="chip">Aria <b>16 °C</b></span><span class="chip">Umidità <b>15%</b></span><span class="chip">Vento <b>6 km/h da N</b></span><span class="chip">Sereno</span><span class="chip">Gommatura <b>alta</b></span></div>
+      <div class="indice"><span class="pct mn">100%</span><div class="barra"><i style="width:100%;background:var(--ok)"></i></div><span class="faster">⚡ FASTER</span></div>
+      <div class="delta">La pista più veloce di questo elenco.</div>
+      <div class="corretto"><span class="muted">Tempo corretto per le condizioni</span><b class="mn">1:47.412</b></div>
+    </article>
+
+    <article class="s">
+      <div class="sTop">
+        <div><div class="sTit">Mer 9 dic · Prove libere</div><div class="small muted">22 giri</div></div>
+        <div class="sTempo mn">1:47.698</div>
+      </div>
+      <div class="chips"><span class="chip">Pista <b>24 °C</b></span><span class="chip">Aria <b>18 °C</b></span><span class="chip">Umidità <b>55%</b></span><span class="chip">Vento <b>12 km/h da NO</b></span><span class="chip">Poco nuvoloso</span><span class="chip">Gommatura <b>media</b></span></div>
+      <div class="indice"><span class="pct mn">76%</span><div class="barra"><i style="width:76%;background:var(--pil)"></i></div><span></span></div>
+      <div class="delta">Pista circa <b class="mn">0,15 s</b> al giro più lenta della migliore.</div>
+      <div class="corretto"><span class="muted">Tempo corretto per le condizioni</span><b class="mn">1:47.548</b></div>
+    </article>
+
+    <article class="s">
+      <div class="sTop">
+        <div><div class="sTit">Mar 8 dic · Gara (Porsche Cup)</div><div class="small muted">18 giri</div></div>
+        <div class="sTempo mn">1:48.105</div>
+      </div>
+      <div class="chips"><span class="chip">Pista <b>24 °C</b></span><span class="chip">Aria <b>18 °C</b></span><span class="chip">Umidità <b>100%</b></span><span class="chip">Vento <b>20 km/h da S</b></span><span class="chip">Coperto</span><span class="chip">Gommatura <b>bassa</b></span></div>
+      <div class="indice"><span class="pct mn">39%</span><div class="barra"><i style="width:39%;background:var(--ref)"></i></div><span></span></div>
+      <div class="delta">Pista circa <b class="mn">0,38 s</b> al giro più lenta: umidità al 100% e pista poco gommata.</div>
+      <div class="corretto"><span class="muted">Tempo corretto per le condizioni</span><b class="mn">1:47.725</b></div>
+    </article>
+
+    <article class="s">
+      <div class="sTop">
+        <div><div class="sTit">Lun 7 dic · Sessione con il coach</div><div class="small muted">9 giri</div></div>
+        <div class="sTempo mn">1:48.640</div>
+      </div>
+      <div class="chips"><span class="chip">Pista <b>34 °C</b></span><span class="chip">Aria <b>27 °C</b></span><span class="chip">Umidità <b>70%</b></span><span class="chip">Vento <b>15 km/h da E</b></span><span class="chip">Sereno</span><span class="chip">Gommatura <b>pista pulita</b></span></div>
+      <div class="indice"><span class="pct mn">0%</span><div class="barra"><i style="width:2%;background:var(--ko)"></i></div><span class="slower">SLOWER</span></div>
+      <div class="delta">La pista più lenta: circa <b class="mn">0,62 s</b> al giro rispetto alla migliore.</div>
+      <div class="corretto"><span class="muted">Tempo corretto per le condizioni</span><b class="mn">1:48.020</b></div>
+    </article>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>Perché la sessione del 7 dicembre è al 0%?</h3>
+      <p class="small muted" style="margin:6px 0 10px">Quanto pesa ogni condizione rispetto alla pista migliore (in decimi al giro, stima):</p>
+      <div class="peso"><span>Pista 34 °C</span><div class="barra"><i style="width:62%;background:var(--ko)"></i></div><span class="mn">+0,31</span></div>
+      <div class="peso"><span>Pista pulita</span><div class="barra"><i style="width:30%;background:var(--ko)"></i></div><span class="mn">+0,15</span></div>
+      <div class="peso"><span>Aria 27 °C</span><div class="barra"><i style="width:20%;background:var(--ko)"></i></div><span class="mn">+0,10</span></div>
+      <div class="peso"><span>Umidità 70%</span><div class="barra"><i style="width:8%;background:var(--ko)"></i></div><span class="mn">+0,04</span></div>
+      <div class="peso"><span>Vento</span><div class="barra"><i style="width:4%;background:var(--ko)"></i></div><span class="mn">+0,02</span></div>
+      <p class="small muted" style="margin-top:10px">Tocca una sessione per vedere questo dettaglio.</p>
+    </div>
+    <div class="card">
+      <h3>Cosa c'è in più rispetto alla tua idea</h3>
+      <ul class="small">
+        <li><b>Secondi, non solo percentuale:</b> "pista 0,38 s più lenta" fa capire quanto conta davvero.</li>
+        <li><b>Tempo corretto per le condizioni:</b> confronti i giri come se fossero tutti sulla pista migliore.</li>
+        <li><b>Previsione per stasera</b> dal meteo della sessione ufficiale: sai quando conviene cercare il tempo.</li>
+        <li><b>Si impara dai dati:</b> all'inizio l'indice usa regole fisse. Con le sessioni di tutti i piloti CORDA sulla stessa auto e pista diventa sempre più preciso.</li>
+        <li>Il <b>vento</b> pesa diverso a seconda di dove soffia sui rettilinei di quella pista.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<!-- ════════════ 2. COACH AI (PILOTA) ════════════ -->
+<section class="sec" id="ai"><div class="w">
+  <div class="head">
+    <span class="tag">✦ Coach AI · piano Ultra</span>
+    <h1 style="margin-top:10px">Il tuo allenamento tra una sessione e l'altra</h1>
+    <p>Il Coach AI legge da solo ogni sessione che arriva dall'app e la confronta con il giro di riferimento del tuo coach. Ti dice dove perdi tempo, perché, e cosa provare alla prossima uscita. Segue i compiti che ti ha dato il coach: <b>non li cambia mai</b>.</p>
+  </div>
+
+  <div class="card">
+    <div class="sTop"><h3>Settimana con Rocco Mazzola</h3><span class="small muted">prossima sessione: lun 14 dic, 20:00</span></div>
+    <div class="settimana">
+      <div class="g coach"><b>Lun 7</b>Coach</div><div class="g fatto"><b>Mar 8</b>18 giri</div><div class="g fatto"><b>Mer 9</b>22 giri</div><div class="g"><b>Gio 10</b>—</div>
+      <div class="g fatto oggiG"><b>Ven 11</b>14 giri</div><div class="g"><b>Sab 12</b>—</div><div class="g"><b>Dom 13</b>—</div><div class="g coach"><b>Lun 14</b>Coach</div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>Compiti del coach</h3>
+      <p class="small muted" style="margin:4px 0 6px">Scritti da Rocco dopo la sessione di lunedì. Il Coach AI misura i progressi su ognuno.</p>
+      <div class="compito"><div class="riga"><b>1. Frenata alla Prima variante</b><span class="guad mn">−0,12 s</span></div>
+        <div class="small muted">Staccare a 120 m (eri a 135 m), pressione massima subito poi rilascio graduale.</div>
+        <div class="barra"><i style="width:70%;background:var(--ok)"></i></div><div class="small muted">Fatto bene in 11 giri su 16 · stai migliorando</div></div>
+      <div class="compito"><div class="riga"><b>2. Uscita dall'Ascari: gas prima</b><span class="perde mn">+0,08 s</span></div>
+        <div class="small muted">Gas pieno entro il cordolo esterno.</div>
+        <div class="barra"><i style="width:30%;background:var(--warn)"></i></div><div class="small muted">Riapri il gas ancora 15 m dopo il coach · da lavorare</div></div>
+      <div class="compito"><div class="riga"><b>3. Costanza</b><span class="guad mn">0,21 s</span></div>
+        <div class="small muted">Giri validi entro 3 decimi dal migliore.</div>
+        <div class="barra"><i style="width:55%;background:var(--pil)"></i></div><div class="small muted">Scarto medio da 0,34 a 0,21 s</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Debrief di venerdì 11 · in automatico</h3>
+      <p class="small muted" style="margin:4px 0 8px">Il tuo miglior giro (1:47.412) contro il riferimento di Rocco (1:46.705): <b class="perde mn">+0,707 s</b>. Il tempo corretto per le condizioni è già incluso.</p>
+      <div class="curva"><span class="nC">C8</span><div><b>Ascari</b><div class="small muted">Velocità minima 4 km/h più bassa e gas pieno 15 m dopo. Entri troppo stretto: la curva si chiude e devi aspettare.</div></div><span class="perde mn">+0,24</span></div>
+      <div class="curva"><span class="nC">C11</span><div><b>Parabolica</b><div class="small muted">Freni 8 m prima del coach e ti porti dietro il freno fino al punto di corda.</div></div><span class="perde mn">+0,19</span></div>
+      <div class="curva"><span class="nC">C1</span><div><b>Prima variante</b><div class="small muted">Stacco come il coach (compito 1 ✓) ma scali una marcia di troppo: ruota posteriore bloccata due volte.</div></div><span class="perde mn">+0,11</span></div>
+      <svg viewBox="0 0 320 90" aria-label="Velocità all'Ascari: pilota contro coach">
+        <path d="M0 15 C60 15 80 60 130 64 C170 67 200 40 320 20" fill="none" stroke="var(--ref)" stroke-width="2"/>
+        <path d="M0 15 C55 15 85 66 140 70 C185 73 215 46 320 26" fill="none" stroke="var(--pil)" stroke-width="2"/>
+        <text x="4" y="86" fill="var(--mu2)" font-size="10">Velocità all'Ascari · viola tu · grigio coach</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>Chiedi al Coach AI</h3>
+      <div class="chat" style="margin-top:10px">
+        <div class="msg io">Perché perdo tempo all'Ascari se freno come Rocco?</div>
+        <div class="msg ai">Freni nello stesso punto, ma rilasci il freno 0,2 s prima e giri lo sterzo di 6° in più all'ingresso. L'auto stringe troppo e a metà curva devi raddrizzare: per questo riapri il gas 15 m dopo.<br><br>Prova a portare un filo di freno fino al primo cordolo e a girare meno all'inizio.<span class="fonte">Dati: ven 11, giri 6, 9 e 12 contro il riferimento di Rocco · tracce di freno e sterzo</span></div>
+        <div class="msg io">E l'assetto? Devo cambiare qualcosa?</div>
+        <div class="msg ai">Dai dati la differenza viene dalla guida, non dall'assetto: Rocco usa lo stesso assetto e fa 4 km/h in più. Sull'assetto decide il tuo coach: vuoi che gli mandi la domanda in chat?<span class="fonte">Il Coach AI non propone modifiche di assetto: è una scelta del coach</span></div>
+      </div>
+      <div class="sugg" style="margin:12px 0 4px"><span>Dove perdo di più?</span><span>Come è andata la costanza?</span><span>Prepara il giro di stasera</span></div>
+      <div class="inp"><input placeholder="Scrivi una domanda sulle tue sessioni…" aria-label="Domanda"><button class="b">Invia</button></div>
+      <p class="small muted" style="margin:8px 0 0">Risponde solo con i tuoi dati di telemetria. Se non lo sa lo dice, e propone di chiedere al coach.</p>
+    </div>
+
+    <div class="card" style="display:grid;gap:12px;align-content:start">
+      <div class="es">
+        <div class="eyebrow" style="color:var(--pil)">Esercizio per la prossima uscita</div>
+        <h3 style="margin:6px 0 4px">Ascari: 10 giri "gas prima"</h3>
+        <ol class="small"><li>Entra 1 m più largo del solito.</li><li>Gas al 50% al punto di corda, pieno sul cordolo esterno.</li><li>Ignora il tempo sul giro: guarda solo il mini-settore dell'Ascari.</li></ol>
+        <p class="small muted" style="margin:8px 0 0">Il Coach AI ti dirà alla fine quanti dei 10 giri sono andati bene.</p>
+      </div>
+      <div class="card" style="background:var(--bg3)">
+        <h3>Report per Rocco</h3>
+        <p class="small muted" style="margin:6px 0 10px">Domenica sera il Coach AI prepara un riassunto della settimana per il tuo coach: lunedì partite subito da lì, senza perdere 20 minuti a raccontare.</p>
+        <button class="b ghost">Vedi l'anteprima del report</button>
+      </div>
+      <div class="nota">Il Coach AI <b>non sostituisce</b> il tuo coach: analizza i dati e ti aiuta ad allenarti. Le decisioni su guida, assetto e obiettivi restano del coach.</div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ════════════ 3. VISTA DEL COACH ════════════ -->
+<section class="sec" id="coach"><div class="w">
+  <div class="head">
+    <span class="eyebrow">Area coach · Allievi · Luca Rossi</span>
+    <h1>La settimana di Luca, in 30 secondi</h1>
+    <p>Il report che il coach trova prima della sessione. Il coach può correggere un suggerimento del Coach AI: da quel momento l'AI segue la sua indicazione.</p>
+  </div>
+  <div class="grid g3">
+    <div class="card"><div class="eyebrow">Allenamento</div><div class="big" style="font-size:28px;margin:6px 0">3 sessioni · 54 giri</div><div class="small muted">2 ore e 40 minuti in pista da lunedì</div></div>
+    <div class="card"><div class="eyebrow">Miglior giro</div><div class="big mn" style="font-size:28px;margin:6px 0">1:47.412</div><div class="small muted">−1,23 s da lunedì · corretto per le condizioni: −0,61 s</div></div>
+    <div class="card"><div class="eyebrow">Compiti</div><div class="big" style="font-size:28px;margin:6px 0">1 fatto · 2 in corso</div><div class="small muted">Frenata alla Prima variante: fatto</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Da guardare insieme lunedì</h3>
+      <ul class="small">
+        <li><b>Ascari (+0,24 s):</b> entra troppo stretto, gas 15 m dopo. Ha fatto l'esercizio "gas prima": 4 giri buoni su 10.</li>
+        <li><b>Parabolica (+0,19 s):</b> si porta dietro il freno fino alla corda.</li>
+        <li><b>Prima variante:</b> stacco corretto, ma scala una marcia di troppo (2 bloccaggi).</li>
+        <li>Ha chiesto se cambiare l'assetto: il Coach AI gli ha detto di chiederlo a te.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Suggerimenti del Coach AI</h3>
+      <div class="curva"><span class="nC">C8</span><div class="small">"Portare un filo di freno fino al primo cordolo"</div><span class="small" style="color:var(--ok)">✓ ok</span></div>
+      <div class="curva"><span class="nC">C1</span><div class="small">"Scalare in seconda invece che in prima"<div class="small" style="color:var(--warn);margin-top:4px">Corretto da Rocco: "resta in prima, lavora sul rilascio del freno"</div></div><span class="small" style="color:var(--warn)">✎</span></div>
+      <p class="small muted" style="margin-top:10px">Con l'Ultra il coach vede tutto quello che l'AI ha detto all'allievo.</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- ════════════ COME FUNZIONA ════════════ -->
+<section class="sec doc" id="regole"><div class="w" style="max-width:820px">
+  <div class="head"><span class="eyebrow">Proposta</span><h1>Come funziona e cosa decidere</h1></div>
+
+  <h2>1 · Indice della pista</h2>
+  <ul>
+    <li><b>Dati:</b> li abbiamo già. Ogni giro salva pista, aria, umidità, vento, cielo, gommatura e asfalto.</li>
+    <li><b>Calcolo, prima versione:</b> regole fisse e trasparenti. La pista calda toglie aderenza, l'aria calda e umida toglie potenza e carico, la gommatura aggiunge aderenza, il vento conta in base ai rettilinei. Il risultato è una stima in secondi al giro rispetto a condizioni ideali.</li>
+    <li><b>Seconda versione:</b> quando ci sono abbastanza sessioni della stessa auto e pista, il server impara dai giri veri di tutti i piloti CORDA quanto pesa ogni condizione. I dati restano anonimi.</li>
+    <li><b>Percentuale:</b> 100% la pista più veloce dell'elenco, 0% la più lenta, le altre in proporzione ai secondi. Lampo verde FASTER sulla migliore, SLOWER sulla peggiore. Con una sessione sola si mostrano solo i secondi stimati.</li>
+    <li>Dove: in tutti i piani, perché fa venire voglia di usare la telemetria. Gestione: 0 minuti.</li>
+  </ul>
+
+  <h2>2 · Coach AI</h2>
+  <ul>
+    <li><b>Quando lavora:</b> ogni volta che arriva una sessione dall'app fa il debrief, l'avanzamento dei compiti e un esercizio. La domenica sera prepara il report per il coach. Le domande in chat ricevono risposta in pochi secondi.</li>
+    <li><b>Su cosa ragiona:</b> solo sui numeri che CORDA calcola già (curve, punti di frenata, velocità minime, gas, tempi corretti per le condizioni, compiti del coach). Non inventa: ogni risposta dice da quali giri arriva.</li>
+    <li><b>Regole fisse:</b>
+      <ul>
+        <li>non contraddice il coach;</li>
+        <li>non propone modifiche di assetto;</li>
+        <li>non parla di soldi, prezzi o altri coach;</li>
+        <li>se non è sicuro, lo dice e propone di chiedere al coach.</li>
+      </ul></li>
+    <li><b>Il coach ha l'ultima parola:</b> vede tutto quello che l'AI dice al suo allievo e può correggerlo.</li>
+    <li><b>Tecnologia:</b> un modello Claude chiamato dal server. Nessuna chiave nel browser, come per Stripe. Limite di domande al giorno per persona, così il costo resta sotto controllo.</li>
+    <li><b>Privacy:</b> all'AI vanno solo dati di guida e il nome, mai email o dati di pagamento. Va aggiornata l'informativa privacy.</li>
+  </ul>
+
+  <h2>Da decidere</h2>
+  <table>
+    <tr><th>Domanda</th><th>Proposta</th></tr>
+    <tr><td><b>Chi paga il Coach AI?</b> Oggi l'Ultra (49 €) è un piano dei <b>coach</b>, mentre il pilota paga la telemetria 6,90 €.</td><td>A) Il coach con l'Ultra lo regala ai suoi allievi: è un motivo in più per comprare l'Ultra. B) Il pilota aggiunge "Telemetria + Coach AI" a un prezzo più alto. Consiglio la A per partire.</td></tr>
+    <tr><td><b>Quante domande al giorno?</b></td><td>20 al giorno per pilota. Debrief e report automatici non contano.</td></tr>
+    <tr><td><b>Lingue</b></td><td>Risponde nella lingua del pilota: italiano, inglese, spagnolo o francese.</td></tr>
+    <tr><td><b>Costo dell'AI</b></td><td>Da misurare con una prova su sessioni vere prima di fissare il prezzo.</td></tr>
+  </table>
+
+  <h2>Ordine di lavoro proposto</h2>
+  <ol>
+    <li><b>Indice della pista:</b> regole fisse, FASTER/SLOWER, tempo corretto. È il più semplice e serve anche all'AI.</li>
+    <li><b>Compiti del coach</b> collegati alla telemetria, con l'avanzamento misurato in automatico.</li>
+    <li><b>Debrief automatico</b> dopo ogni sessione.</li>
+    <li>Chat, esercizi e report per il coach.</li>
+    <li>Indice che impara dai dati di tutti i piloti CORDA.</li>
+  </ol>
+  <p><b>Tempo di gestione per il titolare: 0 minuti a settimana.</b> Arriva un allarme solo se l'AI smette di rispondere.</p>
+</div></section>
+
+<footer><div class="w">Mockup CORDA Racing Academy · dati di esempio inventati · 16/12/2026</div></footer>
+
+<script>
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+  window.scrollTo(0,0);
+});
+</script>
+</body>
+</html>
