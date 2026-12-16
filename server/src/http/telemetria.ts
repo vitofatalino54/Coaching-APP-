@@ -18,6 +18,7 @@
    Chi vede una sessione: chi l'ha registrata, il suo coach (allievo con ore
    o sessioni recenti) e, per il giro di riferimento, gli allievi del coach
    che l'ha registrata. */
+import { indiceSessioni } from "../telemetria/indice.js";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { gunzipSync } from "node:zlib";
@@ -401,7 +402,8 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
         order by x.creata_il desc limit 1)) as settori,
       (select count(*)::int from tele_giro g where g.sessione_id = s.id) as giri,
       (select g.condizioni from tele_giro g where g.sessione_id = s.id order by (g.tipo = 'valido') desc, g.numero limit 1) as condizioni,
-      (select min(tempo_ms) from tele_giro g where g.sessione_id = s.id and g.tipo = 'valido') as migliore_ms
+      (select min(tempo_ms) from tele_giro g where g.sessione_id = s.id and g.tipo = 'valido') as migliore_ms,
+      (select g.condizioni from tele_giro g where g.sessione_id = s.id and g.tipo = 'valido' order by g.tempo_ms, g.numero limit 1) as condizioni_migliore
     from tele_sessione s`;
 
   app.get("/api/tele/sessioni", async (req) => {
@@ -411,7 +413,11 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
     if (!(await puoVedere(db, u.id, chi, a.adesso()))) throw err.vietato("Non puoi vedere la telemetria di questa persona.");
     const r = await db.query(`${sintesi} where s.utente_id = $1 and s.stato = 'pronta' and s.eliminata_il is null
       order by coalesce(s.iniziata_il, s.creata_il) desc limit 200`, [chi]);
-    return { sessioni: r.rows.map((x) => ({ ...x, migliore: x.migliore_ms == null ? null : x.migliore_ms / 1000 })) };
+    // indice della pista: le condizioni del giro migliore, confrontate tra
+    // sessioni con la stessa pista e la stessa auto (telemetria/indice.ts)
+    const righe = r.rows.map(({ condizioni_migliore, ...x }) => ({ ...x, migliore: x.migliore_ms == null ? null : x.migliore_ms / 1000, cond_indice: condizioni_migliore ?? x.condizioni }));
+    return { sessioni: indiceSessioni(righe.map((x) => ({ ...x, condizioni: x.cond_indice })))
+      .map(({ cond_indice, ...x }, i) => ({ ...x, condizioni: righe[i]!.condizioni })) };
   });
 
   app.get("/api/tele/sessioni/:id", async (req) => {
@@ -423,6 +429,7 @@ export function registraTelemetria(app: FastifyInstance, a: Aiuti) {
     const g = await db.query("select * from tele_giro where sessione_id = $1 order by numero", [id]);
     const giri = [];
     for (const r of g.rows) giri.push(giroPubblico(r, r.pronto ? await arch.urlScaricamento({ chiave: r.chiave, nomeFile: `giro-${r.numero}.json.gz` }) : undefined));
+    delete x.condizioni_migliore;
     return { sessione: { ...x, nome, mia: x.utente_id === u.id, migliore: x.migliore_ms == null ? null : x.migliore_ms / 1000 }, giri };
   });
 

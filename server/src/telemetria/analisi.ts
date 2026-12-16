@@ -45,7 +45,8 @@ const SUPERFICIE_FUORI = 0; // irsdk_TrkLoc: -1 non in pista, 0 fuori pista, 1 b
 export function gommatura(s: string): string {
   const t = s.toLowerCase();
   if (t.includes("carry")) return "Come la sessione prima";
-  if (t.includes("maximum") || t.includes("high")) return "Alta";
+  if (t.includes("maximum")) return "Massima";
+  if (t.includes("high")) return "Alta";
   if (t.includes("moderate")) return "Media";
   if (t.includes("light") || t.includes("slight") || t.includes("low")) return "Bassa";
   if (t.includes("clean") || t.includes("no rubber")) return "Pista pulita";

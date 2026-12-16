@@ -124,6 +124,9 @@ describe("invio delle sessioni", () => {
     const l = await s.P("GET", "/api/tele/sessioni");
     expect(l.body.sessioni).toHaveLength(1);
     expect(l.body.sessioni[0]).toMatchObject({ pista: "Mount Panorama Circuit", giri: 3, migliore: 123.456, gommatura: "Alta", condizioni: cond });
+    // una sola sessione su questa pista e auto: indice calcolato ma senza percentuale
+    expect(l.body.sessioni[0].indice).toMatchObject({ percentuale: null, confrontate: 1, secondi: 0 });
+    expect(l.body.sessioni[0].condizioni_migliore).toBeUndefined();
     const d = await s.P("GET", `/api/tele/sessioni/${r.body.id}`);
     expect(d.body.giri.map((g: any) => [g.numero, g.tipo, g.tempo])).toEqual([[1, "uscita", null], [2, "valido", 123.456], [3, "nonvalido", 124.1]]);
     expect(d.body.giri[1].condizioni).toEqual(cond);

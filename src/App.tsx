@@ -1822,6 +1822,22 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .teleTipo{font-style:normal;font-size:11.5px;font-weight:700;letter-spacing:.02em;padding:3px 8px;border-radius:3px;border:1px solid var(--bordoForte);color:var(--bianco);white-space:nowrap}
 .teleTipo[data-tipo="Gara"]{border-color:var(--distr);color:var(--distr2)}
 .teleTipo[data-tipo="Qualifica"]{border-color:var(--viola);color:var(--viola)}
+.teleSess{flex-wrap:wrap}
+.teleSess > .teleSessIx{flex:1 1 100%;padding-top:10px}
+.teleIx{display:flex;flex-direction:column;gap:6px;max-width:520px;font-size:12.5px;line-height:1.4}
+.teleIxNota{color:var(--grigio2);font-size:12.5px}
+.teleIxTesta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.teleIxPct{margin-left:auto;font-size:15px}
+.teleIxBadge{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;padding:3px 7px;border-radius:3px;white-space:nowrap}
+.teleIxBadge[data-v="1"]{color:var(--verde);background:var(--verdeSoft);border:1px solid var(--verde)}
+.teleIxBadge[data-v="0"]{color:var(--grigio2);border:1px solid var(--bordoForte)}
+.teleIxBarra{display:block;height:6px;border-radius:3px;background:var(--bordo);overflow:hidden}
+.teleIxBarra i{display:block;height:100%;border-radius:3px;background:var(--grigio2)}
+.teleIxBarra i[data-v="2"]{background:var(--verde)}
+.teleIxBarra i[data-v="1"]{background:#C9A94C}
+.teleIx[data-esteso="1"]{max-width:none;font-size:13.5px}
+.tele-voce{padding-top:8px;padding-bottom:8px;justify-content:space-between;gap:12px}
+@media (max-width:700px){.teleIx{max-width:none}.teleSess > .teleSessIx{order:4}}
 @media (max-width:700px){.teleSess{flex-wrap:wrap}.teleSess .teleSessCond{order:3;flex:1 1 100%;padding:6px 0 0}}
 .teleScelta{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
 .teleScelta > span{font-size:12.5px}
@@ -7427,6 +7443,57 @@ const condBreve = (c) => !c ? [] : [`${t("Aria")} ${num1(c.aria)} °C`, `${t("Pi
 const daDove = (g) => PUNTI_VENTO[Math.round((((g % 360) + 360) % 360) / 45) % 8];
 const dataOra = (iso) => iso ? new Date(iso).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 const num1 = (x) => (Math.round(x * 10) / 10).toLocaleString(locale());
+const sec2 = (x) => x.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* ── Indice della pista ─────────────────────────────────────────────
+   Calcolato dal server (server/src/telemetria/indice.ts): confronta le
+   sessioni asciutte con la stessa pista e la stessa auto. 100% = la pista
+   più veloce, 0% = la più lenta. Il front-end mostra soltanto. */
+function IndicePista({ ix, esteso = false }) {
+  if (!ix) return null;
+  if (ix.escluso) return <span className="teleIx teleIxNota">{ix.escluso === "bagnata" ? t("Pista bagnata: fuori dal confronto") : t("Condizioni non registrate: fuori dal confronto")}</span>;
+  if (ix.percentuale == null) return esteso ? <span className="teleIx teleIxNota">{t("Indice della pista: serve un'altra sessione con la stessa pista e la stessa auto per confrontare le condizioni.")}</span> : null;
+  const p = ix.percentuale;
+  return (
+    <span className="teleIx" data-esteso={esteso ? "1" : "0"}>
+      <span className="teleIxTesta">
+        <span className="nn">{t("Condizioni pista")}</span>
+        {ix.piu_veloce ? <i className="teleIxBadge" data-v="1">⚡ {t("PIÙ VELOCE")}</i> : ix.piu_lenta ? <i className="teleIxBadge" data-v="0">{t("PIÙ LENTA")}</i> : null}
+        <b className="mn teleIxPct">{p}%</b>
+      </span>
+      <span className="teleIxBarra" role="img" aria-label={t("Condizioni pista {0}% (100% = la più veloce)", p)}><i style={{ width: `${Math.max(p, 2)}%` }} data-v={p >= 67 ? "2" : p >= 34 ? "1" : "0"} /></span>
+      <span className="nn teleIxRiga">{ix.piu_veloce
+        ? t("La pista più veloce di {0} sessioni su questa pista con questa auto", ix.confrontate)
+        : t("+{0} s al giro per le condizioni · tempo corretto {1}", sec2(ix.secondi), fmtGiro(ix.corretto))}</span>
+    </span>
+  );
+}
+
+function PerchePista({ ix, c }) {
+  if (!ix || ix.escluso || ix.percentuale == null || ix.piu_veloce) return null;
+  const voci = [
+    [t("Gommatura"), ix.voci.gommatura, ix.gommatura_nota ? "" : t("non indicata: contata come media")],
+    [t("Temperatura pista"), ix.voci.pista, ""],
+    [t("Temperatura aria"), ix.voci.aria, ""],
+    [t("Umidità"), ix.voci.umidita, ""],
+  ];
+  return (
+    <div className="tele-perche">
+      <p className="nota" style={{ margin: "14px 0 6px" }}><b>{t("Perché")}</b> · {t("secondi al giro rispetto alla sessione con la pista più veloce")}</p>
+      {voci.map(([n, v, nota]) => (
+        <div className="riga tele-voce" key={n}>
+          <span>{n}{nota && <span className="nn"> · {nota}</span>}</span>
+          <span className={"mn " + (v > 0.004 ? "teleNo" : v < -0.004 ? "teleBest" : "nn")}>{Math.abs(v) < 0.005 ? "=" : (v > 0 ? "+" : "−") + sec2(Math.abs(v)) + " s"}</span>
+        </div>
+      ))}
+      <div className="riga tele-voce">
+        <span>{t("Vento")}{c ? <span className="nn"> · {Math.round(c.ventoKmh)} km/h {t("da {0}", daDove(c.ventoDa))}</span> : null}</span>
+        <span className="nn">{t("non conta")}</span>
+      </div>
+      <p className="nota" style={{ marginBottom: 0 }}>{t("Pista più pulita, più fresca e meno umida = giro più veloce. Le stime sono indicative: servono a confrontare le sessioni, non a prevedere il tempo esatto.")}</p>
+    </div>
+  );
+}
 
 /* ── Benvenuto in accesso anticipato ───────────────────────────────
    Una volta sola per account e area (ricordato nel browser): spiega cosa si
@@ -8656,7 +8723,7 @@ function AnalisiGiri({ s, giri }) {
   );
 }
 
-function DettaglioSessione({ id, indietro }) {
+function DettaglioSessione({ id, indietro, indice = null }) {
   const [d, setD] = useState(anyOf(null));
   const [errore, setErrore] = useState(anyOf(null));
   useEffect(() => { api("GET", `/api/tele/sessioni/${id}`).then(setD).catch(setErrore); }, [id]);
@@ -8689,6 +8756,8 @@ function DettaglioSessione({ id, indietro }) {
                 <div><small>{t("Meteo")}</small><b>{tr(c.cielo)}</b><small>{tr(c.asfalto)}</small></div>
               </div>
             )}
+            {indice && <div style={{ marginTop: 14 }}><IndicePista ix={indice} esteso /></div>}
+            <PerchePista ix={indice} c={c} />
           </div>
           <AnalisiGiri key={s.id} s={s} giri={giri} />
           <div className="stit"><span>{t("Giri")}</span><span>{tr(giri.length)}</span></div>
@@ -8899,7 +8968,7 @@ function Telemetria({ perCoach = false, allievi = anyOf([]) }) {
   return (
     <div className={"w colonna" + (live || aperta ? " teleLargo" : "")}>
       <div className="paginaTesta"><h1 className="paginaTitolo">{t("Telemetria")}</h1><span className="paginaConta">{perCoach ? t("Le sessioni dei tuoi allievi, giro per giro") : t("Le tue sessioni di iRacing, giro per giro")}</span></div>
-      {live ? <TelemetriaLive utente={live.utente_id} nome={live.mia ? "" : live.nome} indietro={() => setLive(null)} /> : aperta ? <DettaglioSessione id={aperta} indietro={(ricarica) => { setAperta(""); if (ricarica) carica(); }} /> : (
+      {live ? <TelemetriaLive utente={live.utente_id} nome={live.mia ? "" : live.nome} indietro={() => setLive(null)} /> : aperta ? <DettaglioSessione id={aperta} indice={sessioni?.find((x) => x.id === aperta)?.indice || null} indietro={(ricarica) => { setAperta(""); if (ricarica) carica(); }} /> : (
         <>
           {perCoach && allievi.length > 0 && (
             <div className="filtriNote" style={{ marginBottom: 14 }}>
@@ -8929,6 +8998,7 @@ function Telemetria({ perCoach = false, allievi = anyOf([]) }) {
                   <span className="nn">{condBreve(s.condizioni).join(" · ")}</span>
                 </span>
                 <span className="teleSessDx"><b className="mn">{fmtGiro(s.migliore)}</b><span className="nn">{t("{0} giri", s.giri)}</span></span>
+              {s.indice && (s.indice.escluso || s.indice.percentuale != null) && <span className="teleSessIx"><IndicePista ix={s.indice} /></span>}
               </button>
             ))}
           </div>
