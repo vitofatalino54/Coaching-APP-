@@ -2014,4 +2014,11 @@ export const ES: Record<string, string> = {
   "Vai alla tua area": "Ir a tu área",
   "Disponibile al lancio": "Disponible en el lanzamiento",
   "Siamo in accesso anticipato: l'abbonamento si apre insieme alle prenotazioni. Ti avvisiamo noi via email il giorno dell'apertura.": "Estamos en acceso anticipado: la suscripción se abre junto con las reservas. Te avisamos por email el día de la apertura.",
+  "Promemoria via email": "Recordatorios por email",
+  "Vuoi smettere di ricevere i promemoria di CORDA (profilo da completare, ore da usare, consigli)? Le email importanti su sessioni, pagamenti e sicurezza continueranno ad arrivare.": "¿Quieres dejar de recibir los recordatorios de CORDA (perfil por completar, horas por usar, consejos)? Los emails importantes sobre sesiones, pagos y seguridad seguirán llegando.",
+  "Fatto: non ti mandiamo più promemoria. Le email su sessioni, pagamenti e sicurezza continuano ad arrivare.": "Hecho: ya no te enviamos recordatorios. Los emails sobre sesiones, pagos y seguridad siguen llegando.",
+  "Promemoria riattivati.": "Recordatorios reactivados.",
+  "Non mandarmi più promemoria": "No enviarme más recordatorios",
+  "Riattiva i promemoria": "Reactivar los recordatorios",
+  "Vai al sito": "Ir al sitio",
 };

@@ -25,6 +25,7 @@ import { registraTelemetria } from "./telemetria.js";
 import { chiudiPerEliminazione } from "../domain/abbonamento.js";
 import { avvisaAdminRegistrazione } from "../jobs/comunicazioni.js";
 import { controllaEliminabile, eliminaAccount, ostacoli, type Esito } from "../domain/eliminazione.js";
+import { impagina, EMAIL_INFO } from "../email/modello.js";
 
 declare module "fastify" {
   interface FastifyRequest { utente?: Utente; token?: string }
@@ -793,11 +794,13 @@ export async function creaApp(d: Dipendenze) {
     if (d.archivio) for (const k of e.file) await d.archivio.elimina(k).catch(() => {});
     if (e.email && d.invia) {
       const it = e.lingua === "it";
-      await d.invia({ a: e.email,
-        oggetto: it ? "Il tuo account CORDA è stato eliminato" : "Your CORDA account has been deleted",
-        testo: it
-          ? `Ciao ${e.nome},\n\nil tuo account CORDA Racing Academy è stato eliminato e i tuoi dati personali sono stati cancellati. Conserviamo solo, in forma anonima, i dati di pagamento che la legge ci chiede di tenere per la contabilità.\n\nSe non sei stato tu, scrivi subito a info@cordaracingacademy.com.\n\n— CORDA Racing Academy`
-          : `Hi ${e.nome},\n\nyour CORDA Racing Academy account has been deleted and your personal data erased. We only keep, anonymised, the payment records the law requires for accounting.\n\nIf this wasn't you, write to info@cordaracingacademy.com right away.\n\n— CORDA Racing Academy` })
+      await d.invia({ a: e.email, ...impagina(it
+        ? { genere: "servizio", oggetto: "Il tuo account CORDA è stato eliminato", etichetta: "Il tuo account", titolo: "Account eliminato", saluto: `Ciao ${e.nome},`,
+            paragrafi: ["il tuo account CORDA Racing Academy è stato eliminato e i tuoi dati personali sono stati cancellati. Conserviamo solo, in forma anonima, i dati di pagamento che la legge ci chiede di tenere per la contabilità.",
+              `Se non sei stato tu, scrivi subito a ${EMAIL_INFO}.`] }
+        : { genere: "servizio", oggetto: "Your CORDA account has been deleted", etichetta: "Your account", titolo: "Account deleted", saluto: `Hi ${e.nome},`,
+            paragrafi: ["your CORDA Racing Academy account has been deleted and your personal data erased. We only keep, anonymised, the payment records the law requires for accounting.",
+              `If this wasn't you, write to ${EMAIL_INFO} right away.`] }, e.lingua, d.cfg.APP_URL) })
         .catch((x: Error) => app.log.error({ err: { message: x.message } }, "email eliminazione"));
     }
   };
@@ -855,6 +858,18 @@ export async function creaApp(d: Dipendenze) {
        on conflict (email) do update set lingua = excluded.lingua, coach_id = coalesce(excluded.coach_id, lista_attesa.coach_id)`,
       [b.email, b.lingua, coach]);
     return { ok: true, messaggio: "Fatto: ti scriviamo appena si può prenotare." };
+  });
+
+  /* Promemoria via email (inviti): si spengono o si riaccendono dal link in
+     fondo all'email, senza accedere. Il token vale solo per questo. Le email
+     di servizio (pagamenti, sicurezza, sessioni) arrivano comunque. */
+  app.post("/api/promemoria", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
+    const b = leggi(z.object({ token: z.string().regex(/^[0-9a-f]{32,80}$/), attivi: z.boolean() }), req.body);
+    const r = await d.db.query(
+      "update utente set inviti_spenti = $2 where token_promemoria = $1 and eliminato_il is null returning inviti_spenti",
+      [b.token, !b.attivi]);
+    if (!r.rowCount) throw err.nonTrovato("Il link");
+    return { attivi: !r.rows[0].inviti_spenti };
   });
 
   app.get("/api/salute", async () => {

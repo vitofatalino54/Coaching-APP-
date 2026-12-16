@@ -19,6 +19,7 @@ Ultimo aggiornamento: 9 dicembre 2026
 | Riepilogo settimanale | Email il lunedì mattina agli indirizzi di `ADMIN_EMAILS`: coach e piloti nuovi, profili completi, lista d'attesa, sessioni, contestazioni e segnalazioni aperte, lavori in errore | `server/src/jobs/comunicazioni.ts` |
 | Accesso anticipato | `ACCESSO_ANTICIPATO=true`: coach registrati con nome, email e password; acquisti chiusi; lista d'attesa per i piloti | `render.yaml`, `server/src/http/app.ts` |
 | Avviso nuove registrazioni | Email agli amministratori a ogni nuovo pilota o coach, con i totali del momento. Si spegne con `AVVISO_REGISTRAZIONI=false` (quando gli iscritti diventano tanti basta il riepilogo del lunedì) | `server/src/jobs/comunicazioni.ts` |
+| Email automatiche | 15 email (approvate il 16/12/2026) messe in coda dal lavoro `automatiche` ogni 15 minuti: vedi la sezione qui sotto | `server/src/jobs/automatiche.ts` |
 | Email di lancio | Quando `ACCESSO_ANTICIPATO` passa a `false`: un'email sola a chi è in lista d'attesa e ai coach l'invito a dare i dati fiscali e fare la verifica Stripe | `server/src/jobs/comunicazioni.ts` |
 
 ## Da fare, in ordine
@@ -52,6 +53,19 @@ Ultimo aggiornamento: 9 dicembre 2026
 - Finché `ACCESSO_ANTICIPATO` è `true` su Render: niente acquisto di ore, niente verifica Stripe dei coach, niente abbonamento alla telemetria (il server rifiuta, il sito mostra «Disponibile al lancio»).
 - La vetrina mostra solo coach con presentazione, lingue e almeno un pacchetto di ore.
 - Al lancio basta mettere `ACCESSO_ANTICIPATO` su `false`: tutto si sblocca da solo e parte l'email a chi era in lista d'attesa. 0 minuti a settimana.
+
+## Email automatiche (16/12/2026)
+
+Tutte le email hanno lo stesso modello grafico (`server/src/email/modello.ts`): logo CORDA, titolo, un pulsante, firma «Il team di CORDA Racing Academy», piè di pagina; versione in solo testo inclusa. Le risposte arrivano a info@. Testi in `server/src/email/testi-automatici.ts`, condizioni in `server/src/jobs/automatiche.ts`.
+
+- Partono solo tra le 9 e le 20 nell'ora della persona; si fermano da sole appena la persona fa quello che chiediamo.
+- Inviti (si possono spegnere dal link in fondo all'email, pagina `?promemoria=` del sito): al massimo uno ogni 2 giorni a persona. Un invito rimasto in coda più di un giorno non parte più.
+- Email di servizio: arrivano sempre.
+- Attive già ora: **PROFILO** (pilota senza Scheda Pilota: dopo 2, 7, 14 giorni) e **PROFILO COACH** (manca presentazione, lingue o pacchetto: dopo 2, 7, 14 giorni).
+- Dal lancio (`ACCESSO_ANTICIPATO=false`): PRIMO COACH, ORE FERME, RICARICA, CI MANCHI, COLLEGA APP, AGENDA VUOTA (inviti); RECESSO, BENVENUTO TELE, CARTA, RINNOVO, PAGAMENTI, NUOVO ALLIEVO, COMPENSO (servizio).
+- **RECENSIONE non c'è ancora**: il sito non ha le recensioni dei piloti. Si aggiunge quando costruiamo le recensioni.
+- Resend gratuito manda 100 email al giorno: gli inviti ne usano al massimo 40 (il resto resta per password e sessioni), gli altri partono il giorno dopo. Con il piano a pagamento di Resend si alza la variabile `INVITI_AL_GIORNO` su Render.
+- Gestione: 0 minuti a settimana.
 
 ## Restano manuali (per scelta)
 

@@ -3395,6 +3395,35 @@ function Caricamento({ testo = "" }) {
   return <div className="w" style={{ padding: "64px 0", textAlign: "center", color: "var(--grigio2)" }} aria-busy="true">{testo || t("Caricamento…")}</div>;
 }
 
+/* Pagina aperta dal link in fondo alle email di invito (?promemoria=…):
+   spegne o riaccende i promemoria senza accedere. Le email di servizio
+   (sessioni, pagamenti, sicurezza) arrivano comunque. */
+function GestionePromemoria({ token, fatto }) {
+  const [attivi, setAttivi] = useState(anyOf(null));
+  const [errore, setErrore] = useState(anyOf(null));
+  const [invio, setInvio] = useState(false);
+  const cambia = async (v) => {
+    setErrore(null); setInvio(true);
+    try { const r = await api("POST", "/api/promemoria", { corpo: { token, attivi: v } }); setAttivi(r.attivi); }
+    catch (e) { setErrore(e); } finally { setInvio(false); }
+  };
+  return (
+    <div className="auth">
+      <div className="authbox">
+        <h2 style={{ fontSize: 28 }}>{t("Promemoria via email")}</h2>
+        {attivi === null && <p className="nota">{t("Vuoi smettere di ricevere i promemoria di CORDA (profilo da completare, ore da usare, consigli)? Le email importanti su sessioni, pagamenti e sicurezza continueranno ad arrivare.")}</p>}
+        {attivi === false && <div className="notaBox" role="status"><p>{t("Fatto: non ti mandiamo più promemoria. Le email su sessioni, pagamenti e sicurezza continuano ad arrivare.")}</p></div>}
+        {attivi === true && <div className="notaBox" role="status"><p>{t("Promemoria riattivati.")}</p></div>}
+        {errore && <ErroreBox e={errore} />}
+        {attivi !== false
+          ? <button className="b b-blu b-lg" style={{ width: "100%", marginTop: 8 }} disabled={invio} onClick={() => cambia(false)}>{invio ? t("Attendi…") : t("Non mandarmi più promemoria")}</button>
+          : <button className="b b-ghost b-lg" style={{ width: "100%", marginTop: 8 }} disabled={invio} onClick={() => cambia(true)}>{invio ? t("Attendi…") : t("Riattiva i promemoria")}</button>}
+        <button className="linkBtn" style={{ marginTop: 14 }} onClick={fatto}>{t("Vai al sito")}</button>
+      </div>
+    </div>
+  );
+}
+
 /* Pagina aperta dal link dell'email di recupero (?reimposta=…). */
 function ReimpostaPassword({ token, fatto }) {
   const [pw, setPw] = useState("");
@@ -11483,6 +11512,7 @@ export default function App() {
   const [erroreLive, setErroreLive] = useState(anyOf(null));
   const [esitoAcquisto, setEsitoAcquisto] = useState(anyOf(null)); // ritorno dal Checkout
   const [tokenReimposta, setTokenReimposta] = useState(""); // link dell'email di recupero
+  const [tokenPromemoria, setTokenPromemoria] = useState(""); // link "non voglio più promemoria"
   const [, setVersione] = useState(0);
   const ridisegna = () => setVersione((v) => v + 1);
 
@@ -11565,6 +11595,8 @@ export default function App() {
       if (abb) { ritornoAbb.current = abb; window.history.replaceState(null, "", window.location.pathname); }
       const reimp = q.get("reimposta");
       if (reimp) { setTokenReimposta(reimp); window.history.replaceState(null, "", window.location.pathname); setAvvio(false); return; }
+      const prom = q.get("promemoria");
+      if (prom) { setTokenPromemoria(prom); window.history.replaceState(null, "", window.location.pathname); setAvvio(false); return; }
       const ritornoStripe = q.get("stripe");
       if (ritornoStripe) window.history.replaceState(null, "", window.location.pathname);
       if (haToken()) {
@@ -11737,7 +11769,7 @@ export default function App() {
         </div>
       </header>
 
-      {beta && !docLegale && !avvio && !tokenReimposta && (
+      {beta && !docLegale && !avvio && !tokenReimposta && !tokenPromemoria && (
         <BannerAnticipato coach={pagina === "candidatura" || (pagina === "app" && ruolo === "coach")} email={utente?.email || ""} />
       )}
       {erroreLive && (
@@ -11752,24 +11784,25 @@ export default function App() {
       {/* il resto resta montato (moduli compilati compresi) mentre si leggono i testi legali */}
       <div style={docLegale ? { display: "none" } : undefined}>
       {avvio && <Caricamento />}
+      {!avvio && tokenPromemoria && <GestionePromemoria token={tokenPromemoria} fatto={() => setTokenPromemoria("")} />}
       {!avvio && tokenReimposta && <ReimpostaPassword token={tokenReimposta} fatto={() => { setTokenReimposta(""); vaiLogin("pilota"); }} />}
-      {!avvio && !tokenReimposta && esitoAcquisto && (
+      {!avvio && !tokenReimposta && !tokenPromemoria && esitoAcquisto && (
         <EsitoAcquisto esito={esitoAcquisto} loggato={!!utente}
                        chiudi={() => { setEsitoAcquisto(null); if (utente) { setTab("percorso"); caricaPilota().catch(setErroreLive); } else vaiLogin("pilota"); }} />
       )}
-      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "home" && <Home vaiLogin={vaiLogin} vaiCandidatura={vaiCandidatura} vaiVetrina={vaiVetrina} />}
-      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "coach" && <VetrinaCoach vaiRegistrazione={() => vaiLogin("pilota", true)} vaiCandidatura={vaiCandidatura} />}
-      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "login" && <Login key={loginNuovo ? "nuovo" : "accedi"} nuovoIniziale={loginNuovo} ruolo={ruolo} setRuolo={setRuolo} entra={entra}
+      {!avvio && !tokenReimposta && !tokenPromemoria && !esitoAcquisto && pagina === "home" && <Home vaiLogin={vaiLogin} vaiCandidatura={vaiCandidatura} vaiVetrina={vaiVetrina} />}
+      {!avvio && !tokenReimposta && !tokenPromemoria && !esitoAcquisto && pagina === "coach" && <VetrinaCoach vaiRegistrazione={() => vaiLogin("pilota", true)} vaiCandidatura={vaiCandidatura} />}
+      {!avvio && !tokenReimposta && !tokenPromemoria && !esitoAcquisto && pagina === "login" && <Login key={loginNuovo ? "nuovo" : "accedi"} nuovoIniziale={loginNuovo} ruolo={ruolo} setRuolo={setRuolo} entra={entra}
                                      accedi={accedi} registraPilota={registraPilota} vaiCandidatura={vaiCandidatura} />}
-      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "candidatura" && <Candidatura chiudi={esci} vaiLoginCoach={() => (modoLive && utente ? avviaSessione(utente, "coach") : vaiLogin("coach"))} registraCoach={registraCoach} />}
+      {!avvio && !tokenReimposta && !tokenPromemoria && !esitoAcquisto && pagina === "candidatura" && <Candidatura chiudi={esci} vaiLoginCoach={() => (modoLive && utente ? avviaSessione(utente, "coach") : vaiLogin("coach"))} registraCoach={registraCoach} />}
 
-      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "app" && caricando && <Caricamento />}
-      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "app" && !caricando && mostraBenvenuto && (
+      {!avvio && !tokenReimposta && !tokenPromemoria && !esitoAcquisto && pagina === "app" && caricando && <Caricamento />}
+      {!avvio && !tokenReimposta && !tokenPromemoria && !esitoAcquisto && pagina === "app" && !caricando && mostraBenvenuto && (
         <BenvenutoAnticipato ruolo={ruolo} nome={utente.nome} email={utente.email}
           vai={(dove) => { if (ruolo === "coach") setTabCoach(dove); else { setTab(dove); setCoach(null); } }}
           chiudi={() => { try { localStorage.setItem(chiaveBenvenuto(utente.id, ruolo), "1"); } catch {} setBenvenutoChiuso((n) => n + 1); }} />
       )}
-      {!avvio && !tokenReimposta && !esitoAcquisto && pagina === "app" && !caricando && !mostraBenvenuto && (
+      {!avvio && !tokenReimposta && !tokenPromemoria && !esitoAcquisto && pagina === "app" && !caricando && !mostraBenvenuto && (
         <>
           <div className="appbar">
             <div className="w appbarin">

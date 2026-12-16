@@ -6,14 +6,18 @@
 import type { Db } from "../db.js";
 import type { Inviatore } from "../email/invio.js";
 import { conTraccia } from "./lavori.js";
+import { impagina } from "../email/modello.js";
 
-const firma = "\n\n— CORDA Racing Academy";
 
-export const emailLancio = (lingua: string, appUrl: string) => lingua !== "it" // es e fr ricevono l'inglese
-  ? { oggetto: "CORDA Racing Academy is open: you can book your coach",
-      testo: `Hi,\n\nyou asked to be told when bookings open: they are open now. Pick your coach, buy a pack of hours and book your first session:\n${appUrl}\n\nYou got this email because you joined the waiting list. We won't write again about it.${firma}` }
-  : { oggetto: "CORDA Racing Academy è aperta: puoi prenotare il tuo coach",
-      testo: `Ciao,\n\nci avevi chiesto di avvisarti quando aprivano le prenotazioni: ora sono aperte. Scegli il coach, compra un pacchetto di ore e prenota la prima sessione:\n${appUrl}\n\nHai ricevuto questa email perché ti eri iscritto alla lista d'attesa. Non ti scriveremo altro per questo.${firma}` };
+export const emailLancio = (lingua: string, appUrl: string) => impagina(lingua !== "it" // es e fr ricevono l'inglese
+  ? { genere: "servizio", oggetto: "CORDA Racing Academy is open: you can book your coach", etichetta: "We're open", titolo: "Bookings are open", saluto: "Hi,",
+      paragrafi: ["you asked to be told when bookings open: they are open now. Pick your coach, buy a pack of hours and book your first session."],
+      pulsante: { testo: "Pick your coach", url: appUrl },
+      dopo: ["You got this email because you joined the waiting list. We won't write again about it."] }
+  : { genere: "servizio", oggetto: "CORDA Racing Academy è aperta: puoi prenotare il tuo coach", etichetta: "Siamo aperti", titolo: "Le prenotazioni sono aperte", saluto: "Ciao,",
+      paragrafi: ["ci avevi chiesto di avvisarti quando aprivano le prenotazioni: ora sono aperte. Scegli il coach, compra un pacchetto di ore e prenota la prima sessione."],
+      pulsante: { testo: "Scegli il tuo coach", url: appUrl },
+      dopo: ["Hai ricevuto questa email perché ti eri iscritto alla lista d'attesa. Non ti scriveremo altro per questo."] }, lingua, appUrl);
 
 /* Un'email per indirizzo, al massimo `limite` per giro: il resto al giro dopo. */
 export const avvisoLancio = (db: Db, invia: Inviatore | null, appUrl: string, accessoAnticipato: boolean, limite = 50) =>
@@ -72,23 +76,22 @@ export function testoRiepilogo(n: Awaited<ReturnType<typeof numeriSettimana>>, a
   if (n.contestazioni_aperte) daFare.push(`• ${n.contestazioni_aperte} contestazioni da guardare`);
   if (n.segnalazioni_aperte) daFare.push(`• ${n.segnalazioni_aperte} segnalazioni di contenuti da guardare`);
   if (n.lavori_in_errore) daFare.push(`• ${n.lavori_in_errore} lavori pianificati finiti in errore (guarda i log su Render)`);
-  return {
+  return impagina({
+    genere: "admin",
     oggetto: `CORDA: riepilogo della settimana${daFare.length ? ` — ${daFare.length} cose da guardare` : ""}`,
-    testo: [
-      "Ciao,", "",
-      accessoAnticipato ? "Il sito è in accesso anticipato." : "Il sito è aperto.", "",
-      "Ultimi 7 giorni:",
-      `• coach nuovi: ${n.coach_nuovi} (in totale ${n.coach_totali}, con profilo completo ${n.coach_profilo_completo})`,
-      `• piloti nuovi: ${n.piloti_nuovi}`,
-      `• iscritti alla lista d'attesa: ${n.lista_attesa_nuovi} (in attesa in totale ${n.lista_attesa_totale})`,
-      `• sessioni confermate: ${n.sessioni_confermate}`,
-      ...(n.account_eliminati ? [`• account eliminati dagli utenti: ${n.account_eliminati}`] : []),
-      ...(accessoAnticipato ? [] : [`• coach senza dati fiscali: ${n.coach_senza_dati_fiscali}`]),
-      "",
-      daFare.length ? "Da guardare:\n" + daFare.join("\n") : "Niente da fare questa settimana.",
-      "", appUrl,
-    ].join("\n") + firma,
-  };
+    etichetta: "Riepilogo settimanale", titolo: daFare.length ? `${daFare.length} cose da guardare` : "Tutto in ordine", saluto: "Ciao,",
+    paragrafi: [accessoAnticipato ? "Il sito è in accesso anticipato." : "Il sito è aperto.", "Ultimi 7 giorni:"],
+    elenco: [
+      `coach nuovi: ${n.coach_nuovi} (in totale ${n.coach_totali}, con profilo completo ${n.coach_profilo_completo})`,
+      `piloti nuovi: ${n.piloti_nuovi}`,
+      `iscritti alla lista d'attesa: ${n.lista_attesa_nuovi} (in attesa in totale ${n.lista_attesa_totale})`,
+      `sessioni confermate: ${n.sessioni_confermate}`,
+      ...(n.account_eliminati ? [`account eliminati dagli utenti: ${n.account_eliminati}`] : []),
+      ...(accessoAnticipato ? [] : [`coach senza dati fiscali: ${n.coach_senza_dati_fiscali}`]),
+    ],
+    pulsante: { testo: "Apri CORDA", url: appUrl },
+    dopo: [daFare.length ? "Da guardare:\n" + daFare.join("\n") : "Niente da fare questa settimana."],
+  }, "it", appUrl);
 }
 
 /* Una volta a settimana: se nei 6 giorni prima un riepilogo è già partito, non si rimanda. */
