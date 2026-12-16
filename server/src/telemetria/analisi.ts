@@ -176,6 +176,7 @@ export type Campioni = {
   altezza?: [number[], number[], number[], number[]]; // altezza da terra in mm, stesso ordine (app 0.4.0)
   gomme?: Gomme;                                       // riassunto delle gomme nel giro (app 0.4.0)
   abs: number[]; fuori: number[];
+  tc?: number[];                           // 1 dove il controllo di trazione probabilmente interviene (stima, app 0.5.0)
 };
 
 /* Gomme nel giro, ruota per ruota (ant. sx, ant. dx, post. sx, post. dx):
@@ -191,7 +192,7 @@ export function campiona(f: Ibt, g: Giro, passo = 2): Campioni {
   const S = { v: c("Speed"), gas: c("Throttle"), freno: c("Brake"), marcia: c("Gear"), rpm: c("RPM"), sterzo: c("SteeringWheelAngle"),
     lat: c("Lat"), lon: c("Lon"), rotta: c("YawNorth"), gLat: c("LatAccel"), gLon: c("LongAccel"), imb: c("YawRate"),
     s0: c("LFshockDefl"), s1: c("RFshockDefl"), s2: c("LRshockDefl"), s3: c("RRshockDefl"), abs: c("BrakeABSactive"), sup: c("PlayerTrackSurface"),
-    h: RUOTE.map((r) => c(`${r}rideHeight`)) };
+    h: RUOTE.map((r) => c(`${r}rideHeight`)), ruote: RUOTE.map((r) => c(`${r}speed`)) };
   // distanza progressiva nel giro: LapDist riparte da 0 al traguardo e può oscillare di poco
   const righe: number[] = [], metri: number[] = [];
   let ult = -Infinity;
@@ -210,6 +211,11 @@ export function campiona(f: Ibt, g: Giro, passo = 2): Campioni {
   if (righe.length < 2) return o;
   const conAltezza = S.h.every(Boolean);
   if (conAltezza) o.altezza = [[], [], [], []];
+  // TC: iRacing non registra quando interviene, solo il livello impostato.
+  // Si stima dallo slittamento: col gas aperto, ruote posteriori più veloci
+  // delle anteriori di oltre il 4% (sopra 30 km/h).
+  const conRuote = S.ruote.every(Boolean);
+  if (conRuote) o.tc = [];
   const gm = gommeNelGiro(f, g);
   if (gm) o.gomme = gm;
   let t0 = t[g.da]!;
@@ -231,6 +237,10 @@ export function campiona(f: Ibt, g: Giro, passo = 2): Campioni {
     [S.s0, S.s1, S.s2, S.s3].forEach((s, k) => o.sosp[k as 0]!.push(arr(li(s) * 1000, 1)));
     if (o.altezza) S.h.forEach((s, k) => o.altezza![k as 0]!.push(arr(li(s) * 1000, 1)));
     o.abs.push(vi(S.abs) ? 1 : 0); o.fuori.push(vi(S.sup) === SUPERFICIE_FUORI ? 1 : 0);
+    if (o.tc) {
+      const r = (k: number) => li(S.ruote[k]!), ant = (r(0) + r(1)) / 2, post = (r(2) + r(3)) / 2;
+      o.tc.push(li(S.gas) > .3 && ant > 8 && post / ant - 1 > .04 ? 1 : 0);
+    }
   }
   return o;
 }

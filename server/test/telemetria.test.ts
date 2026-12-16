@@ -91,5 +91,9 @@ describe("sessione e giri", () => {
     expect(r0.t[2]).toBeGreaterThan(r0.t[0]);
     expect(r0.tMax).toEqual(r0.t);
     expect(r0.p).toBeGreaterThan(160); expect(r0.p).toBeLessThan(180);
+    // TC stimato: solo dove le posteriori slittano col gas aperto
+    const tc = c.m.filter((_, i) => c.tc![i] === 1);
+    expect(tc.length).toBeGreaterThan(10);
+    expect(Math.min(...tc)).toBeGreaterThanOrEqual(1518); expect(Math.max(...tc)).toBeLessThanOrEqual(1562);
   });
 });

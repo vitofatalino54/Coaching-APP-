@@ -118,7 +118,7 @@ const giroPubblico = (g: any, url?: string) => ({
 /* Canali che il sito disegna. Sospensioni e altezza da terra arrivano come
    s0…s3 e h0…h3 (ant. sx, ant. dx, post. sx, post. dx). Un canale che manca
    (file di un'app vecchia) torna pieno di zeri; h0…h3 e gomme mancano del tutto. */
-const CANALI = ["m", "t", "v", "gas", "freno", "marcia", "rpm", "sterzo", "lat", "lon", "gLat", "gLon", "imbardata", "abs", "fuori"] as const;
+const CANALI = ["m", "t", "v", "gas", "freno", "marcia", "rpm", "sterzo", "lat", "lon", "gLat", "gLon", "imbardata", "rotta", "abs", "fuori"] as const;
 export type CampioniSito = { passo: number; gomme?: unknown } & Record<string, number[]>;
 const numeri = (a: unknown, n: number): a is number[] => Array.isArray(a) && a.length === n && a.every((v) => typeof v === "number" && Number.isFinite(v));
 export function campioniDa(z0: Uint8Array): CampioniSito | null {
@@ -129,6 +129,7 @@ export function campioniDa(z0: Uint8Array): CampioniSito | null {
     const o: any = { passo: Number(j.passo) };
     for (const k of CANALI) o[k] = numeri(j[k], n) ? j[k] : new Array(n).fill(0);
     for (let k = 0; k < 4; k++) o[`s${k}`] = numeri(j.sosp?.[k], n) ? j.sosp[k] : new Array(n).fill(0);
+    if (numeri(j.tc, n)) o.tc = j.tc;
     if (Array.isArray(j.altezza) && [0, 1, 2, 3].every((k) => numeri(j.altezza[k], n))) for (let k = 0; k < 4; k++) o[`h${k}`] = j.altezza[k];
     const r = j.gomme?.ruote;
     const tre = (x: unknown) => Array.isArray(x) && x.length === 3 && x.every((v) => typeof v === "number" && Number.isFinite(v));

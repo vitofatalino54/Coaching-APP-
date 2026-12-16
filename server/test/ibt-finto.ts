@@ -115,6 +115,8 @@ export function file(st = simula()) {
       { nome: `${w}tempR`, tipo: 4, f: (r: number) => 32 + 50 * r / n },
       { nome: `${w}pressure`, tipo: 4, f: (r: number) => 160 + 20 * r / n },
       { nome: `${w}rideHeight`, tipo: 4, f: () => .05 },
+      // in uscita di curva (1520-1560 m, gas al 60%) le posteriori slittano del 10%: lì interviene il TC
+      { nome: `${w}speed`, tipo: 4, f: (r: number) => st[r]!.v * (w[1] === "R" && st[r]!.d >= 1520 && st[r]!.d < 1560 ? 1.1 : 1) },
     ]),
   ];
   return creaIbt(n, ch, YAML);
