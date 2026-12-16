@@ -2076,4 +2076,8 @@ export const FR: Record<string, string> = {
   "secondi al giro rispetto alla sessione con la pista più veloce": "secondes au tour par rapport à la session avec la piste la plus rapide",
   "non conta": "non compté",
   "Pista più pulita, più fresca e meno umida = giro più veloce. Le stime sono indicative: servono a confrontare le sessioni, non a prevedere il tempo esatto.": "Piste plus propre, plus fraîche et moins humide = tour plus rapide. Ce sont des estimations : elles servent à comparer les sessions, pas à prédire le temps exact.",
+  "Pista bagnata": "Piste mouillée",
+  "Condizioni veloci": "Conditions rapides",
+  "Condizioni lente": "Conditions lentes",
+  "Condizioni nella media": "Conditions moyennes",
 };

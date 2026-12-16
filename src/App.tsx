@@ -1823,7 +1823,13 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .teleTipo[data-tipo="Gara"]{border-color:var(--distr);color:var(--distr2)}
 .teleTipo[data-tipo="Qualifica"]{border-color:var(--viola);color:var(--viola)}
 .teleSess{flex-wrap:wrap}
-.teleSess > .teleSessIx{flex:1 1 100%;padding-top:10px}
+.teleSess > .teleSessIx{flex:1 1 100%;padding-top:10px;flex-direction:row;align-items:flex-end;gap:12px}
+.teleSessIx .teleIx{flex:1}
+.teleSimbolo{margin-left:auto;flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:6px;border:1px solid var(--bordo)}
+.teleSimbolo[data-tipo="veloce"]{color:var(--verde);background:var(--verdeSoft);border-color:var(--verde)}
+.teleSimbolo[data-tipo="media"]{color:var(--grigio2)}
+.teleSimbolo[data-tipo="lenta"]{color:#E8B931;background:rgba(232,185,49,.12);border-color:#E8B931}
+.teleSimbolo[data-tipo="acqua"]{color:#4FA3E0;background:rgba(79,163,224,.12);border-color:#4FA3E0}
 .teleIx{display:flex;flex-direction:column;gap:6px;max-width:520px;font-size:12.5px;line-height:1.4}
 .teleIxNota{color:var(--grigio2);font-size:12.5px}
 .teleIxTesta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -1834,7 +1840,7 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .teleIxBarra{display:block;height:6px;border-radius:3px;background:var(--bordo);overflow:hidden}
 .teleIxBarra i{display:block;height:100%;border-radius:3px;background:var(--grigio2)}
 .teleIxBarra i[data-v="2"]{background:var(--verde)}
-.teleIxBarra i[data-v="1"]{background:#C9A94C}
+.teleIxBarra i[data-v="1"]{background:#E8B931}
 .teleIx[data-esteso="1"]{max-width:none;font-size:13.5px}
 .tele-voce{padding-top:8px;padding-bottom:8px;justify-content:space-between;gap:12px}
 @media (max-width:700px){.teleIx{max-width:none}.teleSess > .teleSessIx{order:4}}
@@ -7461,12 +7467,36 @@ function IndicePista({ ix, esteso = false }) {
         {ix.piu_veloce ? <i className="teleIxBadge" data-v="1">⚡ {t("PIÙ VELOCE")}</i> : ix.piu_lenta ? <i className="teleIxBadge" data-v="0">{t("PIÙ LENTA")}</i> : null}
         <b className="mn teleIxPct">{p}%</b>
       </span>
-      <span className="teleIxBarra" role="img" aria-label={t("Condizioni pista {0}% (100% = la più veloce)", p)}><i style={{ width: `${Math.max(p, 2)}%` }} data-v={p >= 67 ? "2" : p >= 34 ? "1" : "0"} /></span>
+      <span className="teleIxBarra" role="img" aria-label={t("Condizioni pista {0}% (100% = la più veloce)", p)}><i style={{ width: `${Math.max(p, 2)}%` }} data-v={livelloPista(p)} /></span>
       <span className="nn teleIxRiga">{ix.piu_veloce
         ? t("La pista più veloce di {0} sessioni su questa pista con questa auto", ix.confrontate)
         : t("+{0} s al giro per le condizioni · tempo corretto {1}", sec2(ix.secondi), fmtGiro(ix.corretto))}</span>
     </span>
   );
+}
+
+/* Livello per colori e simboli: "2" ≥ 75% (veloce), "1" ≤ 30% (lenta), "0" in mezzo. */
+const livelloPista = (p) => (p >= 75 ? "2" : p <= 30 ? "1" : "0");
+
+/* Simbolo in basso a destra di ogni sessione: fulmine verde, meno grigio,
+   avviso giallo, goccia per la pista bagnata. */
+function SimboloPista({ ix }) {
+  if (!ix) return null;
+  let tipo = "", testo = "";
+  if (ix.escluso === "bagnata") { tipo = "acqua"; testo = t("Pista bagnata"); }
+  else if (!ix.escluso && ix.percentuale != null) {
+    const l = livelloPista(ix.percentuale);
+    tipo = l === "2" ? "veloce" : l === "1" ? "lenta" : "media";
+    testo = l === "2" ? t("Condizioni veloci") : l === "1" ? t("Condizioni lente") : t("Condizioni nella media");
+  }
+  if (!tipo) return null;
+  const forme = {
+    veloce: <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="currentColor" />,
+    media: <rect x="5" y="10.5" width="14" height="3" rx="1.5" fill="currentColor" />,
+    lenta: <><path d="M12 3 2 21h20L12 3z" fill="currentColor" /><rect x="11" y="9" width="2" height="6.5" rx="1" fill="var(--nero2)" /><circle cx="12" cy="18" r="1.2" fill="var(--nero2)" /></>,
+    acqua: <path d="M12 2.5C9 7 6 10.4 6 14.2a6 6 0 0 0 12 0C18 10.4 15 7 12 2.5z" fill="currentColor" />,
+  };
+  return <span className="teleSimbolo" data-tipo={tipo} title={testo} role="img" aria-label={testo}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">{forme[tipo]}</svg></span>;
 }
 
 function PerchePista({ ix, c }) {
@@ -8998,7 +9028,7 @@ function Telemetria({ perCoach = false, allievi = anyOf([]) }) {
                   <span className="nn">{condBreve(s.condizioni).join(" · ")}</span>
                 </span>
                 <span className="teleSessDx"><b className="mn">{fmtGiro(s.migliore)}</b><span className="nn">{t("{0} giri", s.giri)}</span></span>
-              {s.indice && (s.indice.escluso || s.indice.percentuale != null) && <span className="teleSessIx"><IndicePista ix={s.indice} /></span>}
+              {s.indice && (s.indice.escluso || s.indice.percentuale != null) && <span className="teleSessIx"><IndicePista ix={s.indice} /><SimboloPista ix={s.indice} /></span>}
               </button>
             ))}
           </div>

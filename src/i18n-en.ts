@@ -2076,4 +2076,8 @@ export const EN: Record<string, string> = {
   "secondi al giro rispetto alla sessione con la pista più veloce": "seconds per lap compared with the session with the fastest track",
   "non conta": "not counted",
   "Pista più pulita, più fresca e meno umida = giro più veloce. Le stime sono indicative: servono a confrontare le sessioni, non a prevedere il tempo esatto.": "Cleaner, cooler and less humid track = faster lap. These are estimates: they help compare sessions, not predict the exact time.",
+  "Pista bagnata": "Wet track",
+  "Condizioni veloci": "Fast conditions",
+  "Condizioni lente": "Slow conditions",
+  "Condizioni nella media": "Average conditions",
 };
