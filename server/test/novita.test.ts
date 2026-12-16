@@ -103,6 +103,10 @@ describe("amministrazione", () => {
     const r = await s.P("GET", "/api/admin/riepilogo");
     expect(r.status).toBe(200);
     expect(r.body.utenti.coach).toBeGreaterThanOrEqual(1);
+    // lista d'attesa: totale, ancora da avvisare, nuovi della settimana
+    await db.query("insert into lista_attesa (email, lingua) values ('a@x.test','it'), ('b@x.test','en')");
+    await db.query("update lista_attesa set avvisato_il = now() where email = 'b@x.test'");
+    expect((await s.P("GET", "/api/admin/riepilogo")).body.lista_attesa).toEqual({ totale: 2, da_avvisare: 1, settimana: 2 });
     expect((await s.P("GET", "/api/admin/candidature")).status).toBe(200);
     expect((await s.P("GET", "/api/admin/contestazioni")).status).toBe(200);
   });

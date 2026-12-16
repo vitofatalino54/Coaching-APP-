@@ -5,11 +5,12 @@ const due = (n: number) => String(n).padStart(2, "0");
 export const isoLocale = (d: Date) => `${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}`;
 export const oraLocale = (d: Date) => `${due(d.getHours())}:${due(d.getMinutes())}`;
 
-/* numero di gara stabile ricavato dall'id (il coach non l'ha ancora scelto) */
+/* numero di gara stabile ricavato dall'id, se il coach non l'ha scelto */
 const numeroDa = (id: string) => String((parseInt(id.replace(/-/g, "").slice(0, 6), 16) % 89) + 10);
 
 export type CoachServer = {
   id: string; nome: string; bio: string; vetture: string[]; lingue: string[]; nazionalita?: string | null; fascia_dichiarata: string | null; fuso?: string; irating?: number | null; irating_aggiornato_il?: string | null;
+  numero?: string | null; banda?: string | null;
   offerte: Array<{ id: string; nome: string; ore: number; prezzo_cents: number; valuta: string; servizio_cents?: number; totale_cents?: number }> | null;
 };
 
@@ -23,7 +24,7 @@ export function adattaCoach(c: CoachServer) {
   // prezzo orario mostrato ai piloti: quello che pagano davvero, costo di servizio compreso
   const orari = offerte.map((o) => o.totale / o.ore);
   return {
-    id: c.id, live: true, numero: numeroDa(c.id), foto: null, nome: c.nome, cat: ["coperte"], tag: c.nome.toLowerCase().replace(/[^a-z]/g, "").slice(0, 8),
+    id: c.id, live: true, numero: c.numero || numeroDa(c.id), banda: c.banda || "", foto: null, nome: c.nome, cat: ["coperte"], tag: c.nome.toLowerCase().replace(/[^a-z]/g, "").slice(0, 8),
     lic: "—", ir: c.irating || 0, prezzo: orari.length ? Math.round(Math.min(...orari)) : 0, fasciaDichiarata: c.fascia_dichiarata || "b2",
     auto: c.vetture || [], spec: [], obiettivi: [], irMed: 0, gg: 0, tracciati: 0, agg: "",
     fasce: { b1: null, b2: null, b3: null, b4: null }, curva: [] as number[], start: 0, patto: null,
