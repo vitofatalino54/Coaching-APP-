@@ -1988,6 +1988,10 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
 .teleLFreno{background:var(--distr2)}
 .teleLBarra .teleLBarraRif{width:2px;background:var(--bianco);opacity:.7;border-radius:0}
 .teleLSpie{display:flex;gap:6px;margin-left:auto}
+/* Safari: i blocchi del riquadro non devono restringersi sotto il loro testo
+   (altrimenti "Marcia", "Delta", "Gas" e le spie si sovrappongono): vanno a capo */
+.teleLVel,.teleLCelle,.teleLCelle > div,.teleLSpie,.teleSpia{flex:0 0 auto;min-width:max-content}
+.teleLVel b,.teleLVel small,.teleLRif,.teleLCelle small,.teleLCelle b,.teleLPedali small,.teleLPedali b{white-space:nowrap}
 .teleSpia{font-size:11.5px;font-weight:800;letter-spacing:.04em;padding:4px 7px;border-radius:3px;border:1px solid var(--bordoForte);color:var(--grigio2)}
 .teleSpia[data-tipo="abs"][data-on="1"]{background:#FF8A3D;border-color:#FF8A3D;color:#14161A}
 .teleSpia[data-tipo="tc"][data-on="1"]{background:#3CC8E6;border-color:#3CC8E6;color:#14161A}
@@ -2000,6 +2004,9 @@ button.tabRiga:focus-visible{outline:2px solid var(--blu2);outline-offset:-2px}
   .teleLCelle{gap:14px}
   .teleLCelle b{font-size:16px}
   .teleLPedali > div{grid-template-columns:36px minmax(20px,1fr) auto}
+  .teleLPedali{min-width:0;flex-basis:100%}
+  .teleLCelle{min-width:0;flex-wrap:wrap;row-gap:4px}
+  .teleLVel{min-width:0;flex:1 1 100%}
   .teleVento{font-size:11.5px;gap:6px}
 }
 .teleLetturaPiccola{gap:6px 16px;background:rgba(20,22,26,.9);justify-content:space-between}
