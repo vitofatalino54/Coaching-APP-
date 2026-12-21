@@ -97,6 +97,34 @@ describe("accesso anticipato", () => {
       indirizzo: { via: "Via Roma 2", citta: "Roma", cap: "00100" }, paese: "IT" })).statusCode).toBe(422);
   });
 
+  it("modulo dei pagamenti dentro CORDA: senza chiave pubblicabile si usa la pagina di Stripe", async () => {
+    const reg = async (a: any, email: string) => (await a.inject({ method: "POST", url: "/api/auth/registrazione",
+      payload: { email, password: "password-lunga-3", nome: "Coach Modulo", ruolo: "coach", nazionalita: "IT", lingue: ["it"], irating: 2400, accetto_termini: true,
+        fiscale: { nome_fiscale: "Coach Modulo", codice_fiscale: "CMDCMD80A01H501Z", indirizzo: { via: "Via Roma 2", citta: "Roma", cap: "00100" }, paese: "IT" } } })).json().token;
+    // senza chiave pubblicabile
+    const a = await crea(false);
+    const tok = await reg(a, "modulo1@corda.test");
+    const C = (url: string) => a.inject({ method: "POST", url, headers: { authorization: `Bearer ${tok}` } });
+    const r1 = await C("/api/coach-area/stripe/sessione");
+    expect(r1.statusCode).toBe(200);
+    expect(r1.json()).toEqual({ incorporato: false });
+    // con la chiave: sessione per lo stesso account, creato una volta sola
+    const gw = new StripeFinto();
+    const b = await ambiente(db, gw, orologio("2026-12-07T10:00:00Z").adesso, null, { ACCESSO_ANTICIPATO: "false", STRIPE_PUBLISHABLE_KEY: "pk_test_prova" }).app;
+    app.push(b);
+    const D = (url: string) => b.inject({ method: "POST", url, headers: { authorization: `Bearer ${tok}` } });
+    const r2 = (await D("/api/coach-area/stripe/sessione")).json();
+    expect(r2.incorporato).toBe(true);
+    expect(r2.chiave_pubblica).toBe("pk_test_prova");
+    const acc = (await db.query("select stripe_account_id from profilo_coach p join utente u on u.id = p.utente_id where u.email = 'modulo1@corda.test'")).rows[0].stripe_account_id;
+    expect(r2.client_secret).toBe(`accs_secret_${acc}`);
+    const r3 = (await D("/api/coach-area/stripe/sessione")).json();
+    expect(r3.client_secret).toBe(`accs_secret_${acc}`);
+    // un pilota non può chiederla
+    const s = await scenario(b, db);
+    expect((await s.P("POST", "/api/coach-area/stripe/sessione")).status).toBe(403);
+  });
+
   it("riepilogo settimanale: lunedì mattina, una volta sola", async () => {
     const posta: Email[] = [];
     const invia = async (e: Email) => { posta.push(e); };

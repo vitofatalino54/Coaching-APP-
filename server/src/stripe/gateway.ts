@@ -15,6 +15,9 @@ export type Gateway = {
   creaAccountCoach(p: { email: string; nome: string; paese: string; coachId: string }): Promise<{ id: string }>;
   linkOnboarding(p: { accountId: string; refreshUrl: string; returnUrl: string }): Promise<{ url: string }>;
   statoAccount(accountId: string): Promise<StatoAccount>;
+  /* sessione per il modulo dei dati di pagamento dentro CORDA (componente
+     incorporato di Stripe): il segreto vale poco tempo e solo per quel coach */
+  sessioneOnboarding(accountId: string): Promise<{ clientSecret: string }>;
   /* commissione che Stripe ha trattenuto su un pagamento; null se non è
      ancora disponibile. Facoltativa: i gateway finti possono non averla. */
   costoPagamento?(paymentIntent: string): Promise<number | null>;
@@ -181,6 +184,20 @@ export function gatewayStripe(chiaveSegreta: string): Gateway {
         },
       } as any);
       return { url: l.url };
+    },
+
+    async sessioneOnboarding(accountId) {
+      const s = await stripe.accountSessions.create({
+        account: accountId,
+        components: {
+          account_onboarding: {
+            enabled: true,
+            // il coach non ha un account Stripe: niente accesso con password
+            features: { disable_stripe_user_authentication: true, external_account_collection: true },
+          },
+        },
+      } as any);
+      return { clientSecret: s.client_secret };
     },
 
     async statoAccount(accountId) {

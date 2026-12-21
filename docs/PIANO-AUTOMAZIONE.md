@@ -12,6 +12,7 @@ Ultimo aggiornamento: 9 dicembre 2026
 | Conferma delle sessioni | Si confermano da sole 72 ore dopo la fine, salvo contestazione | `server/src/jobs/lavori.ts` |
 | Promemoria ai piloti | Email 24 ore e 1 ora prima della sessione | `server/src/jobs/lavori.ts` |
 | Pagamenti ai coach | Trasferimento Stripe dopo la conferma | `server/src/domain/liquidazioni.ts` |
+| Dati di pagamento dei coach | Il coach inserisce chi è, indirizzo e IBAN in un modulo dentro CORDA (modulo incorporato di Stripe, grafica CORDA, nessun account Stripe da creare). Serve `STRIPE_PUBLISHABLE_KEY` (pk_test_…) su Render; se manca o il modulo non si carica, si usa la pagina di Stripe. Gestione: 0 minuti a settimana | `src/App.tsx` (ModuloPagamentiCoach), `POST /api/coach-area/stripe/sessione` |
 | Rimborsi sulla carta | Partono subito; se falliscono si ritentano | `server/src/jobs/lavori.ts` |
 | Approvazione dei coach | Automatica (`APPROVAZIONE_AUTOMATICA_COACH=true`) | `render.yaml` |
 | Email del sito | Resend, dominio verificato, DMARC attivo | `server/src/email/` |

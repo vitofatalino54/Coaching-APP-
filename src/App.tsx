@@ -982,6 +982,18 @@ button.chip{cursor:pointer;background:none;color:inherit}
   background:var(--blu2);border:2px solid var(--nero);cursor:pointer}
 
 .blocco{border:1px solid var(--bordo);background:var(--nero2);padding:18px}
+.pagTesta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pagTesta b{font-size:17px}
+.pagStato{display:inline-flex;align-items:center;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px}
+.pagStato.da{background:rgba(242,200,75,.11);color:var(--ambra)}
+.pagStato.ver{background:rgba(176,139,255,.12);color:var(--viola)}
+.pagStato.ok{background:rgba(76,201,138,.12);color:var(--verde)}
+.pagVoci{display:grid;gap:10px;margin:12px 0 4px;padding:0;list-style:none}
+.pagVoci li{display:flex;gap:10px;align-items:flex-start;color:var(--grigio);font-size:15px}
+.pagVoci li b{color:var(--bianco);font-weight:600}
+.pagIco{flex:none;width:22px;height:22px;border-radius:50%;background:rgba(176,139,255,.12);color:var(--viola);display:grid;place-items:center;font-size:12px;font-weight:800}
+.pagModulo{margin-top:12px;min-height:0}
+.pagLucchetto{font-size:13px;color:var(--grigio2);margin:14px 0 0}
 .riga{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--bordoTenue);font-size:14px;align-items:baseline}
 .riga:last-child{border-bottom:0}
 .riga .nn{font-family:var(--fT);font-size:11px;color:var(--grigio2)}
@@ -6690,7 +6702,7 @@ const PASSI_GUIDA = {
     link: { titolo: "Indica dove fai le sessioni", desc: "Il link di Discord, Zoom o Google Meet che i piloti aprono all'ora della sessione.", vai: "profilo" },
     agenda: { titolo: "Apri l'agenda", desc: "Le ore della settimana in cui i piloti possono prenotarti.", vai: "agenda" },
     offerta: { titolo: "Crea un pacchetto di ore", desc: "Quante ore e a che prezzo: è quello che i piloti comprano.", vai: "offerte" },
-    pagamenti: { titolo: "Attiva i pagamenti", desc: "Collega il conto con Stripe per ricevere i compensi.", vai: "compensi" },
+    pagamenti: { titolo: "Attiva i pagamenti", desc: "Inserisci IBAN e dati di pagamento per ricevere i compensi.", vai: "compensi" },
     post: { titolo: "Pubblica il primo post", desc: "Un consiglio sulla pista della settimana: fa conoscere il tuo modo di lavorare.", vai: "pagina" },
   },
   pilota: {
@@ -6939,7 +6951,7 @@ const cartelleCoach = (vai, conta: any = {}) => [
     { k: "file", titolo: t("File"), desc: t("Setup, giri, replay e telemetria da condividere con gli allievi."), vai: () => vai("file") },
   ] : []),
   { k: "messaggi", titolo: t("Messaggi"), desc: t("Le conversazioni con i tuoi allievi."), vai: () => vai("messaggi") },
-  { k: "compensi", titolo: t("Compensi"), desc: t("Quanto hai maturato, i trasferimenti e il collegamento a Stripe."), vai: () => vai("compensi") },
+  { k: "compensi", titolo: t("Compensi"), desc: t("Quanto hai maturato, i trasferimenti e i tuoi dati di pagamento."), vai: () => vai("compensi") },
   { k: "risultati", titolo: t("Risultati"), desc: t("I progressi dei tuoi allievi."), vai: () => vai("risultati") },
   { k: "piani", titolo: t("Piani"), desc: t("Il tuo piano CORDA e la commissione."), vai: () => vai("piani") },
 ];
@@ -9753,6 +9765,137 @@ function DatiFiscaliCoach({ fatto }) {
   );
 }
 
+/* ------------------------- Dati di pagamento del coach -----------------------
+   Il coach inserisce chi è, l'indirizzo e l'IBAN in un modulo dentro CORDA,
+   con la grafica di CORDA: è il modulo incorporato di Stripe (nessun account
+   Stripe da creare, nessuna password in più). I dati vanno a Stripe, mai al
+   nostro server. Se il modulo non si carica (chiave pubblicabile assente,
+   rete che blocca Stripe) si usa la pagina di Stripe come prima. */
+const LOCALE_STRIPE = { it: "it-IT", en: "en-GB", es: "es-ES", fr: "fr-FR" };
+
+function ModuloPagamentiCoach({ stato, aggiornato }) {
+  const [fase, setFase] = useState("intro"); // intro | carico | modulo
+  const [errore, setErrore] = useState(anyOf(null));
+  const [invio, setInvio] = useState(false);
+  const box = useRef(anyOf(null));
+  const timer = useRef(anyOf(null));
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const attivo = stato.puo_essere_liquidato;
+  const pill = attivo ? ["ok", t("Attivo")]
+    : !stato.account_creato ? ["da", t("Da completare")]
+    : stato.verifica === "limitata" ? ["da", t("Serve un tuo intervento")]
+    : ["ver", t("In verifica")];
+
+  const paginaStripe = async () => {
+    setErrore(null); setInvio(true);
+    try {
+      const r = await api("POST", "/api/coach-area/stripe/onboarding", { corpo: {} });
+      window.location.assign(r.url);
+    } catch (e) { setErrore(e); setInvio(false); }
+  };
+  const nonCaricato = () => {
+    clearTimeout(timer.current);
+    if (box.current) box.current.innerHTML = "";
+    setFase("intro");
+    setErrore({ cosa: "Il modulo dei pagamenti non si è caricato.", azione: "Riprova tra poco, oppure inserisci i dati sulla pagina sicura di Stripe con il pulsante qui sotto.", fallback: true });
+  };
+  const chiudi = async () => {
+    clearTimeout(timer.current);
+    if (box.current) box.current.innerHTML = "";
+    setFase("intro");
+    try { await api("POST", "/api/coach-area/stripe/aggiorna", { corpo: {} }); } catch { /* lo stato si aggiorna comunque col webhook */ }
+    await aggiornato();
+  };
+
+  const apri = async () => {
+    setErrore(null); setInvio(true);
+    try {
+      const r = await api("POST", "/api/coach-area/stripe/sessione", { corpo: {} });
+      if (!r.incorporato) return paginaStripe();
+      if (!stato.account_creato) aggiornato(); // l'account c'è adesso: lo stato passa a "In verifica"
+      setFase("carico");
+      // se lo script di Stripe è bloccato (rete, blocco contenuti) lo si sa subito
+      const bloccato = (ev) => { if (String(ev?.reason?.message || "").includes("Connect.js")) { ev.preventDefault?.(); window.removeEventListener("unhandledrejection", bloccato); nonCaricato(); } };
+      window.addEventListener("unhandledrejection", bloccato);
+      setTimeout(() => window.removeEventListener("unhandledrejection", bloccato), 30000);
+      const { loadConnectAndInitialize } = await import("@stripe/connect-js");
+      let primo = r.client_secret;
+      const istanza = loadConnectAndInitialize({
+        publishableKey: r.chiave_pubblica,
+        fetchClientSecret: async () => {
+          if (primo) { const s = primo; primo = null; return s; }
+          return (await api("POST", "/api/coach-area/stripe/sessione", { corpo: {} })).client_secret;
+        },
+        locale: LOCALE_STRIPE[linguaCorrente()] || "it-IT",
+        fonts: [{ cssSrc: "https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap" }],
+        appearance: {
+          overlays: "dialog",
+          variables: {
+            fontFamily: "Archivo, system-ui, sans-serif", fontSizeBase: "16px", borderRadius: "6px", spacingUnit: "10px",
+            colorPrimary: "#B08BFF", colorBackground: "#20242A", colorText: "#E9EBEE", colorSecondaryText: "#A3AAB4",
+            colorBorder: "#4A525D", colorDanger: "#EF5A52", offsetBackgroundColor: "#181B20", formBackgroundColor: "#181B20",
+            formHighlightColorBorder: "#B08BFF", formAccentColor: "#B08BFF", formPlaceholderTextColor: "#80888F",
+            buttonPrimaryColorBackground: "#E9EBEE", buttonPrimaryColorBorder: "#E9EBEE", buttonPrimaryColorText: "#14161A",
+            buttonSecondaryColorBackground: "#272C33", buttonSecondaryColorBorder: "#4A525D", buttonSecondaryColorText: "#E9EBEE",
+            actionPrimaryColorText: "#B08BFF", actionSecondaryColorText: "#A3AAB4",
+            badgeSuccessColorBackground: "rgba(76,201,138,.12)", badgeSuccessColorText: "#4CC98A", badgeSuccessColorBorder: "rgba(76,201,138,.35)",
+            badgeWarningColorBackground: "rgba(242,200,75,.11)", badgeWarningColorText: "#F2C84B", badgeWarningColorBorder: "rgba(242,200,75,.35)",
+            overlayBackdropColor: "rgba(10,12,15,.7)",
+          },
+        },
+      });
+      const el = istanza.create("account-onboarding");
+      el.setCollectionOptions({ fields: "eventually_due", futureRequirements: "include" });
+      el.setOnExit(() => { chiudi(); });
+      el.setOnLoaderStart(() => { clearTimeout(timer.current); setFase("modulo"); });
+      el.setOnLoadError(() => nonCaricato());
+      // se Stripe non risponde (rete lenta o bloccata) non si resta sulla rotellina
+      timer.current = setTimeout(nonCaricato, 20000);
+      if (box.current) { box.current.innerHTML = ""; box.current.appendChild(el); }
+    } catch (e) {
+      clearTimeout(timer.current); setFase("intro");
+      setErrore((e as any)?.cosa ? e : { cosa: "Il modulo dei pagamenti non si è caricato.", azione: "Riprova tra poco, oppure inserisci i dati sulla pagina sicura di Stripe con il pulsante qui sotto.", fallback: true });
+    } finally { setInvio(false); }
+  };
+
+  const voci = [
+    [t("Chi sei"), t("nome, cognome e data di nascita")],
+    [t("Dove vivi"), t("l'indirizzo di residenza")],
+    [t("Dove ricevi i soldi"), t("IBAN e intestatario del conto")],
+    [t("Documento"), t("solo se viene richiesto")],
+  ];
+  return (
+    <div className="blocco pagCoach">
+      <div className="pagTesta">
+        <b>{t("Dati di pagamento")}</b>
+        <span className={`pagStato ${pill[0]}`}>{pill[1]}</span>
+      </div>
+      <p className="nota" style={{ marginTop: 6 }}>{tr(stato.messaggio)}</p>
+      {fase === "intro" && !attivo && (
+        <ol className="pagVoci">
+          {voci.map(([a, b], i) => <li key={a}><span className="pagIco">{i + 1}</span><span><b>{a}</b> · {b}</span></li>)}
+        </ol>
+      )}
+      {fase === "carico" && <p className="nota">{t("Carico il modulo sicuro…")}</p>}
+      <div ref={box} className="pagModulo" hidden={fase === "intro"} />
+      {errore && <ErroreBox e={errore} onChiudi={() => setErrore(null)} />}
+      {fase === "intro" && (
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
+          {!attivo && !errore?.fallback && <button className="b b-rosso" disabled={invio} onClick={apri}>{invio ? t("Attendi…") : stato.account_creato ? t("Continua con i dati di pagamento") : t("Inserisci i dati di pagamento")}</button>}
+          {!attivo && errore?.fallback && <>
+            <button className="b b-rosso" disabled={invio} onClick={apri}>{t("Riprova")}</button>
+            <button className="b b-ghost" disabled={invio} onClick={paginaStripe}>{t("Apri la pagina sicura di Stripe")}</button>
+          </>}
+          {attivo && <button className="b b-ghost" disabled={invio} onClick={apri}>{t("Modifica IBAN o dati")}</button>}
+          {stato.account_creato && <button className="b b-ghost" disabled={invio} onClick={chiudi}>{t("Aggiorna stato")}</button>}
+        </div>
+      )}
+      <p className="pagLucchetto">🔒 {t("Dati protetti: li riceve e li custodisce Stripe, che gestisce i pagamenti di CORDA. Non devi creare un account Stripe.")}</p>
+    </div>
+  );
+}
+
 /* ---------------------------- Profilo del coach -----------------------------
    Stessa forma della Scheda Pilota: chi sei, cosa insegni e dove, divisi in
    sezioni, con la barra di completezza che dice cosa manca (ogni voce è un
@@ -10102,11 +10245,6 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
     offerteOrig.current = o; setOfferte(o);
   }, t("Offerte salvate. Chi ha già comprato un pacchetto resta alle condizioni di allora."));
 
-  const avviaVerifica = () => prova(async () => {
-    const r = await api("POST", "/api/coach-area/stripe/onboarding", { corpo: {} });
-    window.location.assign(r.url);
-  });
-  const aggiornaVerifica = () => prova(async () => { await api("POST", "/api/coach-area/stripe/aggiorna", { corpo: {} }); await caricaBase(); }, t("Stato della verifica aggiornato."));
 
   const aggiungiNota = () => prova(async () => {
     await api("POST", "/api/coach-area/note", { corpo: { pilota_id: allievoId, testo: bozzaNota } });
@@ -10323,19 +10461,13 @@ function AreaCoachLive({ vista, setVista, utente, apriStanza }) {
       ) : !dati.profilo.codice_fiscale && !dati.stripe.account_creato ? (
         <DatiFiscaliCoach fatto={caricaBase} />
       ) : (
-      <div className="blocco">
-        <p className="nota" style={{ marginTop: 0 }}>{tr(dati.stripe.messaggio)}</p>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 10 }}>
-          {!dati.stripe.puo_essere_liquidato && <button className="b b-rosso" disabled={invio} onClick={avviaVerifica}>{dati.stripe.account_creato ? t("Continua la verifica su Stripe") : t("Avvia la verifica su Stripe")}</button>}
-          {dati.stripe.account_creato && <button className="b b-ghost" disabled={invio} onClick={aggiornaVerifica}>{t("Aggiorna stato")}</button>}
-        </div>
-      </div>
+        <ModuloPagamentiCoach stato={dati.stripe} aggiornato={caricaBase} />
       )}
       <div className="stit"><span>{t("Estratto")}</span></div>
       {!compensi ? <Caricamento /> : (
         <div className="blocco" style={{ marginBottom: 40 }}>
           <div className="riga"><span>{t("Maturato (sessioni confermate)")}</span><b className="mn">{eur(compensi.maturato_cents)}</b></div>
-          <div className="riga"><span>{t("Trasferito sul tuo conto Stripe")}</span><b className="mn">{eur(compensi.trasferito_cents)}</b></div>
+          <div className="riga"><span>{t("Già trasferito a te")}</span><b className="mn">{eur(compensi.trasferito_cents)}</b></div>
           <div className="riga"><b>{t("In attesa di trasferimento")}</b><b className="mn" style={{ color: "var(--bianco)" }}>{eur(compensi.da_trasferire_cents)}</b></div>
           <p className="nota">{t("Il compenso matura quando la sessione è confermata e ti viene trasferito entro 3 giorni lavorativi. Dal saldo Stripe al tuo conto bancario segue il calendario dei versamenti di Stripe.")}</p>
           {compensi.movimenti.length === 0 && <VuotoEsplicito>{t("Nessun movimento ancora.")}</VuotoEsplicito>}

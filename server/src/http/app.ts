@@ -609,8 +609,8 @@ export async function creaApp(d: Dipendenze) {
         : "Completa la verifica dei pagamenti: finché non è completa i compensi maturano ma non ti vengono trasferiti.",
     };
   });
-  app.post("/api/coach-area/stripe/onboarding", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
-    const u = conRuolo(req, "coach");
+  /* account Stripe del coach: lo crea al primo uso (una volta sola) */
+  async function accountDelCoach(u: { id: string; email: string; nome: string }): Promise<string> {
     if (d.cfg.ACCESSO_ANTICIPATO)
       throw err.regola("accesso_anticipato", "La verifica dei pagamenti si apre al lancio.", "Intanto prepara profilo, agenda e offerte: ti avvisiamo noi.");
     const c = (await d.db.query("select stripe_account_id, paese, codice_fiscale from profilo_coach where utente_id = $1", [u.id])).rows[0];
@@ -619,8 +619,24 @@ export async function creaApp(d: Dipendenze) {
     let accountId: string = c.stripe_account_id;
     if (!accountId) {
       accountId = (await d.gw.creaAccountCoach({ email: u.email, nome: u.nome, paese: c.paese, coachId: u.id })).id;
-      await d.db.query("update profilo_coach set stripe_account_id = $2, stripe_verifica = 'in_corso' where utente_id = $1 and stripe_account_id is null", [u.id, accountId]);
+      const r = await d.db.query("update profilo_coach set stripe_account_id = $2, stripe_verifica = 'in_corso' where utente_id = $1 and stripe_account_id is null returning stripe_account_id", [u.id, accountId]);
+      // due richieste insieme: vale quello salvato per primo
+      if (!r.rowCount) accountId = (await d.db.query("select stripe_account_id from profilo_coach where utente_id = $1", [u.id])).rows[0].stripe_account_id;
     }
+    return accountId;
+  }
+  /* modulo dei dati di pagamento dentro CORDA. Senza chiave pubblicabile
+     risponde incorporato:false e il sito usa la pagina di Stripe. */
+  app.post("/api/coach-area/stripe/sessione", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
+    const u = conRuolo(req, "coach");
+    const accountId = await accountDelCoach(u);
+    if (!d.cfg.STRIPE_PUBLISHABLE_KEY) return { incorporato: false };
+    const s = await d.gw.sessioneOnboarding(accountId);
+    return { incorporato: true, client_secret: s.clientSecret, chiave_pubblica: d.cfg.STRIPE_PUBLISHABLE_KEY };
+  });
+  app.post("/api/coach-area/stripe/onboarding", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
+    const u = conRuolo(req, "coach");
+    const accountId = await accountDelCoach(u);
     // il link è monouso e va dato solo al coach autenticato, mai via email
     const l = await d.gw.linkOnboarding({ accountId, refreshUrl: `${d.cfg.APP_URL}/?stripe=rinnova`, returnUrl: `${d.cfg.APP_URL}/?stripe=ritorno` });
     return { url: l.url };

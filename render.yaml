@@ -68,6 +68,10 @@ services:
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
+      # chiave pubblicabile (pk_test_…): mostra il modulo dei dati di pagamento
+      # del coach dentro CORDA. Vuota = il coach va sulla pagina di Stripe.
+      - key: STRIPE_PUBLISHABLE_KEY
+        sync: false
       # archivio file (Cloudflare R2): chiavi solo qui, mai nel repository
       - key: R2_BUCKET
         value: "cordafile"

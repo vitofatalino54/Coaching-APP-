@@ -36,6 +36,7 @@ const gw: Gateway = {
   async creaAccountCoach(p) { return { id: `acct_finto_${p.coachId.slice(0, 8)}` }; },
   async linkOnboarding(p) { return { url: `${base}/__onboarding?ritorno=${encodeURIComponent(p.returnUrl)}` }; },
   async statoAccount() { return { verifica: "completa" as const, trasferimentiAttivi: true, requisitiInSospeso: 0 }; },
+  async sessioneOnboarding(id) { return { clientSecret: `accs_secret_finto_${id}` }; },
   // abbonamento alla telemetria finto: si attiva con /__abbonamento/:utente/paga
   async creaCheckoutAbbonamento(p) {
     abbCheckout.set(p.utenteId, { ok: p.successUrl, no: p.cancelUrl, prezzo: p.prezzoCents });

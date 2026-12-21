@@ -36,6 +36,7 @@ export class StripeFinto implements Gateway {
   async saldoDisponibile() { return this.saldo; }
   async creaAccountCoach(p: any) { return { id: `acct_test_${p.coachId.slice(0, 8)}` }; }
   async linkOnboarding() { return { url: "https://connect.stripe.test/onboarding" }; }
+  async sessioneOnboarding(id: string) { return { clientSecret: `accs_secret_${id}` }; }
   costoPagamento?: (pi: string) => Promise<number | null>;
   async statoAccount() { return { verifica: "completa" as const, trasferimentiAttivi: true, requisitiInSospeso: 0 }; }
 

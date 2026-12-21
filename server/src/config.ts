@@ -34,6 +34,12 @@ const Schema = z.object({
       message: "STRIPE_SECRET_KEY deve essere una chiave di sandbox (sk_test_…)",
     }),
   STRIPE_WEBHOOK_SECRET: z.string().default(""),
+  // chiave pubblicabile (non segreta) per il modulo dei dati di pagamento
+  // dentro CORDA. Vuota = il coach va sulla pagina di Stripe come prima.
+  STRIPE_PUBLISHABLE_KEY: z
+    .string()
+    .default("")
+    .refine((k) => k === "" || k.startsWith("pk_test_"), { message: "STRIPE_PUBLISHABLE_KEY deve essere una chiave di sandbox (pk_test_…)" }),
   // email: senza chiave le notifiche restano in coda
   RESEND_API_KEY: z.string().default(""),
   EMAIL_MITTENTE: z.string().default("CORDA Racing Academy <onboarding@resend.dev>"),
