@@ -1,7 +1,10 @@
 # Prepara il file di installazione dell'app CORDA Telemetria per Windows.
 # Parte da solo quando cambia il codice dell'app (o il lettore .ibt condiviso),
 # oppure a mano da GitHub → Actions → "App Windows" → Run workflow.
-# Il file .exe si scarica dalla pagina dell'esecuzione, sezione Artifacts.
+# Il file .exe si pubblica anche come Release: il link fisso per scaricarlo,
+# senza account GitHub, è
+# https://github.com/vitofatalino54/coaching-app-/releases/latest/download/CORDA-Telemetria-Setup.exe
+# (va messo in TELEMETRIA_APP_URL su Render: è il pulsante sul sito).
 # La firma del codice si aggiungerà qui quando ci sarà il certificato:
 # i suoi segreti staranno solo nei Secrets di GitHub, mai nel repository.
 name: App Windows
@@ -15,7 +18,7 @@ on:
       - ".github/workflows/app-windows.yml"
 
 permissions:
-  contents: read
+  contents: write # serve solo per pubblicare la Release con il file .exe
 
 jobs:
   windows:
@@ -49,3 +52,19 @@ jobs:
           name: CORDA-Telemetria-Windows
           path: app-windows/release/*.exe
           retention-days: 30
+      # Release "app-v<versione>": stessa versione = il file si sostituisce,
+      # versione nuova = nuova Release, e il link "latest" la segue da solo.
+      - name: Pubblica la Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          cp release/*.exe CORDA-Telemetria-Setup.exe
+          if gh release view "app-v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "app-v$V" CORDA-Telemetria-Setup.exe --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "app-v$V" CORDA-Telemetria-Setup.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+              --title "CORDA Telemetria per Windows $V" \
+              --notes "App CORDA Telemetria per Windows. Scarica CORDA-Telemetria-Setup.exe e aprilo. Se Windows mostra «Windows ha protetto il PC», tocca Ulteriori informazioni e poi Esegui comunque (l'app non ha ancora la firma digitale)."
+          fi
